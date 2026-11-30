@@ -1,8 +1,8 @@
 # pso channels:enable
 
-> Connect a service to PSO Channels through Dispatch: for a Spring service the starter, pso.channels and the channels.publish event; for the orchestrator @pso/channels and the Dispatch consumer that delivers events to browsers
+> Connect a service to PSO Channels through Dispatch: for a Spring service the starter, pso.channels and the channels.publish event; for an ASP.NET Core, Laravel, FastAPI or Django service the channels.publish event its SDK publishes; for the orchestrator @pso/channels and the Dispatch consumer that delivers events to browsers
 
-Connect a service to PSO Channels through Dispatch: for a Spring service the starter, pso.channels and the channels.publish event; for the orchestrator @pso/channels and the Dispatch consumer that delivers events to browsers.
+Connect a service to PSO Channels through Dispatch: for a Spring service the starter, pso.channels and the channels.publish event; for an ASP.NET Core, Laravel, FastAPI or Django service the channels.publish event its SDK publishes; for the orchestrator @pso/channels and the Dispatch consumer that delivers events to browsers.
 
 ## Usage
 

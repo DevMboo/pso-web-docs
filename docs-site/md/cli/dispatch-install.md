@@ -1,13 +1,13 @@
 # pso dispatch:install
 
-> Install a dispatch provider into a Spring service or the orchestrator (dependency, configuration, local broker file). Dispatch stays disabled until you enable it
+> Install a dispatch provider into a backend service (Spring Boot, ASP.NET Core, Laravel, FastAPI, Django) or the orchestrator: the ecosystem's own dependency, its wiring, the configuration and a local broker file. Dispatch stays disabled until you enable it
 
-Install a dispatch provider into a Spring service or the orchestrator (dependency, configuration, local broker file). Dispatch stays disabled until you enable it.
+Install a dispatch provider into a backend service (Spring Boot, ASP.NET Core, Laravel, FastAPI, Django) or the orchestrator: the ecosystem's own dependency, its wiring, the configuration and a local broker file. Dispatch stays disabled until you enable it.
 
 ## Usage
 
 ```text
-pso dispatch:install <redis|rabbitmq|kafka> [--service <name>] [--dry-run] [--json]
+pso dispatch:install <redis|rabbitmq|kafka> [--service <name>] [--toolchain auto|native|docker] [--dry-run] [--json]
 ```
 
 ## Flags
@@ -15,6 +15,7 @@ pso dispatch:install <redis|rabbitmq|kafka> [--service <name>] [--dry-run] [--js
 | Flag | What it does |
 |---|---|
 | `--service` | Choose the service that owns this Dispatch adapter. |
+| `--toolchain` | See the usage line and the task guide for this option. |
 | `--dry-run` | Preview the dependency and configuration changes. |
 | `--json` | Print machine-readable results. |
 

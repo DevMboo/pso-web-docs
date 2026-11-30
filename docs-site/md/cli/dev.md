@@ -7,7 +7,7 @@ Validate, start, monitor and gracefully stop the workspace (Ctrl+C stops). Local
 ## Usage
 
 ```text
-pso dev [--only a,b] [--service <name>] [--with-dependencies] [--fei <name>] [--docker] [--env <name>] [--install] [--timeout 120] [--smoke]
+pso dev [--only a,b] [--service <name>] [--with-dependencies] [--fei <name>] [--docker] [--env <name>] [--install] [--toolchain auto|native|docker] [--timeout 120] [--smoke]
 ```
 
 ## Flags
@@ -21,6 +21,7 @@ pso dev [--only a,b] [--service <name>] [--with-dependencies] [--fei <name>] [--
 | `--docker` | See the usage line and the task guide for this option. |
 | `--env` | See the usage line and the task guide for this option. |
 | `--install` | Install missing Node dependencies before starting. |
+| `--toolchain` | See the usage line and the task guide for this option. |
 | `--timeout` | Set the readiness wait in seconds. |
 | `--smoke` | Start, check readiness and stop for a bounded smoke run. |
 

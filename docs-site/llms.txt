@@ -1,8 +1,8 @@
 # PSO Web
 
-> PSO Web Framework 0.2.0: build distributed applications through structure, conventions and declarative contracts (Node.js + TypeScript orchestrator, Spring Boot microservices).
+> PSO Web Framework 0.3.0: build distributed applications through structure, conventions and declarative contracts (Node.js + TypeScript orchestrator, Spring Boot microservices).
 
-Version: 0.2.0. Features marked "not implemented" in a page are design notes, not available functionality.
+Version: 0.3.0. Features marked "not implemented" in a page are design notes, not available functionality.
 
 ## Getting Started
 
@@ -21,7 +21,7 @@ Version: 0.2.0. Features marked "not implemented" in a page are design notes, no
 
 ## Downloads
 
-- [Downloads](md/downloads/index.md): Download PSO Web V2 (0.2.0-rc.8) for Windows x64 - the recommended portable ZIP and the experimental, Authenticode-unsigned installer - verify them, install, update and roll back.
+- [Downloads](md/downloads/index.md): Download PSO Web (0.3.0-rc.1) for Windows x64 - the recommended portable ZIP and the experimental, Authenticode-unsigned installer - verify them, install, update and roll back.
 - [Code signing policy](md/downloads/code-signing-policy.md): How PSO Web release executables are to be Authenticode-signed - current status (not signed yet), what is and is not signed, verifiable builds, manual approval of every signing request, team roles and the privacy policy.
 - [Privacy policy](md/downloads/privacy-policy.md): What PSO Web transfers over the network and when - nothing unless you ask for it - what it changes on your machine, and the third-party services your own configuration can involve.
 
@@ -89,6 +89,7 @@ Version: 0.2.0. Features marked "not implemented" in a page are design notes, no
 - [Persistence: PostgreSQL and Flyway](md/microservices/persistence.md): A service that owns its database, migrations tested against a real PostgreSQL, and the template's outbox table - what --db postgres adds, what you run, what you see, and where to go for a full CRUD example.
 - [Maven dependencies and SNAPSHOTs](md/microservices/maven-dependencies.md): The Maven Wrapper, the PSO BOM, reproducible builds, the release script that produces a file repository and an SBOM, and what PSO does about SNAPSHOT dependencies.
 - [Service-to-service communication](md/microservices/service-to-service.md): What PSO provides for calls between services - the gateway path, the Spring HTTP client with TLS and mTLS, events - and what you decide yourself, with the safety rules each path enforces.
+- [Backend runtimes](md/microservices/runtimes.md): Spring Boot stays the default; ASP.NET Core, Laravel, FastAPI and Django services are created, built, tested, run and deployed by the same CLI, each with its ecosystem's own tools and practices, behind the same PSO security, observability and messaging contracts.
 - [0.1 hexagonal layout (compatibility)](md/microservices/hexagonal-architecture.md): The simplified ports-and-adapters layout of 0.1 Java services, kept for existing projects - what each layer owns, a worked port-and-adapter example, and how it maps to the mandatory layered structure of new services.
 
 ## Spring Boot
@@ -135,13 +136,16 @@ Version: 0.2.0. Features marked "not implemented" in a page are design notes, no
 - [Dispatch graph, inspect and Studio](md/dispatch/visualization.md): How to see the declared topology and the live connection status, and what the views never fabricate.
 - [Local development, production and verification](md/dispatch/local-and-production.md): Running a local broker, production checklist, what was verified against real brokers and what remains unverified.
 - [Checking Dispatch and what its errors mean](md/dispatch/diagnostics.md): How to prove a broker is reachable, lock event contracts, and read the errors Dispatch gives for Redis Streams, RabbitMQ and Kafka - each one reproduced on a real workspace and real brokers.
+- [Dispatch in the native runtimes](md/dispatch/native-runtimes.md): PSO Dispatch in ASP.NET Core, Laravel, FastAPI and Django services. Installing a provider with each ecosystem's own client, the service declaration, environment defaults, handlers, the transactional outbox, and the cross-runtime interoperability that was checked.
 
 ## Frontend (FEI & MEI)
 
 - [Distributed frontend: FEI and MEI](md/frontend/overview.md): How PSO Web structures a browser application as one application shell (FEI) and independent business-domain microfrontends (MEI), why the pieces are split this way, and what each one owns.
 - [Create a shell and microfrontends](md/frontend/getting-started.md): The developer workflow end to end: generate the FEI and three MEIs with the CLI, register them, develop one MEI alone, run the whole ecosystem, validate, build and publish independently.
 - [FEI.pso.ts, MEI.pso.ts and ROUTES.pso.ts](md/frontend/declarations.md): The declarative contracts of the frontend ecosystem: what each field means, how they are read without being executed, and which validation errors name which configuration.
+- [React, Angular and Vue](md/frontend/frameworks.md): A shell (FEI) and its microfrontends (MEI) can each be written with React (default), Angular or Vue, in any combination. How each framework is built on the PSO Rspack and Module Federation pipeline, what the templates contain, and which frameworks were evaluated and not adopted.
 - [Routing, middleware and the shared context](md/frontend/routing-and-middleware.md): How the shell resolves and authorizes a destination before loading a microfrontend, how the navigation middleware pipeline works, and exactly what a MEI receives from usePsoContext().
+- [The microfrontend lifecycle contract](md/frontend/lifecycle-contract.md): Context contract 1.1, the framework-neutral way a shell of any framework loads, mounts, updates and unmounts a microfrontend of any framework. Route synchronization, context updates, error isolation, cleanup and the trust boundary.
 - [Authentication, the API client, typed contracts and Channels](md/frontend/authentication-and-api.md): How the shell signs users in and keeps the session, how every request reaches only the orchestrator through a native-fetch client, how typed contracts are generated from the orchestrator, and how real-time events reach microfrontends.
 - [Styling, isolation and performance](md/frontend/styling-and-performance.md): How Tailwind CSS, shared design tokens and cascade layers keep independently built microfrontends visually coherent without style collisions, and the performance measures PSO takes and reports.
 - [Deploying a shell and microfrontends with the cloud engine](md/frontend/native-deployment.md): How a FEI and its MEIs are deployed as static resources by the same plan, approval, signature, lock, history, atomic activation and rollback as a backend service, how nginx is managed for them, and how independent releases stay safe.
@@ -151,7 +155,18 @@ Version: 0.2.0. Features marked "not implemented" in a page are design notes, no
 - [Frontend troubleshooting](md/frontend/troubleshooting.md): Symptoms you will see while developing and operating a FEI and its microfrontends, what causes each, and what to do, including errors that name the exact configuration responsible.
 - [Several shells (FEIs) in one workspace](md/frontend/multiple-feis.md): How 0.2.0 runs several independent application shells side by side, what each one owns, how collisions are detected, and how public and authenticated routes are declared per shell.
 
-## Infrastructure (0.2)
+## Testing
+
+- [PSO Testing](md/testing/overview.md): One testing experience for every PSO project type (Spring Boot, ASP.NET Core, Laravel, FastAPI, Django, the Node/TypeScript orchestrator and React, Angular and Vue frontends): native runners, a PSO testing library per language, one report, the CLI and the Studio Testing Center.
+- [Installing PSO Testing](md/testing/installation.md): What every new PSO project contains for testing, and how pso testing:install brings an existing project to the same state idempotently, without touching its tests, with a dry run and an incompatibility check before anything is written.
+- [Running tests](md/testing/running.md): pso test runs every project with its native runner and reports one result - selection, categories, filters, failed-only, coverage and thresholds, exit codes, JSON, JUnit and HTML reports, history, resource limits and CI/CD.
+- [PSO testing libraries](md/testing/libraries.md): The PSO testing library of each language (Java pso-test, .NET Pso.Testing, PHP pso/testing, Python pso-testing, TypeScript @pso/testing) - structured assertions, RFC 9457 problems, the test identity provider, the in-memory Dispatch, logs, contracts and pending scenarios - with an example per runtime.
+- [Testing FEIs and MEIs](md/testing/frontend.md): How the frontends of a PSO workspace are tested without a browser or a running orchestrator - the PSO context, the fake backend, the MEI lifecycle harness, the FEI shell runtime, and component testing with Testing Library (React), TestBed (Angular) and Vue Test Utils.
+- [Generating tests with pso make:test](md/testing/generators.md): pso make:test writes a native, compilable test of an existing component (a class, a function, a frontend component) or of a declared Dispatch event, in the place and syntax of its project, with Arrange/Act/Assert and pending scenarios that are never counted as passed.
+- [Test diagnostics](md/testing/diagnostics.md): The PSO_TEST_* diagnostic codes, what each failure carries (project, runtime, category, suite, test, file, line, expected, actual, differences, exception, stack, duration), where the values come from, what is never invented, and how secrets are redacted.
+- [The Testing Center in PSO Studio](md/testing/studio.md): The Testing section of PSO Studio - projects and their PSO Testing state, the recorded runs, failures with their source excerpt, coverage and history, read-only by default, and runs started and cancelled from the page with pso studio --testing.
+
+## Infrastructure
 
 - [The infrastructure engine (0.2.0)](md/infrastructure/overview.md): Why PSO 0.2.0 resolves infrastructure from declarations, what the engine does in each step, and where its responsibilities stop.
 - [The infrastructure contract and the .infra directory](md/infrastructure/contract.md): Every member of pso.infra.json, the defaults PSO derives, the validation rules, and the layout and ownership of the managed .infra directory.
@@ -184,7 +199,7 @@ Version: 0.2.0. Features marked "not implemented" in a page are design notes, no
 - [pso ai:init](md/cli/ai-init.md): Inspect the workspace and create AGENTS.md, CLAUDE.md and Copilot instructions with project-specific PSO guidance
 - [pso build](md/cli/build.md): Type-check Node services and package artifacts (npm pack / Spring Boot jar) with checksums into .pso/artifacts
 - [pso channels:contracts](md/cli/channels-contracts.md): Generate the client-safe TypeScript contracts of the registered channels (names, parameters, event and command payloads) for a front end; internal channels, publishers, scopes and policies are never included
-- [pso channels:enable](md/cli/channels-enable.md): Connect a service to PSO Channels through Dispatch: for a Spring service the starter, pso.channels and the channels.publish event; for the orchestrator @pso/channels and the Dispatch consumer that delivers events to browsers
+- [pso channels:enable](md/cli/channels-enable.md): Connect a service to PSO Channels through Dispatch: for a Spring service the starter, pso.channels and the channels.publish event; for an ASP.NET Core, Laravel, FastAPI or Django service the channels.publish event its SDK publishes; for the orchestrator @pso/channels and the Dispatch consumer that delivers events to browsers
 - [pso channels:validate](md/cli/channels-validate.md): Check channel declarations without running them: invalid, duplicate or ambiguous patterns, classes registered in MODULE.pso.ts that are not channels, channel classes that are not registered
 - [pso config:list](md/cli/config-list.md): List configuration sources found per scope and the known configuration keys
 - [pso config:show](md/cli/config-show.md): Show the effective configuration with the origin of every value (secrets redacted)
@@ -197,7 +212,7 @@ Version: 0.2.0. Features marked "not implemented" in a page are design notes, no
 - [pso connection:rotate](md/cli/connection-rotate.md): Rotate credentials: by default the Ed25519 client key used with the agent (enroll a new key, revoke the old); with --ssh-secret the stored SSH password or key passphrase (new value on stdin)
 - [pso connection:test](md/cli/connection-test.md): Check a connection layer by layer: SSH and host identity, the agent, the agent's pinned identity, your authenticated session
 - [pso connection:tunnel](md/cli/connection-tunnel.md): Open a private SSH tunnel from a loopback port here to a loopback port on the server (for example a service's actuator); never binds publicly, runs until Ctrl+C
-- [pso create](md/cli/create.md): Create a workspace, an orchestrator, a Spring Boot service, or a frontend project: the application shell (fei) or a microfrontend (mei)
+- [pso create](md/cli/create.md): Create a workspace, an orchestrator, a backend service (Spring Boot by default; ASP.NET Core, Laravel, FastAPI or Django with --runtime), or a frontend project (React by default; Angular or Vue with --framework): the application shell (fei) or a microfrontend (mei)
 - [pso crud:bind](md/cli/crud-bind.md): Bind a CRUD module of the orchestrator to the microservice that serves its resource (the <R>_SERVICE contract constant and the metadata.services of its routes, together)
 - [pso database:enable](md/cli/database-enable.md): Opt a Spring service into a database: adds the persistence starter and sets pso.database.provider (H2 only for the local profile)
 - [pso deploy](md/cli/deploy.md): Apply a deployment (requires --yes); verifies checksums and health, rolls back on failed verification. --env deploys an environment of pso.infra.json (Docker target: build, record, start, verify through the edge, automatic rollback; bundle target: a reviewable bundle for the operator); --dry-run only plans
@@ -214,7 +229,7 @@ Version: 0.2.0. Features marked "not implemented" in a page are design notes, no
 - [pso dispatch:events](md/cli/dispatch-events.md): List every declared event with its version, channel, owner service, publishers and consumers
 - [pso dispatch:graph](md/cli/dispatch-graph.md): Show the declared event topology: publishers -> channels -> consumers (declarations, not live broker state)
 - [pso dispatch:inspect](md/cli/dispatch-inspect.md): Show the declared dispatch setup of each service: provider, enabled state, events, consumers and settings (secrets redacted; no broker is contacted)
-- [pso dispatch:install](md/cli/dispatch-install.md): Install a dispatch provider into a Spring service or the orchestrator (dependency, configuration, local broker file). Dispatch stays disabled until you enable it
+- [pso dispatch:install](md/cli/dispatch-install.md): Install a dispatch provider into a backend service (Spring Boot, ASP.NET Core, Laravel, FastAPI, Django) or the orchestrator: the ecosystem's own dependency, its wiring, the configuration and a local broker file. Dispatch stays disabled until you enable it
 - [pso dispatch:lock](md/cli/dispatch-lock.md): Record the current event contracts in pso.dispatch.lock.json so later schema changes are checked for compatibility
 - [pso dispatch:outbox](md/cli/dispatch-outbox.md): Enable the transactional outbox in a Spring service with PostgreSQL: adds the pso_outbox Flyway migration and sets pso.dispatch.outbox.enabled (idempotent)
 - [pso dispatch:providers](md/cli/dispatch-providers.md): List the supported dispatch providers, their guarantees and which service has which adapter installed
@@ -231,7 +246,7 @@ Version: 0.2.0. Features marked "not implemented" in a page are design notes, no
 - [pso docker:restart](md/cli/docker-restart.md): Restart only the named containers (their dependencies keep running). --recreate re-creates them from the current topology, which picks up changed environment, mounts or images
 - [pso docker:up](md/cli/docker-up.md): Start the environment's containers in dependency order and wait until every one is healthy (development: missing infrastructure is provisioned and missing images are built first). --service starts those containers and what they depend on
 - [pso docs](md/cli/docs.md): Serve the documentation portal locally, or write the complete static site (search, llms.txt, AI context) with --build
-- [pso doctor](md/cli/doctor.md): Check the local toolchain
+- [pso doctor](md/cli/doctor.md): Check the local toolchain: Node, Java/Maven for Spring Boot, Docker, and the tools of every native runtime (.NET, PHP/Composer, Python/uv) with the pinned toolchain image as the fallback. Nothing is installed
 - [pso environment:access](md/cli/environment-access.md): List who may manage the environment; --invite creates a single-use enrollment token for a teammate (shown once), --revoke ends a client's access immediately
 - [pso environment:add](md/cli/environment-add.md): Write deploy/<environment>.deployment.pso.ts and a pipeline declaration for it (no credentials; references only). Never overwrites an existing file without --force
 - [pso environment:inspect](md/cli/environment-inspect.md): Inspect the remote server (OS, CPU, memory, disk, ports, Java, Node, git, nginx, existing PSO apps and vhosts); read-only
@@ -281,6 +296,7 @@ Version: 0.2.0. Features marked "not implemented" in a page are design notes, no
 - [pso java:install](md/cli/java-install.md): Install the PSO Java artifacts (BOM, starters) into the local Maven repository so generated Spring services resolve them: built from the framework checkout, or copied from a Maven file repository of a release (--from, or the one shipped with an installed CLI) without any source
 - [pso lint](md/cli/lint.md): Static checks: workspace validation, configuration, security check (for one environment, with the sources the application runs with in it) and TypeScript type-check
 - [pso make:adapter](md/cli/make-adapter.md): Generate an adapter component (Spring, 0.1 hexagonal layout only: adapters/; layered services use clients: pso make:client)
+- [pso make:app](md/cli/make-app.md): Generate a app in the current (or --service) project
 - [pso make:channel](md/cli/make-channel.md): Generate a channel class (and, for a resource channel, a deny-by-default access provider and the event contract), register it in MODULE.pso.ts and add @pso/channels
 - [pso make:client](md/cli/make-client.md): Generate an outbound client in infrastructure/client (layered Spring service) that calls a declared service through PsoHttpClient
 - [pso make:config](md/cli/make-config.md): Generate a configuration artifact. Orchestrator: a plain module in src/.app/configs/ (0.1: src/configs/) used by importing it; Spring: a @Configuration class (layered: infrastructure/config)
@@ -288,8 +304,8 @@ Version: 0.2.0. Features marked "not implemented" in a page are design notes, no
 - [pso make:controller](md/cli/make-controller.md): Generate a controller (orchestrator: inside a module; Spring: hexagonal layout)
 - [pso make:crud](md/cli/make-crud.md): Generate a complete CRUD resource in the official structures: in a Spring service (entity, Flyway migration, repository with database-level filters, request/response records, mapper, transactional service, controller with scopes, tests) and/or, with --orchestrator, the matching orchestrator module (DTOs, contract, provider, service, mapper, controller, routes) bound to that service
 - [pso make:decorator](md/cli/make-decorator.md): Generate a reusable method decorator in src/.app/decorators/ (modular orchestrator): application metadata, never routing or security
-- [pso make:dispatch-event](md/cli/make-dispatch-event.md): Declare a DISTRIBUTED PSO Dispatch event and its payload contract. Spring: dispatch/*.events.json and a payload record; orchestrator: src/dispatch/<module>/EVENTS.pso.ts and a schema. --consume-only declares an event another service publishes
-- [pso make:dispatch-handler](md/cli/make-dispatch-handler.md): Generate a declared consumer of a PSO Dispatch event that this project already declares. Spring: a @PsoEventHandler component; orchestrator: a @DispatchConsumer class listed in EVENTS.pso.ts
+- [pso make:dispatch-event](md/cli/make-dispatch-event.md): Declare a DISTRIBUTED PSO Dispatch event and its payload contract. Spring and the native runtimes: dispatch/*.events.json (Spring also gets a payload record); orchestrator: src/dispatch/<module>/EVENTS.pso.ts and a schema. --consume-only declares an event another service publishes
+- [pso make:dispatch-handler](md/cli/make-dispatch-handler.md): Generate a declared consumer of a PSO Dispatch event that this project already declares. Spring: a @PsoEventHandler component; orchestrator: a @DispatchConsumer class listed in EVENTS.pso.ts; ASP.NET Core, Laravel, FastAPI, Django: the runtime's own handler, registered
 - [pso make:dto](md/cli/make-dto.md): Generate a dto (orchestrator: inside a module; Spring: hexagonal layout)
 - [pso make:entity](md/cli/make-entity.md): Generate a JPA entity in infrastructure/entity (layered Spring service); add its table with pso make:migration
 - [pso make:event](md/cli/make-event.md): Generate a LOCAL Spring application event (a record published with ApplicationEventPublisher and delivered in the same process). For an event between services use make:dispatch-event
@@ -313,6 +329,7 @@ Version: 0.2.0. Features marked "not implemented" in a page are design notes, no
 - [pso make:response](md/cli/make-response.md): Generate a response record in application/dto/response (layered Spring service)
 - [pso make:route](md/cli/make-route.md): Add a decorated controller action AND its ROUTES.pso.ts declaration, kept consistent (rolled back if validation fails). With --upstream the action forwards the request to one service; with --compose it gets the UpstreamClient and the route declares the services it may call to build its response. With --upstream and --dto the body is validated at the gateway and then forwarded unchanged; a DTO with file fields generates an upload (forwardUpload); --download a streamed file download (forwardDownload)
 - [pso make:service](md/cli/make-service.md): Generate a service (orchestrator: inside a module; Spring: hexagonal layout)
+- [pso make:test](md/cli/make-test.md): Write a test of an existing component (or, with --type contract, of a declared Dispatch event) in the project's native test framework; unknown scenarios are generated as pending
 - [pso migrate](md/cli/migrate.md): Bring files generated by an earlier PSO version up to date without touching your own code: shows what would change (the fixed 10 s shutdown timer of older orchestrators becomes shutdownOnSignals); --apply writes it and keeps the previous file as <file>.bak
 - [pso pipeline:validate](md/cli/pipeline-validate.md): Statically validate deployment and pipeline declarations (no network, no code executed): structure, secrets in declarations, strategy feasibility, stage order and dependencies
 - [pso release:approve](md/cli/release-approve.md): Approve a proposed plan (the server policy decides whether the proposer may approve their own plan). The approval is bound to the plan hash, the commit and the policy
@@ -356,7 +373,10 @@ Version: 0.2.0. Features marked "not implemented" in a page are design notes, no
 - [pso storage:validate](md/cli/storage-validate.md): Validate the pso.storage.* configuration of the Spring services (provider values, secrets in files, limits that disagree, missing dependencies) before anything runs
 - [pso structure:inspect](md/cli/structure-inspect.md): Show the workspace layout (standard, or flat with the plan to move its projects into orchestrators/, services/, frontends/ and frontends/modules/), the structural convention of each project (modular / layered / 0.1), mixed or contradictory structures, and for a 0.1 project the migration plan: every file to move, the imports, route declarations, module registrations and Java package declarations it affects. Read-only: nothing is moved
 - [pso studio](md/cli/studio.md): Open the local developer dashboard (live services, graph, routes, config, security, logs)
-- [pso test](md/cli/test.md): Run each service's own tests (npm test / mvnw test); fails if any fail
+- [pso test](md/cli/test.md): Run the tests of every project (or the selected ones) with its native runner and report them in one PSO format. Default: unit tests only
+- [pso test:history](md/cli/test-history.md): List the recorded test runs of this workspace (.pso/testing), or delete them
+- [pso test:report](md/cli/test-report.md): Show or export a recorded test run (default: the newest)
+- [pso testing:install](md/cli/testing-install.md): Add PSO Testing to existing projects (library, coverage tool, test directory, runner script), idempotent; existing tests and compatible settings are kept
 - [pso tls:check](md/cli/tls-check.md): Verify the workspace's TLS material: files, issuing authority, validity dates, private keys and the host names the orchestrator will verify (exit 1 on any problem; no key material is printed)
 - [pso tls:init](md/cli/tls-init.md): Create DEVELOPMENT TLS certificates for the workspace's services (a local certificate authority and one certificate per service, named after the service) so a local stack runs with verified TLS. Production certificates are supplied in the same layout, never generated here
 - [pso trust:add](md/cli/trust-add.md): Make the environment trust a signer's PUBLIC key (superadministrator, audited). A server that requires signed releases accepts only signers added here; no project file can add one
@@ -475,9 +495,12 @@ Version: 0.2.0. Features marked "not implemented" in a page are design notes, no
 - [Task: create a REST module](ai/create-rest-module.md)
 - [Task: diagnose a PSO error](ai/diagnose-error.md)
 - [Task: build the distributed frontend (FEI and MEI)](ai/frontend.md)
+- [Task: build a React, Angular or Vue frontend](ai/frontend-frameworks.md)
 - [Task: infrastructure, containers and environments (0.2.0)](ai/infrastructure.md)
 - [Task: install event dispatch](ai/install-dispatch.md)
+- [Task: work with a native backend runtime](ai/native-runtimes.md)
 - [Task: configure a Spring service](ai/spring-starters.md)
+- [Task: write or run tests](ai/testing.md)
 - [Manifest with versions and checksums](ai/manifest.json)
 
 ## Optional

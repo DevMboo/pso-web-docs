@@ -1,8 +1,8 @@
 # pso make:dispatch-handler
 
-> Generate a declared consumer of a PSO Dispatch event that this project already declares. Spring: a @PsoEventHandler component; orchestrator: a @DispatchConsumer class listed in EVENTS.pso.ts
+> Generate a declared consumer of a PSO Dispatch event that this project already declares. Spring: a @PsoEventHandler component; orchestrator: a @DispatchConsumer class listed in EVENTS.pso.ts; ASP.NET Core, Laravel, FastAPI, Django: the runtime's own handler, registered
 
-Generate a declared consumer of a PSO Dispatch event that this project already declares. Spring: a @PsoEventHandler component; orchestrator: a @DispatchConsumer class listed in EVENTS.pso.ts.
+Generate a declared consumer of a PSO Dispatch event that this project already declares. Spring: a @PsoEventHandler component; orchestrator: a @DispatchConsumer class listed in EVENTS.pso.ts; ASP.NET Core, Laravel, FastAPI, Django: the runtime's own handler, registered.
 
 ## Usage
 

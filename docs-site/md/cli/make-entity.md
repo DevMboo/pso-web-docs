@@ -7,12 +7,12 @@ Generate a JPA entity in infrastructure/entity (layered Spring service); add its
 ## Usage
 
 ```text
-pso make:entity <name> [--service <name>] [--dry-run] [--force] [--json]
+pso make:entity <name> [--service <name>] [--app <django-app>] [--dry-run] [--force] [--json]
 ```
 
 ## Flags
 
-`--service`, `--dry-run`, `--force`, `--json`.
+`--service`, `--app`, `--dry-run`, `--force`, `--json`.
 
 ## Examples
 

@@ -134,7 +134,13 @@ OK  <root>  version 0.1.1  (quick check)
 
 $ pso update rollback --root <root>
 rolled back 0.1.1 -> 0.1.0
+
+$ pso update list --root <root>
+* 0.1.0
+  0.1.1  (previous)
 ```
+
+`pso update rollback` returns to the previous version. `pso update rollback --to <version>` activates any version that is still installed (`pso update list` shows them, `*` marks the active one). The target's files are checked against its recorded hashes before it is activated. A version that is not installed is refused (`NOT_INSTALLED`), and so is the active version (`ALREADY_ACTIVE`). Installation records are never edited by hand to choose a version.
 
 An update catalog is signed (Ed25519), expires, carries a rising `sequence` (an older catalog is refused as a replay) and lists packages by size and SHA-256. A forged, expired or replayed catalog, a package that does not match its catalog entry, and an unsigned or foreign offline package are all refused (covered by the framework's tests). Between versions nothing is overwritten: the new version is installed beside the old one, expected, and only then activated atomically.
 
@@ -154,13 +160,13 @@ A foreign file placed in the root is left alone (observed in an earlier installe
 ## 3. The Windows installer
 
 > [!NOTE]
-> The current release, PSO Web V2 `0.2.0-rc.8`, publishes its installer as an **experimental, Authenticode-unsigned** asset ([Downloads](downloads/index.md)): an unencrypted developer distribution that bundles its private Node.js, needs no signer fingerprint, and installs silently only with the explicit acknowledgement `/VERYSILENT /SUPPRESSMSGBOXES /ACCEPTUNSIGNEDALPHA=1 /DIR=<folder>` (its `INSTALL.md`). Its Windows installation flow is not validated end to end; the portable ZIP is recommended. The encrypted, recipient-pinned flow below (`/SIGNER=`, Node.js on PATH) is the one of the historical `0.1.0-alpha.1` installer, kept as the reference for private encrypted releases.
+> The current release, PSO Web `0.3.0-rc.1`, publishes its installer as an **experimental, Authenticode-unsigned** asset ([Downloads](downloads/index.md)): an unencrypted developer distribution that bundles its private Node.js, needs no signer fingerprint, and installs silently only with the explicit acknowledgement `/VERYSILENT /SUPPRESSMSGBOXES /ACCEPTUNSIGNEDALPHA=1 /DIR=<folder>` (its `INSTALL.md`). Its Windows installation flow is not validated end to end; the portable ZIP is recommended. The encrypted, recipient-pinned flow below (`/SIGNER=`, Node.js on PATH) is the one of the historical `0.1.0-alpha.1` installer, kept as the reference for private encrypted releases.
 
 ```bash
 pso dist installer --platform windows --package pso.psopkg --bootstrap pso-bootstrap.mjs --trust keys/release.public.pem --name PSO-Web-<version>-win-x64 --out inst
 ```
 
-With `--publisher "<certificate common name>" --sign-command "<command containing $f>"` the installer is Authenticode-signed while it is built: Inno Setup runs the command on the uninstaller during compilation and on the finished installer (`SignTool=`, `SignedUninstaller=yes`) and refuses a file that comes back unsigned. The release pipeline passes `scripts/psd/codesign.mjs sign` (SHA-256, RFC 3161 timestamp) and then enforces its release gate ([release integrity](infrastructure/release-integrity-and-signing.md#windows-code-signing)). `--sign-command` is refused together with `--dev-distribution`.
+With `--publisher "<certificate common name>" --sign-command "<command containing $f>"` the installer is Authenticode-signed while it is built: Inno Setup runs the command on the uninstaller during compilation and on the finished installer (`SignTool=`, `SignedUninstaller=yes`) and refuses a file that comes back unsigned. The release pipeline passes `support/scripts/psd/codesign.mjs sign` (SHA-256, RFC 3161 timestamp) and then enforces its release gate ([release integrity](infrastructure/release-integrity-and-signing.md#windows-code-signing)). `--sign-command` is refused together with `--dev-distribution`.
 
 The command writes `pso-setup.iss` and compiles it with Inno Setup 6 or 7 (`ISCC` environment variable or the default install locations). Without Inno Setup it reports `BLOCKED` and exits `2`. The output is the installer plus a manifest with its SHA-256.
 
@@ -238,9 +244,9 @@ This raises the effort of reading and re-creating the implementation. It does **
 ## 4. Release evidence for npm and Maven
 
 ```bash
-node scripts/release.mjs npm   --out release-out/npm   [--sign-key <ed25519 private pem>]
-node scripts/release-maven.mjs --out release-out/maven [--sign-key <ed25519 private pem>]
-node scripts/verify-release.mjs release-out/npm --trust <public pem>
+node support/scripts/release.mjs npm   --out ./release/npm   [--sign-key <ed25519 private pem>]
+node support/scripts/release-maven.mjs --out ./release/maven [--sign-key <ed25519 private pem>]
+node support/scripts/verify-release.mjs ./release/npm --trust <public pem>
 ```
 
 Both scripts work on temporary copies, write artifacts to `--out`, and **publish nothing**. Verified stage report of the npm script (one run):
@@ -269,7 +275,7 @@ What this evidence does and does not give you:
 | provenance | **self-asserted** by the build machine; not an attested SLSA build (that needs a hosted builder that signs it) |
 | GPG signatures for Maven Central, Authenticode for Windows | not done: they need keys and certificates only you can provide |
 | vulnerability scanning | `npm audit` for the production tree; Maven dependencies are not scanned |
-| licence | PSO Web Framework is licensed under Apache-2.0: every package declares it and ships `LICENSE` and `NOTICE`; third-party licenses are inventoried per release (`docs/commercial/licensing-status.md` in the repository) |
+| licence | PSO Web Framework is licensed under Apache-2.0: every package declares it and ships `LICENSE` and `NOTICE`; third-party licenses are inventoried per release (`support/docs/commercial/licensing-status.md` in the repository) |
 
 
 ## Variations

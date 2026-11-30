@@ -7,12 +7,12 @@ Generate a middleware in src/.app/middlewares/ (orchestrator; 0.1: src/middlewar
 ## Usage
 
 ```text
-pso make:middleware <name> [--service <name>] [--dry-run] [--force] [--json]
+pso make:middleware <name> [--service <name>] [--app <django-app>] [--dry-run] [--force] [--json]
 ```
 
 ## Flags
 
-`--service`, `--dry-run`, `--force`, `--json`.
+`--service`, `--app`, `--dry-run`, `--force`, `--json`.
 
 ## Examples
 

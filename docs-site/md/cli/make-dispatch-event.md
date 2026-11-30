@@ -1,8 +1,8 @@
 # pso make:dispatch-event
 
-> Declare a DISTRIBUTED PSO Dispatch event and its payload contract. Spring: dispatch/*.events.json and a payload record; orchestrator: src/dispatch/<module>/EVENTS.pso.ts and a schema. --consume-only declares an event another service publishes
+> Declare a DISTRIBUTED PSO Dispatch event and its payload contract. Spring and the native runtimes: dispatch/*.events.json (Spring also gets a payload record); orchestrator: src/dispatch/<module>/EVENTS.pso.ts and a schema. --consume-only declares an event another service publishes
 
-Declare a DISTRIBUTED PSO Dispatch event and its payload contract. Spring: dispatch/*.events.json and a payload record; orchestrator: src/dispatch/<module>/EVENTS.pso.ts and a schema. --consume-only declares an event another service publishes.
+Declare a DISTRIBUTED PSO Dispatch event and its payload contract. Spring and the native runtimes: dispatch/*.events.json (Spring also gets a payload record); orchestrator: src/dispatch/<module>/EVENTS.pso.ts and a schema. --consume-only declares an event another service publishes.
 
 ## Usage
 

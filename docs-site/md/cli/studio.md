@@ -7,7 +7,7 @@ Open the local developer dashboard (live services, graph, routes, config, securi
 ## Usage
 
 ```text
-pso studio [--port N] [--no-open] [--remote] [--frontend-ops] [--ops]
+pso studio [--port N] [--no-open] [--remote] [--frontend-ops] [--testing] [--ops]
 ```
 
 ## Flags
@@ -18,6 +18,7 @@ pso studio [--port N] [--no-open] [--remote] [--frontend-ops] [--ops]
 | `--no-open` | Print the URL without launching a browser. |
 | `--remote` | See the usage line and the task guide for this option. |
 | `--frontend-ops` | See the usage line and the task guide for this option. |
+| `--testing` | Allow the Testing Center to start and cancel `pso test` runs (history and reports are always readable). |
 | `--ops` | See the usage line and the task guide for this option. |
 
 ## Examples
@@ -25,6 +26,7 @@ pso studio [--port N] [--no-open] [--remote] [--frontend-ops] [--ops]
 ```bash
 pso studio
 pso studio --no-open
+pso studio --testing
 ```
 
 ## What it changes
@@ -40,6 +42,7 @@ pso studio --no-open
 ## Failure cases
 
 - Read-only and loopback-only; the printed URL contains a one-time token.
+- Without `--testing` (or `--ops`), the Testing Center refuses to start a run and says which flag enables it.
 
 ## Exit codes
 

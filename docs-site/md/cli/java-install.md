@@ -24,7 +24,7 @@ pso java:install --from ./maven/repository --dry-run
 
 ## What it changes
 
-- From a framework checkout: builds the PSO Java artifacts (BOM, starters) from `pso-java/` with the bundled Maven Wrapper and installs them into `~/.m2`.
+- From a framework checkout: builds the PSO Java artifacts (BOM, starters) from `dependency/java/` with the bundled Maven Wrapper and installs them into `~/.m2`.
 - With `--from` (or from a release package that ships a Maven repository next to the CLI): copies prebuilt artifacts into `~/.m2` without any source or Maven build.
 
 ## Verify the result

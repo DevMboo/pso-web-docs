@@ -7,7 +7,7 @@ Type-check Node services and package artifacts (npm pack / Spring Boot jar) with
 ## Usage
 
 ```text
-pso build [--service name] [--json]
+pso build [--service name] [--toolchain auto|native|docker] [--json]
 ```
 
 ## Flags
@@ -15,6 +15,7 @@ pso build [--service name] [--json]
 | Flag | What it does |
 |---|---|
 | `--service` | Build one registered service. |
+| `--toolchain` | See the usage line and the task guide for this option. |
 | `--json` | Print machine-readable results. |
 
 ## Examples

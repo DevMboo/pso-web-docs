@@ -2,7 +2,7 @@
 
 > From an empty folder to a secured two-tier application with a working Product CRUD in a few commands, with the real output of each step and what to do next.
 
-These commands are executed by the documentation test suite, so they are known to work with PSO Web 0.2.0.
+These commands are executed by the documentation test suite, so they are known to work with PSO Web 0.3.0.
 
 This quick start has two checkpoints. **First, declare and inspect the application** with the commands below; this works without starting
 anything. **Then, run and call it.** Keeping those checkpoints separate makes a failed declaration easier to tell apart from a process,

@@ -1,13 +1,13 @@
 # pso create
 
-> Create a workspace, an orchestrator, a Spring Boot service, or a frontend project: the application shell (fei) or a microfrontend (mei)
+> Create a workspace, an orchestrator, a backend service (Spring Boot by default; ASP.NET Core, Laravel, FastAPI or Django with --runtime), or a frontend project (React by default; Angular or Vue with --framework): the application shell (fei) or a microfrontend (mei)
 
-Create a workspace, an orchestrator, a Spring Boot service, or a frontend project: the application shell (fei) or a microfrontend (mei).
+Create a workspace, an orchestrator, a backend service (Spring Boot by default; ASP.NET Core, Laravel, FastAPI or Django with --runtime), or a frontend project (React by default; Angular or Vue with --framework): the application shell (fei) or a microfrontend (mei).
 
 ## Usage
 
 ```text
-pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--crud-service <service>] | service <name> --runtime spring-boot [--package com.example.name] [--db postgres|none] | fei <name> | mei <name> [--host <fei>] [--register [--public | --scopes a,b]] [--install] [--template crud|empty] [--structure legacy] [--port <1024-65535>] [--prefix /path] [--dry-run] [--force] [--json]
+pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--crud-service <service>] | service <name> [--runtime spring-boot|dotnet|laravel|fastapi|django] [--package com.example.name] [--db postgres|none] [--toolchain auto|native|docker] [--no-lock] | fei <name> [--framework react|angular|vue] | mei <name> [--framework react|angular|vue] [--host <fei>] [--register [--public | --scopes a,b]] [--install] [--template crud|empty] [--structure legacy] [--port <1024-65535>] [--prefix /path] [--dry-run] [--force] [--json]
 ```
 
 ## Flags
@@ -19,6 +19,9 @@ pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--cr
 | `--runtime` | See the usage line and the task guide for this option. |
 | `--package` | The Java base package of a service (default `com.pso.<name>`). |
 | `--db` | Generate PostgreSQL support for a Spring service (the reference CRUD always uses it; `none` only with `--template empty`). |
+| `--toolchain` | See the usage line and the task guide for this option. |
+| `--no-lock` | See the usage line and the task guide for this option. |
+| `--framework` | See the usage line and the task guide for this option. |
 | `--host` | See the usage line and the task guide for this option. |
 | `--register` | See the usage line and the task guide for this option. |
 | `--public` | See the usage line and the task guide for this option. |

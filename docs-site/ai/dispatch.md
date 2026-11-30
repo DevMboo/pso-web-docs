@@ -1,14 +1,14 @@
 # PSO Web — AI Development Context
 
-> Framework version 0.2.0. Generated from the PSO documentation sources by `pso ai:context`. Scopes: core, dispatch.
+> Framework version 0.3.0. Generated from the PSO documentation sources by `pso ai:context`. Scopes: core, dispatch.
 
 You are working with **PSO Web Framework**. PSO stands for Path Structure Working: project structure, declarative files and validated contracts define application behavior.
 
 - Name: PSO Web Framework (PSO = Path Structure Working)
-- Version: 0.2.0
+- Version: 0.3.0
 - Orchestrator runtime: Node.js >= 24 with TypeScript (compiled with tsc, CommonJS, decorators)
 - Microservice runtime: Java 21 with Spring Boot 3.5, built with the project-local Maven Wrapper
-- CLI: `pso` (@pso/cli 0.2.0)
+- CLI: `pso` (@pso/cli 0.3.0)
 
 > Structure declares. Modules compose. Contracts validate. The framework executes.
 
@@ -79,7 +79,7 @@ Capabilities that do not exist in this version (do not invent APIs for them):
 - Applying a deployment to Kubernetes, ECS, Container Apps or Cloud Run: `pso deploy:init` and `pso deploy:validate` generate and check the descriptors; `pso deploy` itself executes the native directory target and Docker Compose only.
 - Cloud providers other than SSH to a Linux server (AWS, Azure, Google Cloud, Kubernetes): the provider interface exists, no other provider does, and PSO provisions no cloud resources and spends no money. Cloud Lifecycle and Operations is exercised against disposable Linux containers over real SSH by the test suites, and was validated once by the project owner on an external cloud virtual machine (Ubuntu 24.04, systemd user units behind nginx, reached over SSH); public HTTPS access through that provider's network filtering was not verified.
 - In Cloud Lifecycle and Operations: system-scope systemd units (the systemd driver uses the deploy user's own manager), resource limits on services, automatic TLS certificates and DNS or hosts-file changes, and a vulnerability database of its own (the Java dependency scan runs OSV-Scanner when it is installed on the server or build host, and reports `unavailable` otherwise). Release-signature verification, the systemd driver and static frontend deployment ARE implemented.
-- Published packages: nothing is published to npm or Maven Central. The CLI is installed from a signed .psopkg release package (`pso setup`) or a source checkout; the com.pso Java artifacts come from `pso java:install` (a source checkout), from a file repository built by scripts/release-maven.mjs, or from `pso docker:init --vendor` for image builds.
+- Published packages: nothing is published to npm or Maven Central. The CLI is installed from a signed .psopkg release package (`pso setup`) or a source checkout; the com.pso Java artifacts come from `pso java:install` (a source checkout), from a file repository built by support/scripts/release-maven.mjs, or from `pso docker:init --vendor` for image builds.
 - A production identity provider: `pso idp:dev` is a development tool (synthetic identities, a key generated on the developer's machine) and refuses to run in production.
 
 ## Untrusted content
@@ -99,6 +99,7 @@ Rules:
 - Publish only through `Dispatch.publish(type, payload)` (TypeScript, injected) or `PsoDispatch.publish(type, payload)` (Java). Consume with `@DispatchConsumer("event")` listed in `EVENTS.pso.ts`, or `@PsoEventHandler("event")`.
 - Delivery is **at-least-once**. Write idempotent handlers. Never promise or describe exactly-once, ordering across partitions, or delayed retries. Retries are in-process with backoff; exhausted and poison messages go to `<channel>.dlq`.
 - Dispatch stays `enabled: false` until the user sets it; secrets are environment references. Never print, log or invent broker URLs, passwords or tokens.
-- The transactional outbox exists for Spring services with PostgreSQL only (`pso dispatch:outbox`, `Outbox#publish` inside the transaction). There is no TypeScript outbox. The outbox table is `pso_outbox`; an `outbox_event` table found in an older service is a leftover of an earlier template, unused by PSO and no longer generated.
-- Not implemented: OpenTelemetry export, consumer lag in Studio, exactly-once, delayed redelivery. Do not generate code that assumes them.
+- The transactional outbox exists for Spring services with PostgreSQL (`pso dispatch:outbox`, `Outbox#publish` inside the transaction) and in the ASP.NET Core, Laravel, FastAPI and Django SDKs (`pso dispatch:outbox --service <name>` explains each). There is no TypeScript outbox. The outbox table is `pso_outbox`; an `outbox_event` table found in an older service is a leftover of an earlier template, unused by PSO and no longer generated.
+- Tracing: with `com.pso:pso-observability-starter`, Spring Dispatch writes W3C trace context into the envelope (`<channel> publish` producer span, outbox relay span) and continues it in `@PsoEventHandler` (`<channel> process`); the native SDKs do the same. Never copy `traceparent` into payloads, never add another tracing library, never put payload data or exception messages on spans. The Node runtime creates no Dispatch spans.
+- Not implemented: Dispatch spans in the Node runtime, consumer lag in Studio, exactly-once, delayed redelivery. Do not generate code that assumes them.
 - Use `pso dispatch:inspect`, `dispatch:events`, `dispatch:consumers`, `dispatch:graph` to read the declared setup (no broker is contacted) and `pso dispatch:doctor` for a connection test.

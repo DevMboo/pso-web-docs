@@ -1,8 +1,8 @@
 # pso doctor
 
-> Check the local toolchain
+> Check the local toolchain: Node, Java/Maven for Spring Boot, Docker, and the tools of every native runtime (.NET, PHP/Composer, Python/uv) with the pinned toolchain image as the fallback. Nothing is installed
 
-Check the local toolchain.
+Check the local toolchain: Node, Java/Maven for Spring Boot, Docker, and the tools of every native runtime (.NET, PHP/Composer, Python/uv) with the pinned toolchain image as the fallback. Nothing is installed.
 
 ## Usage
 

@@ -3,7 +3,7 @@
 > Why PSO 0.2.0 resolves infrastructure from declarations, what the engine does in each step, and where its responsibilities stop.
 
 > [!STATUS]
-> **Implemented and verified (0.2.0).** Unit and CLI tests with real files, the real Docker Compose parser and the real nginx; a reference workspace (`fixtures/pso-reference`: one orchestrator, two Spring services, two shells, three microfrontends, Keycloak, TLS and mutual TLS) provisioned, started in containers, validated through the edge, used in real Chrome and deployed with an automatic rollback. **Not done:** a deployment to a remote production host (PSO produces a reviewable bundle for it), DNS record creation at a provider.
+> **Implemented and verified (0.2.0).** Unit and CLI tests with real files, the real Docker Compose parser and the real nginx; a reference workspace (`support/fixtures/pso-reference`: one orchestrator, two Spring services, two shells, three microfrontends, Keycloak, TLS and mutual TLS) provisioned, started in containers, validated through the edge, used in real Chrome and deployed with an automatic rollback. **Not done:** a deployment to a remote production host (PSO produces a reviewable bundle for it), DNS record creation at a provider.
 
 In 0.1 a developer described the application declaratively (services, routes, contracts, frontends) but still wrote the infrastructure by hand: certificates, the identity provider's clients and redirect URIs, nginx server blocks, compose files, environment variables in each service, and the same host names repeated in all of them. Every new frontend or service meant editing five files consistently. 0.2.0 removes that work: **the developer declares what the application needs, PSO resolves how it is configured and run.**
 

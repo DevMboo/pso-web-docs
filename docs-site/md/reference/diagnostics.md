@@ -284,6 +284,66 @@ Service "…": …
 Service name must be kebab-case: …
 
 
+### PSO_TEST_ASSERTION_FAILED
+
+Expected and actual results differ
+
+
+### PSO_TEST_CANCELLED
+
+The execution was cancelled
+
+
+### PSO_TEST_COMPILATION_FAILED
+
+The project or its tests do not compile
+
+
+### PSO_TEST_CONTRACT_MISMATCH
+
+A contract (schema, envelope, API) is incompatible
+
+
+### PSO_TEST_COVERAGE_BELOW_THRESHOLD
+
+Coverage is below the configured threshold
+
+
+### PSO_TEST_DEPENDENCY_MISSING
+
+A dependency or tool the tests need is missing
+
+
+### PSO_TEST_INFRA_UNAVAILABLE
+
+Infrastructure the tests need (database, broker, browser, container engine) is unavailable
+
+
+### PSO_TEST_NO_TESTS_FOUND
+
+No test was discovered
+
+
+### PSO_TEST_RUNNER_FAILED
+
+The native runner failed without reporting test results
+
+
+### PSO_TEST_SETUP_FAILED
+
+The test preparation (fixture, set-up, before hook) failed
+
+
+### PSO_TEST_TIMEOUT
+
+The execution exceeded its time limit
+
+
+### PSO_TEST_UNEXPECTED_EXCEPTION
+
+The test threw an exception it did not expect
+
+
 ### PSO_WORKSPACE
 
 PSO_SERVICE
