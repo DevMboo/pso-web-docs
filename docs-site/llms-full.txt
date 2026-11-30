@@ -1250,7 +1250,7 @@ export class CustomerController {
 }
 ```
 
-```java title="services/catalog/.../application/rest/CustomerController.java"
+```java tech="spring" title="services/catalog/.../application/rest/CustomerController.java"
 @RestController
 @RequestMapping("/customers")
 public class CustomerController {
@@ -1263,7 +1263,42 @@ public class CustomerController {
 }
 ```
 
-The three orchestrator files cooperate: the controller implements, `ROUTES.pso.ts` exposes, `MODULE.pso.ts` composes. The action forwards to the `catalog` service through the injected `Upstream` provider, and `metadata.service` must match the service it forwards to. The Spring controller enforces the same scope again, so bypassing the orchestrator gains nothing.
+```csharp tech="dotnet" title="services/catalog/src/Catalog/Controllers/CustomersController.cs"
+[ApiController]
+[Route("customers")]
+public sealed class CustomersController : ControllerBase
+{
+    [HttpGet]
+    [RequireScopes("customers:read")]
+    public ActionResult<IReadOnlyList<CustomerResponse>> List() => Ok(Array.Empty<CustomerResponse>());
+}
+```
+
+```php tech="laravel" title="services/catalog/routes/api.php"
+Route::middleware('pso.scopes:customers:read')->group(function (): void {
+    Route::get('customers', fn () => response()->json([]));
+});
+```
+
+```python tech="fastapi" title="services/catalog/app/routers/customers.py"
+router = APIRouter(prefix="/customers", tags=["customers"])
+
+
+@router.get("", dependencies=[Depends(require("customers:read"))])
+async def list_customers() -> list[CustomerResponse]:
+    return []
+```
+
+```python tech="django" title="services/catalog/customers/views.py"
+class CustomerViewSet(viewsets.ViewSet):
+    def get_permissions(self):
+        return [require("customers:read")()]
+
+    def list(self, request: Request) -> Response:
+        return Response([])
+```
+
+The three orchestrator files cooperate: the controller implements, `ROUTES.pso.ts` exposes, `MODULE.pso.ts` composes. The action forwards to the `catalog` service through the injected `Upstream` provider, and `metadata.service` must match the service it forwards to. The service's controller enforces the same scope again, so bypassing the orchestrator gains nothing.
 
 ## 4. Call it, and read every answer
 
@@ -8218,7 +8253,7 @@ A route that names a middleware or filter that does not exist is `PSO_ROUTE_008`
 
 # Channels (real-time)
 
-> Declare WebSocket channels with decorators, register them in MODULE.pso.ts, authorize every subscription against the resource, publish typed events from Spring Boot through Dispatch, and connect browsers with the client SDK.
+> Declare WebSocket channels with decorators, register them in MODULE.pso.ts, authorize every subscription against the resource, publish typed events from any backend service (Spring Boot, ASP.NET Core, Laravel, FastAPI, Django) through Dispatch, and connect browsers with the client SDK.
 
 ## What it is
 
@@ -8308,9 +8343,9 @@ The generated access provider **starts closed** (every subscription refused) unt
 
 A client frame can only reach an `@OnEvent` method: there is no way to invoke a service method or to produce a `t:"event"` frame other clients receive. Client commands and server events use different frame types and different paths.
 
-## 3. Publish from a Spring Boot service
+## 3. Publish from a service
 
-```bash
+```bash tech="spring"
 pso channels:enable --service recruitment-service      # starter, pso.channels, the channels.publish event
 pso dispatch:install redis --service gw                 # the orchestrator receives the services' events through Dispatch
 pso channels:enable --service gw                       # the orchestrator side: Dispatch consumer + @pso/channels
@@ -8318,8 +8353,126 @@ pso make:notifier candidate --service recruitment-service --channel "candidate.{
   --event candidate.updated --fields "candidateId:string,status:string" --durable
 ```
 
+```bash tech="dotnet"
+pso dispatch:install redis --service recruitment     # the service publishes through Dispatch: it needs a provider first
+pso channels:enable --service recruitment            # writes channels.events.json and prints the publishing call for ASP.NET Core
+pso dispatch:install redis --service gw              # the orchestrator receives the services' events through Dispatch
+pso channels:enable --service gw                     # the orchestrator side: Dispatch consumer + @pso/channels
+# make:notifier generates Spring Boot code only: write the publishing call shown below
+```
+
+```bash tech="laravel"
+pso dispatch:install redis --service recruitment     # the service publishes through Dispatch: it needs a provider first
+pso channels:enable --service recruitment            # writes channels.events.json and prints the publishing call for Laravel
+pso dispatch:install redis --service gw              # the orchestrator receives the services' events through Dispatch
+pso channels:enable --service gw                     # the orchestrator side: Dispatch consumer + @pso/channels
+# make:notifier generates Spring Boot code only: write the publishing call shown below
+```
+
+```bash tech="fastapi"
+pso dispatch:install redis --service recruitment     # the service publishes through Dispatch: it needs a provider first
+pso channels:enable --service recruitment            # writes channels.events.json and prints the publishing call for FastAPI
+pso dispatch:install redis --service gw              # the orchestrator receives the services' events through Dispatch
+pso channels:enable --service gw                     # the orchestrator side: Dispatch consumer + @pso/channels
+# make:notifier generates Spring Boot code only: write the publishing call shown below
+```
+
+```bash tech="django"
+pso dispatch:install redis --service recruitment     # the service publishes through Dispatch: it needs a provider first
+pso channels:enable --service recruitment            # writes channels.events.json and prints the publishing call for Django
+pso dispatch:install redis --service gw              # the orchestrator receives the services' events through Dispatch
+pso channels:enable --service gw                     # the orchestrator side: Dispatch consumer + @pso/channels
+# make:notifier generates Spring Boot code only: write the publishing call shown below
+```
+
 On the orchestrator, `channels:enable` refuses to run (and changes nothing) until the orchestrator has a Dispatch provider: its side of
 Channels is the Dispatch consumer that hands the services' events to the browsers. Dispatch stays disabled until you enable it.
+
+A durable notification is written in the same transaction as the change it announces, and relayed at least once:
+
+```java tech="spring" title="application/service/CandidateService.java"
+@Transactional
+@ChannelPublish(channel = "candidate.{candidateId}", event = "candidate.updated", delivery = PsoChannelPublisher.Delivery.DURABLE)
+public CandidateUpdated updateStatus(UUID candidateId, CandidateStatus status) {
+    Candidate c = repository.findById(candidateId).orElseThrow();
+    c.updateStatus(status);
+    return new CandidateUpdated(c.getId(), c.getStatus());    // published from the outbox once the method returns
+}
+```
+
+```csharp tech="dotnet" title="Services/CandidateService.cs"
+using Pso.Channels;
+using Pso.EntityFrameworkCore;
+
+public sealed class CandidateService(RecruitmentDbContext db, IPsoOutbox outbox, IPsoChannels channels)
+{
+    public async Task<CandidateUpdated> UpdateStatusAsync(Guid candidateId, string status, CancellationToken ct)
+    {
+        var c = await db.Candidates.FindAsync([candidateId], ct) ?? throw new Pso.Problems.PsoProblemException("not_found", "no such candidate");
+        c.Status = status;
+        var updated = new CandidateUpdated(c.Id, c.Status);
+        outbox.AddChannelEvent(channels, $"candidate.{c.Id}", "candidate.updated", updated);   // stored with the change
+        await db.SaveChangesAsync(ct);                                                          // one transaction
+        return updated;
+    }
+}
+```
+
+```php tech="laravel" title="app/Services/CandidateService.php"
+use Illuminate\Support\Facades\DB;
+use Pso\Laravel\Outbox;
+
+class CandidateService
+{
+    public function __construct(private readonly Outbox $outbox)
+    {
+    }
+
+    public function updateStatus(string $candidateId, string $status): Candidate
+    {
+        return DB::transaction(function () use ($candidateId, $status) {
+            $c = Candidate::query()->findOrFail($candidateId);
+            $c->update(['status' => $status]);
+            $this->outbox->publishChannel("candidate.{$c->id}", 'candidate.updated', ['candidateId' => $c->id, 'status' => $status]);
+            return $c;
+        });
+    }
+}
+```
+
+```python tech="fastapi" title="app/services/candidate_service.py"
+from pso.dispatch import Dispatch
+from pso_fastapi import Outbox, ProblemException
+from sqlalchemy.ext.asyncio import AsyncSession
+
+
+async def update_status(session: AsyncSession, dispatch: Dispatch, candidate_id: str, status: str) -> Candidate:
+    # in the router: session = Depends(session) from pso_fastapi, dispatch = Depends(pso.get_dispatch)
+    candidate = await session.get(Candidate, candidate_id)
+    if candidate is None:
+        raise ProblemException("not_found", "no such candidate")
+    candidate.status = status
+    await Outbox(session, dispatch).publish_channel(f"candidate.{candidate_id}", "candidate.updated", {"candidateId": candidate_id, "status": status})
+    await session.commit()    # the event commits with the change
+    return candidate
+```
+
+```python tech="django" title="candidates/services.py"
+from django.db import transaction
+from pso_django.dispatch import outbox
+
+
+def update_status(candidate_id: str, status: str) -> Candidate:
+    with transaction.atomic():
+        c = Candidate.objects.select_for_update().get(pk=candidate_id)
+        c.status = status
+        c.save(update_fields=["status"])
+        outbox.publish_channel(f"candidate.{c.pk}", "candidate.updated", {"candidateId": str(c.pk), "status": status})
+    return c
+```
+
+### Spring Boot: `PsoChannelPublisher` and `@ChannelPublish`
+
 
 In a layered service `make:notifier` writes the payload record to `application/event/CandidateEvent.java` and the publishing service
 to `application/service/CandidateNotifier.java`; a 0.1 service gets `events/` and `application/`.
@@ -8382,14 +8535,60 @@ const subscription = channels.subscribe("candidate.3f2a", { onEvent(e) { console
 subscription.unsubscribe();
 ```
 
-```typescript
-import { PsoChannelsProvider, usePsoChannel } from "@pso/react-channels";   // React 18+ is a peer dependency
+In a component, subscribe while it is on screen and leave when it goes away. React has a dedicated package; Angular and Vue use the
+same `@pso/channels-client` directly (there is no Angular- or Vue-specific Channels package):
 
-function Candidate({ id }: { id: string }) {
-  const { status, connected, events, error } = usePsoChannel(`candidate.${id}`);
-  ...
+```typescript tech="react" title="src/components/Candidate.tsx"
+import { usePsoChannel } from "@pso/react-channels";   // React 18+ is a peer dependency; PsoChannelsProvider wraps the application
+
+export function Candidate({ id }: { id: string }) {
+  const { status, connected, events } = usePsoChannel(`candidate.${id}`);
+  return <p>{connected ? `${events.length} update(s)` : status}</p>;
 }
 ```
+
+```typescript tech="angular" title="src/app/candidate.component.ts"
+import { Component, effect, input, signal } from "@angular/core";
+import { createPsoChannels } from "@pso/channels-client";
+
+const channels = createPsoChannels({ url: "/channels", getToken: () => session.accessToken() });
+
+@Component({ selector: "app-candidate", template: `<p>{{ updates() }} update(s)</p>` })
+export class CandidateComponent {
+  readonly id = input.required<string>();
+  protected readonly updates = signal(0);
+
+  constructor() {
+    effect((onCleanup) => {
+      const sub = channels.subscribe(`candidate.${this.id()}`, { onEvent: () => this.updates.update((n) => n + 1), onError: (e) => console.warn(e.code) });
+      onCleanup(() => sub.unsubscribe());   // when the id changes or the component is destroyed
+    });
+  }
+}
+```
+
+```vue tech="vue" title="src/components/Candidate.vue"
+<script setup lang="ts">
+import { onBeforeUnmount, ref, watch } from "vue";
+import { createPsoChannels, type Subscription } from "@pso/channels-client";
+
+const props = defineProps<{ id: string }>();
+const channels = createPsoChannels({ url: "/channels", getToken: () => session.accessToken() });
+const updates = ref(0);
+let sub: Subscription | undefined;
+
+watch(() => props.id, (id) => {
+  sub?.unsubscribe();
+  sub = channels.subscribe(`candidate.${id}`, { onEvent: () => { updates.value++; }, onError: (e) => console.warn(e.code) });
+}, { immediate: true });
+onBeforeUnmount(() => sub?.unsubscribe());
+</script>
+
+<template><p>{{ updates }} update(s)</p></template>
+```
+
+Inside a PSO microfrontend you do not create a client: the shell owns the one connection and gives every MEI `channels` in its PSO context
+(`usePsoContext()` in React and Vue, `injectPsoContext()` in Angular); `channels.subscribe(...)` has the same shape.
 
 The token is sent in an `auth` frame after the socket opens (never in the URL), renewed before it expires, and repeated after every reconnect. Reconnection uses bounded exponential backoff with jitter; after reconnecting every active subscription is **requested again so the server re-authorizes it** (a subscription that is no longer allowed is reported through `onError`, not retried). There is no offline queue and no automatic replay of commands (`send()` rejects while disconnected), and no event replay. The hook subscribes once per mounted component, unsubscribes on unmount and when the channel changes, keeps a bounded event list (`maxEvents`) and survives StrictMode.
 
@@ -9562,11 +9761,40 @@ and a request without a token is `401` with `WWW-Authenticate: Bearer` (expected
 
 Scopes in the token become `SCOPE_*` authorities. `make:resource` generates controllers annotated like:
 
-```java
+```java tech="spring"
 @PreAuthorize("hasAuthority('SCOPE_customers:read')")
 @GetMapping
 public List<CustomerDto> list() { return List.of(); }
 ```
+
+```csharp tech="dotnet"
+[HttpGet]
+[RequireScopes("customers:read")]
+public ActionResult<IReadOnlyList<CustomerDto>> List() => Ok(Array.Empty<CustomerDto>());
+```
+
+```php tech="laravel"
+Route::middleware('pso.scopes:customers:read')->group(function (): void {
+    Route::get('customers', [CustomerController::class, 'index']);
+});
+```
+
+```python tech="fastapi"
+@router.get("", dependencies=[Depends(require("customers:read"))])
+async def list_customers() -> list[CustomerDto]:
+    return []
+```
+
+```python tech="django"
+class CustomerViewSet(viewsets.ViewSet):
+    def get_permissions(self):
+        return [require("customers:read")()]
+
+    def list(self, request: Request) -> Response:
+        return Response([])
+```
+
+The other runtimes check scopes the same way, with their kit (`RequireScopes`, the `pso.scopes:` middleware, `require(...)`); this page describes the settings of the Spring Boot starter.
 
 and tests for authorized, forbidden and anonymous callers. Only `/actuator/health` is public. `pso security:check` flags explicit `PUBLIC` rules for review, `pso.security.enabled: false` without a chain of your own as critical, and a legacy hand-written chain that ends in `permitAll()`.
 
@@ -9783,15 +10011,39 @@ There are three ways for work to cross a service boundary. They have different g
 
 The orchestrator forwards a request with a verified bearer token (only on guarded routes, and only under the upstream's policy); the service validates it again. This is the default path for anything that originates from a user request, because route policy and token validation apply. [Upstream clients](orchestrator/upstream-clients.md) explains the forwarding rules, including what is stripped (`x-pso-*`, `x-forwarded-for`, a client-supplied `x-correlation-id`).
 
-## 2. Direct calls from a Spring service
+## 2. Direct calls from a service
 
-Use `PsoHttpClient` (starter `pso-http-spring-boot-starter`):
+Each runtime's kit has the client that calls another service **by its declared name** (never by an address you write):
 
-```java
+```java tech="spring"
+// PsoHttpClient, starter pso-http-spring-boot-starter
 return http.get("customers", "/customers/{id}", CustomerDto.class, id);
 ```
 
-The first argument must be a service declared under `pso.http.client.services`; anything else is refused before any network I/O. Redirects are never followed; plain `http` to a non-loopback host is refused unless explicitly allowed; the caller's bearer token is forwarded only to services configured with `forward-bearer: true`, and only when the audience matches. Full reference: [Spring HTTP client](spring/http-client.md).
+```csharp tech="dotnet"
+// IPsoServiceClient, registered by the PSO SDK
+var customer = await services.GetAsync<CustomerDto>("customers", $"/customers/{Uri.EscapeDataString(id)}", ct);
+```
+
+```php tech="laravel"
+// Pso\Laravel\ServiceClient, from the container
+$customer = app(\Pso\Laravel\ServiceClient::class)->get('customers', '/customers/' . rawurlencode($id));
+```
+
+```python tech="fastapi"
+# pso.http.ServiceClient, in a router: client = Depends(pso.get_client)
+customer = await client.get("customers", f"/customers/{quote(customer_id)}")
+```
+
+```python tech="django"
+# pso.http.SyncServiceClient over the service's settings (pso_django.apps.service())
+from pso.http import SyncServiceClient
+from pso_django.apps import service
+
+customer = SyncServiceClient(service().settings).request("customers", "GET", f"/customers/{quote(customer_id)}").json()
+```
+
+The first argument must be a declared service (`pso.http.client.services` in Spring Boot, `PSO_UPSTREAM_<NAME>` in the native runtimes); anything else is refused before any network I/O. Redirects are never followed; plain `http` to a non-loopback host is refused unless explicitly allowed; the caller's bearer token is forwarded only to services configured with `forward-bearer: true`, and only when the audience matches. Full reference: [Spring HTTP client](spring/http-client.md).
 
 For back-channel calls that are not on behalf of a user, give the caller its **own** credentials (a service identity: a client certificate with mTLS, or its own token with a dedicated audience and scopes) and let the callee validate it like any other. Do not rely on network location for trust ([service identity](security/service-identity.md)).
 
@@ -12985,14 +13237,14 @@ export class UsersService {
 
 ## Java (Spring Boot)
 
-Declarations are JSON files on the classpath, `src/main/resources/dispatch/*.events.json`:
+Declarations are JSON files: `src/main/resources/dispatch/*.events.json` (on the classpath) in Spring Boot, `dispatch/*.events.json` in Laravel, FastAPI and Django, `src/<Project>/dispatch/*.events.json` in ASP.NET Core:
 
 ```json
 { "events": [ { "name": "users.created", "version": 1, "channel": "users.events", "key": "userId", "compatibility": "full",
                 "schema": { "type": "object", "required": ["userId"], "properties": { "userId": { "type": "string" } } } } ] }
 ```
 
-```java
+```java tech="spring"
 @Component
 class UserHandlers {
     record UserCreated(String userId) {}
@@ -13009,6 +13261,71 @@ class Users {
 }
 ```
 
+```csharp tech="dotnet"
+using Pso.Dispatch;
+
+// Program.cs registers the consumer once: pso.AddHandler<UserCreatedHandler, UserCreated>("users.created");
+public sealed record UserCreated(string UserId);
+
+public sealed class UserCreatedHandler : IDispatchHandler<UserCreated>
+{
+    public Task HandleAsync(UserCreated payload, ConsumeContext context, CancellationToken ct) => Task.CompletedTask; // idempotent work
+}
+
+public sealed class Users(IPsoDispatch dispatch)
+{
+    public Task CreateAsync(string id, CancellationToken ct) => dispatch.PublishAsync("users.created", new { userId = id }, null, ct);
+}
+```
+
+```php tech="laravel"
+use Pso\Dispatch\ConsumeContext;
+use Pso\Dispatch\Dispatcher;
+
+// AppServiceProvider::boot() registers the consumer once:
+//   $this->app->make(\Pso\Laravel\Handlers::class)->on('users.created', UserCreatedHandler::class);
+class UserCreatedHandler
+{
+    public function handle(object $payload, ConsumeContext $ctx): void { /* idempotent work */ }
+}
+
+class Users
+{
+    public function __construct(private readonly Dispatcher $dispatch) {}
+
+    public function create(string $id): void { $this->dispatch->publish('users.created', ['userId' => $id]); }
+}
+```
+
+```python tech="fastapi"
+from pso.dispatch import ConsumeContext, Dispatch
+
+from app.main import pso
+
+
+@pso.handler("users.created")
+async def on_user_created(payload: dict, ctx: ConsumeContext) -> None:
+    ...  # idempotent work
+
+
+async def create_user(dispatch: Dispatch, user_id: str) -> None:  # in a router: dispatch = Depends(pso.get_dispatch)
+    await dispatch.publish("users.created", {"userId": user_id})
+```
+
+```python tech="django"
+from pso.dispatch import ConsumeContext
+from pso_django.dispatch import handler, publish
+
+
+@handler("users.created")  # in an app's handlers.py, run by python manage.py pso_worker
+def on_user_created(payload: dict, ctx: ConsumeContext) -> None:
+    ...  # idempotent work
+
+
+def create_user(user_id: str) -> None:
+    publish("users.created", {"userId": user_id})
+```
+
 A service that only consumes an event sets `"publish": false` on it; publishing it then fails with `PSO_DISPATCH_NOT_PUBLISHER`. Several services may consume the same channel in separate groups (the group defaults to the service name); a message whose type belongs to another consumer on the same channel is acknowledged and skipped.
 
 ## Generators, and the difference between a local event and a Dispatch event
@@ -13020,8 +13337,8 @@ Two mechanisms carry the word "event". They are not interchangeable and each has
 | Reach | the same process | every service that declares it, through the broker |
 | Delivery | synchronous, in the publisher's thread; lost with the process | at least once; retries and dead letters |
 | Contract | a Java class | a versioned declaration with a schema, checked by `pso dispatch:validate` |
-| Generators | `pso make:event`, `pso make:listener` (Spring) | `pso make:dispatch-event`, `pso make:dispatch-handler` (Spring and orchestrator) |
-| API | `ApplicationEventPublisher`, `@EventListener` | `PsoDispatch` / `Dispatch`, `@PsoEventHandler` / `@DispatchConsumer` |
+| Generators | `pso make:event`, `pso make:listener` (Spring) | `pso make:dispatch-event`, `pso make:dispatch-handler` (every backend runtime and the orchestrator) |
+| API | `ApplicationEventPublisher`, `@EventListener` | `PsoDispatch` and `@PsoEventHandler` (Spring), `IPsoDispatch` and `IDispatchHandler` (.NET), `Dispatcher` and `Handlers` (Laravel), `@pso.handler` (FastAPI), `@handler` (Django), `Dispatch` and `@DispatchConsumer` (orchestrator) |
 
 ```bash
 pso dispatch:install redis --service orders
@@ -13031,8 +13348,9 @@ pso make:dispatch-handler orders.placed --service billing
 pso dispatch:validate
 ```
 
-In a layered service the payload record and the handler are written to `application/event/` (package `<base>.application.event`);
-in a service with the 0.1 layout they go to `events/`.
+Where the generated files go: `application/event/` in a layered Spring Boot service (`events/` with the 0.1 layout),
+`src/<Project>/dispatch/` in ASP.NET Core (the handler is registered in `Program.cs`), `app/Dispatch/` in Laravel (registered in
+`AppServiceProvider`), `app/dispatch/` in FastAPI (imported by `app/main.py`) and the app's `handlers.py` in Django.
 
 The publisher gets the declaration and the payload record; a consumer declares the same event with `--consume-only` (`"publish": false`) and gets a handler:
 
@@ -13043,7 +13361,7 @@ public record OrdersPlacedEvent(String orderId, String customerId, double total)
 }
 ```
 
-```java title="billing: src/main/java/com/pso/billing/application/event/OrdersPlacedHandler.java (generated)"
+```java tech="spring" title="billing: src/main/java/com/pso/billing/application/event/OrdersPlacedHandler.java (generated)"
 package com.pso.billing.application.event;
 
 import com.pso.dispatch.ConsumeContext;
@@ -13060,7 +13378,72 @@ public class OrdersPlacedHandler {
 }
 ```
 
-```java title="orders: publishing (your code)"
+```csharp tech="dotnet" title="billing: src/Billing/dispatch/OrdersPlacedHandler.cs (generated)"
+using Pso.Dispatch;
+
+namespace Billing.Dispatch;
+
+/// <summary>The payload of the event (camelCase JSON properties).</summary>
+public sealed record OrdersPlaced(string OrderId, string CustomerId, double Total);
+
+/// <summary>Consumer of a PSO Dispatch event: pso.AddHandler&lt;OrdersPlacedHandler, OrdersPlaced&gt;("orders.placed") in Program.cs. Delivery is at least once: make it idempotent.</summary>
+public sealed class OrdersPlacedHandler(ILogger<OrdersPlacedHandler> log) : IDispatchHandler<OrdersPlaced>
+{
+    public Task HandleAsync(OrdersPlaced payload, ConsumeContext context, CancellationToken ct)
+    {
+        log.LogInformation("handled {Event} {Id}", context.Envelope.Type, context.Envelope.Id);
+        return Task.CompletedTask;
+    }
+}
+```
+
+```php tech="laravel" title="billing: app/Dispatch/OrdersPlacedHandler.php (generated)"
+<?php
+
+namespace App\Dispatch;
+
+use Pso\Dispatch\ConsumeContext;
+
+/**
+ * Consumer of a PSO Dispatch event, run by php artisan pso:work. Register it in AppServiceProvider::boot():
+ *   $this->app->make(\Pso\Laravel\Handlers::class)->on('orders.placed', OrdersPlacedHandler::class);
+ * Delivery is at least once: make it idempotent.
+ */
+class OrdersPlacedHandler
+{
+    public function handle(object $payload, ConsumeContext $ctx): void
+    {
+    }
+}
+```
+
+```python tech="fastapi" title="billing: app/dispatch/orders_placed.py (generated)"
+"""Consumer of a PSO Dispatch event. Import this module in app/main.py; it registers itself on the application's PSO instance.
+Delivery is at least once: make it idempotent."""
+
+from pso.dispatch import ConsumeContext
+
+from app.main import pso
+
+
+@pso.handler("orders.placed")
+async def on_orders_placed(payload: dict, ctx: ConsumeContext) -> None:
+    pass
+```
+
+```python tech="django" title="billing: <app>/handlers.py (generated)"
+"""PSO Dispatch consumers of the application, run by python manage.py pso_worker. Delivery is at least once: make them idempotent."""
+
+from pso.dispatch import ConsumeContext
+from pso_django.dispatch import handler
+
+
+@handler("orders.placed")
+def on_orders_placed(payload: dict, ctx: ConsumeContext) -> None:
+    pass
+```
+
+```java tech="spring" title="orders: publishing (your code)"
 package com.pso.orders.application.service;
 
 import com.pso.dispatch.PsoDispatch;
@@ -13080,6 +13463,46 @@ public class OrderEvents {
         dispatch.publish("orders.placed", new OrdersPlacedEvent(orderId, customerId, total));
     }
 }
+```
+
+```csharp tech="dotnet" title="orders: publishing (your code)"
+using Pso.Dispatch;
+
+public sealed class OrderEvents(IPsoDispatch dispatch)
+{
+    public Task PlacedAsync(string orderId, string customerId, double total, CancellationToken ct) =>
+        dispatch.PublishAsync("orders.placed", new { orderId, customerId, total }, null, ct);
+}
+```
+
+```php tech="laravel" title="orders: publishing (your code)"
+use Pso\Dispatch\Dispatcher;
+
+class OrderEvents
+{
+    public function __construct(private readonly Dispatcher $dispatch) {}
+
+    public function placed(string $orderId, string $customerId, float $total): void
+    {
+        $this->dispatch->publish('orders.placed', ['orderId' => $orderId, 'customerId' => $customerId, 'total' => $total], key: $orderId);
+    }
+}
+```
+
+```python tech="fastapi" title="orders: publishing (your code)"
+from pso.dispatch import Dispatch
+
+
+async def placed(dispatch: Dispatch, order_id: str, customer_id: str, total: float) -> None:  # dispatch = Depends(pso.get_dispatch)
+    await dispatch.publish("orders.placed", {"orderId": order_id, "customerId": customer_id, "total": total}, key=order_id)
+```
+
+```python tech="django" title="orders: publishing (your code)"
+from pso_django.dispatch import publish
+
+
+def placed(order_id: str, customer_id: str, total: float) -> None:
+    publish("orders.placed", {"orderId": order_id, "customerId": customer_id, "total": total}, key=order_id)
 ```
 
 In the orchestrator the same two commands write `src/dispatch/<module>/EVENTS.pso.ts`, the schema under `schemas/` and a `@DispatchConsumer` class listed in `consumers`. A published version is never edited: declare the next `--version`. Inside a transaction that also changes data, publish through the transactional outbox ([Outbox](dispatch/outbox.md)).
@@ -13414,25 +13837,48 @@ Provider guarantees as printed by `pso dispatch:providers` are in [Checking Disp
 
 # Transactional outbox
 
-> Store the event in the same database transaction as your data and relay it afterwards (Spring Boot + PostgreSQL).
+> Store the event in the same database transaction as your data and relay it afterwards, in every backend runtime.
 
 > Status: PARTIALLY implemented — read the limitations.
 
 > [!STATUS]
-> Implemented for **Spring Boot with a JDBC database** and verified against a real PostgreSQL and Redis. There is **no TypeScript outbox**.
+> Implemented for **Spring Boot with a JDBC database** (verified against a real PostgreSQL and Redis) and, since 0.3.0, in the native
+> kits: **ASP.NET Core** (EF Core), **Laravel**, **FastAPI** (SQLAlchemy) and **Django**, each in its own SDK. There is **no TypeScript outbox**.
 
-Without an outbox, "save the order, then publish `orders.created`" can lose the event if the process dies in between. The outbox closes that gap: the event is inserted into `pso_outbox` through your `JdbcTemplate` inside the same transaction as the business change, and a relay publishes it afterwards.
+Without an outbox, "save the order, then publish `orders.created`" can lose the event if the process dies in between. The outbox closes that gap: the event is inserted into `pso_outbox` inside the same transaction as the business change, and a relay publishes it afterwards.
 
-```bash
+```bash tech="spring"
 pso database:enable postgresql --service orders-service
 pso dispatch:install redis --service orders-service
 pso dispatch:outbox --service orders-service     # migration V<n>__pso_outbox.sql + pso.dispatch.outbox.enabled=true
 ```
 
+```text tech="dotnet" unavailable
+pso dispatch:outbox does not apply: the outbox is part of the PSO SDK. The generated service already has it: modelBuilder.AddPsoOutbox() in the DbContext and its migration; pso.AddPsoDatabase<YourDbContext>()
+registers IPsoOutbox, and the relay runs when PSO_DISPATCH_OUTBOX_ENABLED=true. Install a provider with: pso dispatch:install redis --service billing
+```
+
+```text tech="laravel" unavailable
+pso dispatch:outbox does not apply: the outbox is part of the PSO SDK. The pso_outbox migration ships with pso/laravel (php artisan migrate creates it); php artisan pso:work relays it.
+Install a provider with: pso dispatch:install rabbitmq --service inventory
+```
+
+```text tech="fastapi" unavailable
+pso dispatch:outbox does not apply: the outbox is part of the PSO SDK. pso_fastapi's Outbox writes to pso_outbox with your SQLAlchemy session; the generated first Alembic revision creates the table
+(pso.outbox.TABLE_SQL), and the relay runs in the application's lifespan. Install a provider with: pso dispatch:install kafka --service intelligence
+```
+
+```text tech="django" unavailable
+pso dispatch:outbox does not apply: the outbox is part of the PSO SDK. Add "pso_django" to INSTALLED_APPS (its migration creates pso_outbox); python manage.py pso_worker relays it.
+Install a provider with: pso dispatch:install kafka --service reports
+```
+
+`pso dispatch:outbox` applies to Spring Boot services; for the native runtimes it says that the SDK already contains the outbox and what to do.
+
 In a layered service the event is published from the transactional service in `application/service/`, with its payload record
 from `application/event/` (`pso make:dispatch-event orders.created --fields "orderId:string"`):
 
-```java title="orders-service/src/main/java/com/pso/orders/application/service/OrderService.java"
+```java tech="spring" title="orders-service/src/main/java/com/pso/orders/application/service/OrderService.java"
 package com.pso.orders.application.service;
 
 import com.pso.orders.application.dto.request.CreateOrderRequest;
@@ -13460,6 +13906,70 @@ public class OrderService {
         return created;
     }
 }
+```
+
+```csharp tech="dotnet" title="Services/OrderService.cs"
+using Pso.EntityFrameworkCore;
+
+public sealed class OrderService(OrdersDbContext db, IPsoOutbox outbox)
+{
+    public async Task<OrderResponse> CreateAsync(CreateOrderRequest request, CancellationToken ct)
+    {
+        var order = Order.From(request);
+        db.Orders.Add(order);
+        outbox.Add("orders.created", new { orderId = order.Id.ToString() });   // saved by the same SaveChangesAsync
+        await db.SaveChangesAsync(ct);                                          // rolls back with the order
+        return OrderResponse.Of(order);
+    }
+}
+```
+
+```php tech="laravel" title="app/Services/OrderService.php"
+use Illuminate\Support\Facades\DB;
+use Pso\Laravel\Outbox;
+
+class OrderService
+{
+    public function __construct(private readonly Outbox $outbox)
+    {
+    }
+
+    public function create(array $data): Order
+    {
+        return DB::transaction(function () use ($data) {
+            $order = Order::query()->create($data);
+            $this->outbox->publish('orders.created', ['orderId' => $order->id]);   // rolls back with the order
+            return $order;
+        });
+    }
+}
+```
+
+```python tech="fastapi" title="app/services/order_service.py"
+from pso.dispatch import Dispatch
+from pso_fastapi import Outbox
+from sqlalchemy.ext.asyncio import AsyncSession
+
+
+async def create(session: AsyncSession, dispatch: Dispatch, body: OrderRequest) -> Order:
+    order = Order(**body.model_dump())
+    session.add(order)
+    await session.flush()
+    await Outbox(session, dispatch).publish("orders.created", {"orderId": str(order.id)})   # in the session's transaction
+    await session.commit()                                                                  # rolls back with the order
+    return order
+```
+
+```python tech="django" title="orders/services.py"
+from django.db import transaction
+from pso_django.dispatch import outbox
+
+
+def create(data: dict) -> Order:
+    with transaction.atomic():
+        order = Order.objects.create(**data)
+        outbox.publish("orders.created", {"orderId": str(order.pk)})   # rolls back with the order
+    return order
 ```
 
 The outbox stores events only while Dispatch is enabled (`pso.dispatch.enabled: true`, also in the test profile): otherwise
@@ -14135,7 +14645,7 @@ Browser (client)
 | Concern | FEI (shell) | MEI (microfrontend) |
 |---|---|---|
 | Browser URL and history | owns the one router | uses `<Routes>` below its mount path; never creates a router |
-| Sign-in, session, token | owns them; the token never leaves it | receives `usePsoContext()` (user, scopes, `api`, `channels`) |
+| Sign-in, session, token | owns them; the token never leaves it | receives the PSO context (user, scopes, `api`, `channels`): `usePsoContext()` in React and Vue, `injectPsoContext()` in Angular |
 | Layout and navigation chrome | owns them | renders only its own pages inside the shell |
 | Middleware | owns the mandatory pipeline | may add domain middleware that runs after it and cannot weaken it |
 | Business logic, state, components | none | all of it |
@@ -14174,12 +14684,32 @@ React 18.3, TypeScript (strict), Tailwind CSS 4, React Icons, React Router 7, na
 
 You need a workspace with an orchestrator, because a frontend talks only to it.
 
-```bash
+```bash tech="react"
 pso create workspace shop
 cd shop
 pso create orchestrator shop-gateway
 pso create fei shop --install
-pso create mei customers --register --install
+pso create mei customers --register --install        # a microfrontend uses its shell's framework unless --framework says otherwise
+pso create mei catalog --register --install
+pso frontend:graph
+```
+
+```bash tech="angular"
+pso create workspace shop
+cd shop
+pso create orchestrator shop-gateway
+pso create fei shop --framework angular --install
+pso create mei customers --register --install        # a microfrontend uses its shell's framework unless --framework says otherwise
+pso create mei catalog --register --install
+pso frontend:graph
+```
+
+```bash tech="vue"
+pso create workspace shop
+cd shop
+pso create orchestrator shop-gateway
+pso create fei shop --framework vue --install
+pso create mei customers --register --install        # a microfrontend uses its shell's framework unless --framework says otherwise
 pso create mei catalog --register --install
 pso frontend:graph
 ```
@@ -14232,11 +14762,46 @@ Like every PSO declaration, these files are **data**. `defineFEI`, `defineMEI`, 
 
 ## FEI.pso.ts
 
-```typescript
+```typescript tech="react" title="frontends/fei-commerce/FEI.pso.ts"
 import { defineFEI } from "@pso/frontend";
 
 export default defineFEI({
   name: "fei-commerce",                              // fei-<name>, kebab-case
+  // React is the default framework: no framework field
+  server: { port: 4200 },
+  orchestrator: { service: "gateway", basePath: "/api" },
+  security: { authentication: "jwt", session: "centralized", loginPath: "/login" },
+  middlewares: ["authentication", "authorization", "session", "context", "telemetry"],
+  locale: { default: "en", supported: ["en"] },
+  microfrontends: [
+    { name: "mei-customers", path: "/customers", scopes: ["customers:read"], loading: "lazy", title: "Customers", icon: "customers" },
+  ],
+});
+```
+
+```typescript tech="angular" title="frontends/fei-commerce/FEI.pso.ts"
+import { defineFEI } from "@pso/frontend";
+
+export default defineFEI({
+  name: "fei-commerce",                              // fei-<name>, kebab-case
+  framework: "angular",
+  server: { port: 4200 },
+  orchestrator: { service: "gateway", basePath: "/api" },
+  security: { authentication: "jwt", session: "centralized", loginPath: "/login" },
+  middlewares: ["authentication", "authorization", "session", "context", "telemetry"],
+  locale: { default: "en", supported: ["en"] },
+  microfrontends: [
+    { name: "mei-customers", path: "/customers", scopes: ["customers:read"], loading: "lazy", title: "Customers", icon: "customers" },
+  ],
+});
+```
+
+```typescript tech="vue" title="frontends/fei-commerce/FEI.pso.ts"
+import { defineFEI } from "@pso/frontend";
+
+export default defineFEI({
+  name: "fei-commerce",                              // fei-<name>, kebab-case
+  framework: "vue",
   server: { port: 4200 },
   orchestrator: { service: "gateway", basePath: "/api" },
   security: { authentication: "jwt", session: "centralized", loginPath: "/login" },
@@ -14255,7 +14820,7 @@ export default defineFEI({
 
 ## MEI.pso.ts
 
-```typescript
+```typescript tech="react" title="frontends/modules/mei-customers/MEI.pso.ts"
 export default defineMEI({
   name: "mei-customers", host: "fei-commerce", server: { port: 9000 },
   orchestrator: { service: "gateway" },
@@ -14264,16 +14829,59 @@ export default defineMEI({
 });
 ```
 
+```typescript tech="angular" title="frontends/modules/mei-customers/MEI.pso.ts"
+export default defineMEI({
+  name: "mei-customers", host: "fei-commerce", server: { port: 9000 },
+  framework: "angular",
+  orchestrator: { service: "gateway" },
+  expose: { module: "./src/module.ts" },
+  security: { inheritFromHost: true, scopes: ["customers:read", "customers:write"] },
+});
+```
+
+```typescript tech="vue" title="frontends/modules/mei-customers/MEI.pso.ts"
+export default defineMEI({
+  name: "mei-customers", host: "fei-commerce", server: { port: 9000 },
+  framework: "vue",
+  orchestrator: { service: "gateway" },
+  expose: { module: "./src/module.ts" },
+  security: { inheritFromHost: true, scopes: ["customers:read", "customers:write"] },
+});
+```
+
 `inheritFromHost: false` is refused: a MEI never has its own authentication lifecycle. `middlewares` may list domain middleware but never a mandatory FEI middleware. `contract.context` is the shared-context version the MEI was built for (default `1.0`).
 
 ## ROUTES.pso.ts
 
-```typescript
+```typescript tech="react" title="frontends/modules/mei-customers/ROUTES.pso.ts"
 export default defineFrontendRoutes({
   routes: [
+    // a page is a module whose default export is a React component
     { path: "/", page: "./src/pages/Customers.tsx", title: "Customers" },
     { path: "/new", page: "./src/pages/CreateCustomer.tsx", scopes: ["customers:write"] },
     { path: "/:id", page: "./src/pages/CustomerDetails.tsx" },
+  ],
+});
+```
+
+```typescript tech="angular" title="frontends/modules/mei-customers/ROUTES.pso.ts"
+export default defineFrontendRoutes({
+  routes: [
+    // a page is a module whose default export is a standalone Angular component
+    { path: "/", page: "./src/pages/customers.page.ts", title: "Customers" },
+    { path: "/new", page: "./src/pages/create-customer.page.ts", scopes: ["customers:write"] },
+    { path: "/:id", page: "./src/pages/customer-details.page.ts" },
+  ],
+});
+```
+
+```typescript tech="vue" title="frontends/modules/mei-customers/ROUTES.pso.ts"
+export default defineFrontendRoutes({
+  routes: [
+    // a page is a Vue single-file component
+    { path: "/", page: "./src/pages/CustomersPage.vue", title: "Customers" },
+    { path: "/new", page: "./src/pages/CreateCustomerPage.vue", scopes: ["customers:write"] },
+    { path: "/:id", page: "./src/pages/CustomerDetailsPage.vue" },
   ],
 });
 ```
@@ -14443,8 +15051,26 @@ A MEI may add domain middleware (`middlewares` in `MEI.pso.ts`). It runs only af
 
 ## What a MEI receives
 
-```typescript
+```typescript tech="react"
+import { usePsoContext } from "@pso/frontend-react";
+
 const { user, permissions, hasScope, locale, tenant, theme, navigate, api, channels, notifications, get, correlationId } = usePsoContext();
+```
+
+```typescript tech="angular"
+import { injectPsoContext } from "@pso/frontend-angular";
+
+// in a component, a directive or a service (an injection context); read it as a signal: ctx().user, ctx().api
+protected readonly ctx = injectPsoContext();
+// const { user, permissions, hasScope, locale, tenant, theme, navigate, api, channels, notifications, get, correlationId } = this.ctx();
+```
+
+```typescript tech="vue"
+import { usePsoContext } from "@pso/frontend-vue";
+
+// in setup() or <script setup>; read it as a ref: ctx.value.user, ctx.value.api (templates unwrap it: {{ ctx.user }})
+const ctx = usePsoContext();
+const { user, permissions, hasScope, locale, tenant, theme, navigate, api, channels, notifications, get, correlationId } = ctx.value;
 ```
 
 The context is a frozen snapshot with a version (`contractVersion`, currently 1.0). It contains **no access token, no refresh function and no setter** for session, tenant or permissions. `api` is the orchestrator client (the token is attached inside it), `channels` subscribes through the shell's single connection, `navigate` accepts only paths inside the application, and `get(key)` reads what a shell middleware published. A MEI built for contract 1.x runs in a host that offers 1.y with y at least x; a different major version is refused when the release is published and again when it is loaded.
@@ -14549,10 +15175,40 @@ Sessions expire: a timer refreshes shortly before expiry when the provider issue
 
 ## The API client
 
-```typescript
+Every MEI receives the same client from its shell, through its framework's own way of reaching the PSO context:
+
+```typescript tech="react" title="src/hooks/useCustomers.ts"
+import { usePsoContext } from "@pso/frontend-react";
+
+// inside a component or a hook: the PSO context is a React context
 const { api } = usePsoContext();
 const customers = await api.get<Customer[]>("/customers");
 const created = await api.post<Customer>("/customers", { name, email });
+```
+
+```typescript tech="angular" title="src/pages/customers.page.ts"
+import { Component } from "@angular/core";
+import { injectPsoContext } from "@pso/frontend-angular";
+
+@Component({ selector: "mei-customers", template: `...` })
+export default class CustomersPage {
+  // dependency injection: the PSO context is a Signal<PsoContext>
+  private readonly ctx = injectPsoContext();
+
+  async load(name: string, email: string): Promise<void> {
+    const customers = await this.ctx().api.get<Customer[]>("/customers");
+    const created = await this.ctx().api.post<Customer>("/customers", { name, email });
+  }
+}
+```
+
+```typescript tech="vue" title="src/composables/useCustomers.ts"
+import { usePsoContext } from "@pso/frontend-vue";
+
+// inside setup() or <script setup>: the PSO context is a ShallowRef<PsoContext>
+const ctx = usePsoContext();
+const customers = await ctx.value.api.get<Customer[]>("/customers");
+const created = await ctx.value.api.post<Customer>("/customers", { name, email });
 ```
 
 Built on native `fetch`: a configured same-origin base path plus a validated relative path (an absolute URL, `//host`, backslashes, `..` and control characters are refused before a request exists), JSON, query parameters, cancellation, timeouts, a correlation id on every request, and RFC 9457 Problem Details turned into `PsoApiError` (`status`, `problem`, `fieldErrors`, `correlationId`). Failures are classified: problem, http, network, timeout, cancelled, invalid response, refused.
@@ -14583,8 +15239,22 @@ Values name a `@Dto()` class of the orchestrator (`"CustomerResponse"`, `"Custom
 
 The generated file also exports `createOperations(api)`, typed calls over the host's `api` (authentication, correlation, cancellation and error classification unchanged):
 
-```typescript evidence="illustrative"
-const ops = createOperations(usePsoContext().api);
+```typescript tech="react" evidence="illustrative"
+const ops = createOperations(usePsoContext().api);             // @pso/frontend-react
+const customers = await ops.call("GET /customers");                              // CustomerResponse[]
+const one = await ops.call("GET /customers/:id", { params: { id } });             // CustomerResponse
+const created = await ops.call("POST /customers", { body: { name, email } });    // body checked against the DTO
+```
+
+```typescript tech="angular" evidence="illustrative"
+const ops = createOperations(injectPsoContext()().api);         // @pso/frontend-angular, in an injection context
+const customers = await ops.call("GET /customers");                              // CustomerResponse[]
+const one = await ops.call("GET /customers/:id", { params: { id } });             // CustomerResponse
+const created = await ops.call("POST /customers", { body: { name, email } });    // body checked against the DTO
+```
+
+```typescript tech="vue" evidence="illustrative"
+const ops = createOperations(usePsoContext().value.api);       // @pso/frontend-vue, in setup()
 const customers = await ops.call("GET /customers");                              // CustomerResponse[]
 const one = await ops.call("GET /customers/:id", { params: { id } });             // CustomerResponse
 const created = await ops.call("POST /customers", { body: { name, email } });    // body checked against the DTO
@@ -15055,9 +15725,31 @@ With several shells, a command that acts on one of them is told which one (`--ho
 
 Public pages are declared by the shell that owns them, never by a microfrontend:
 
-```ts
+```ts tech="react"
 // fei-shop/ROUTES.pso.ts: the home page is public
 { path: "/", page: "./src/pages/Home.tsx", title: "Home", public: true }
+
+// fei-shop/FEI.pso.ts
+microfrontends: [
+  { name: "mei-catalog", path: "/catalog", public: true },          // every catalog route is public
+  { name: "mei-cart", path: "/cart", scopes: ["cart:write"] },     // needs a session and the scope
+]
+```
+
+```ts tech="angular"
+// fei-shop/ROUTES.pso.ts: the home page is public
+{ path: "/", page: "./src/pages/home.page.ts", title: "Home", public: true }
+
+// fei-shop/FEI.pso.ts
+microfrontends: [
+  { name: "mei-catalog", path: "/catalog", public: true },          // every catalog route is public
+  { name: "mei-cart", path: "/cart", scopes: ["cart:write"] },     // needs a session and the scope
+]
+```
+
+```ts tech="vue"
+// fei-shop/ROUTES.pso.ts: the home page is public
+{ path: "/", page: "./src/pages/HomePage.vue", title: "Home", public: true }
 
 // fei-shop/FEI.pso.ts
 microfrontends: [
@@ -15451,7 +16143,68 @@ node --import @pso/testing/register --test --test-force-exit "test/**/*.test.ts"
 
 ## Example: a MEI page
 
-```typescript title="test/catalog.page.test.ts"
+The test every new MEI starts with. It goes through the lifecycle contract every MEI implements, so its body is the same in the three frameworks; only the module file and, for Angular, the just-in-time compiler import differ.
+
+```typescript tech="react" title="test/catalog.page.test.ts"
+import "@pso/testing/dom";
+import { test } from "node:test";
+import { assertContains, assertEquals } from "@pso/testing";
+import { FakeBackend, mountMeiForTest, textOf, waitFor } from "@pso/testing/frontend";
+import mod from "../src/module.tsx";
+
+test("the home page lists the catalog the orchestrator returns", async () => {
+  // Arrange: what the orchestrator answers
+  const backend = new FakeBackend().on("GET", "/api/catalog", 200, [{ id: "a-1", name: "First item" }]);
+  // Act: mount the microfrontend the way a shell does
+  const mei = await mountMeiForTest(mod, { mountPath: "/catalog", path: "/catalog", backend });
+  try {
+    // Assert: what a person sees, and what was requested
+    const names = await waitFor(() => { const li = [...mei.element.querySelectorAll("li")].map(textOf); return li.length === 1 && li; });
+    assertEquals(names, ["First item"]);
+    backend.assertRequested("GET", "/api/catalog");
+  } finally { await mei.unmount(); }
+});
+
+test("a 403 problem from the orchestrator is shown as not allowed", async () => {
+  const backend = new FakeBackend().problem("GET", "/api/catalog", 403, { title: "Forbidden", code: "PSO_FORBIDDEN" });
+  const mei = await mountMeiForTest(mod, { mountPath: "/catalog", path: "/catalog", backend });
+  try {
+    assertContains(textOf(await waitFor(() => mei.element.querySelector('[role="alert"]'))), "You are not allowed to see this.");
+  } finally { await mei.unmount(); }
+});
+```
+
+```typescript tech="angular" title="test/catalog.page.test.ts"
+import "@pso/testing/dom";
+import "@angular/compiler";
+import { test } from "node:test";
+import { assertContains, assertEquals } from "@pso/testing";
+import { FakeBackend, mountMeiForTest, textOf, waitFor } from "@pso/testing/frontend";
+import mod from "../src/module.ts";
+
+test("the home page lists the catalog the orchestrator returns", async () => {
+  // Arrange: what the orchestrator answers
+  const backend = new FakeBackend().on("GET", "/api/catalog", 200, [{ id: "a-1", name: "First item" }]);
+  // Act: mount the microfrontend the way a shell does
+  const mei = await mountMeiForTest(mod, { mountPath: "/catalog", path: "/catalog", backend });
+  try {
+    // Assert: what a person sees, and what was requested
+    const names = await waitFor(() => { const li = [...mei.element.querySelectorAll("li")].map(textOf); return li.length === 1 && li; });
+    assertEquals(names, ["First item"]);
+    backend.assertRequested("GET", "/api/catalog");
+  } finally { await mei.unmount(); }
+});
+
+test("a 403 problem from the orchestrator is shown as not allowed", async () => {
+  const backend = new FakeBackend().problem("GET", "/api/catalog", 403, { title: "Forbidden", code: "PSO_FORBIDDEN" });
+  const mei = await mountMeiForTest(mod, { mountPath: "/catalog", path: "/catalog", backend });
+  try {
+    assertContains(textOf(await waitFor(() => mei.element.querySelector('[role="alert"]'))), "You are not allowed to see this.");
+  } finally { await mei.unmount(); }
+});
+```
+
+```typescript tech="vue" title="test/catalog.page.test.ts"
 import "@pso/testing/dom";
 import { test } from "node:test";
 import { assertContains, assertEquals } from "@pso/testing";
@@ -15470,15 +16223,83 @@ test("the home page lists the catalog the orchestrator returns", async () => {
     backend.assertRequested("GET", "/api/catalog");
   } finally { await mei.unmount(); }
 });
+
+test("a 403 problem from the orchestrator is shown as not allowed", async () => {
+  const backend = new FakeBackend().problem("GET", "/api/catalog", 403, { title: "Forbidden", code: "PSO_FORBIDDEN" });
+  const mei = await mountMeiForTest(mod, { mountPath: "/catalog", path: "/catalog", backend });
+  try {
+    assertContains(textOf(await waitFor(() => mei.element.querySelector('[role="alert"]'))), "You are not allowed to see this.");
+  } finally { await mei.unmount(); }
+});
 ```
 
-The same test works unchanged for a React, Angular or Vue MEI, because it goes through the lifecycle contract every MEI implements.
+## Example: one component
+
+To test one page or component, mount it with the framework's own renderer and the PSO context (user, scopes, the API on a `FakeBackend`). `pso make:test <component> --mei <name>` writes this skeleton for you.
+
+```typescript tech="react" title="test/home.test.ts"
+import "@pso/testing/dom";
+import { test } from "node:test";
+import { createElement } from "react";
+import { MemoryRouter } from "react-router-dom";
+import { assertEquals } from "@pso/testing";
+import { FakeBackend, textOf, waitFor } from "@pso/testing/frontend";
+import { renderWithPso } from "@pso/testing/react";
+import Home from "../src/pages/Home";
+
+test("Home lists the catalog for a signed-in user", async () => {
+  const backend = new FakeBackend().on("GET", "/api/catalog", 200, [{ id: "a-1", name: "First item" }]);
+  // Testing Library's render(), inside a router, with the PSO context
+  const view = renderWithPso(createElement(MemoryRouter, null, createElement(Home)), { user: { id: "ana" }, scopes: ["catalog:read"], backend });
+  const names = await waitFor(() => { const li = [...view.container.querySelectorAll("li")].map(textOf); return li.length === 1 && li; });
+  assertEquals(names, ["First item"]);
+  view.unmount();
+});
+```
+
+```typescript tech="angular" title="test/home.page.test.ts"
+import "@pso/testing/dom";
+import "@angular/compiler";
+import { test } from "node:test";
+import { assertEquals } from "@pso/testing";
+import { FakeBackend, textOf, waitFor } from "@pso/testing/frontend";
+import { createWithPso } from "@pso/testing/angular";
+import HomePage from "../src/pages/home.page";
+
+test("HomePage lists the catalog for a signed-in user", async () => {
+  const backend = new FakeBackend().on("GET", "/api/catalog", 200, [{ id: "a-1", name: "First item" }]);
+  // TestBed with the PSO context and a router, the standalone component created and rendered once
+  const { fixture } = await createWithPso(HomePage, { user: { id: "ana" }, scopes: ["catalog:read"], backend });
+  const names = await waitFor(() => { fixture.detectChanges(); const li = [...fixture.nativeElement.querySelectorAll("li")].map(textOf); return li.length === 1 && li; });
+  assertEquals(names, ["First item"]);
+  fixture.destroy();
+});
+```
+
+```typescript tech="vue" title="test/home-page.test.ts"
+import "@pso/testing/dom";
+import { test } from "node:test";
+import { assertEquals } from "@pso/testing";
+import { FakeBackend, textOf, waitFor } from "@pso/testing/frontend";
+import { mountWithPso } from "@pso/testing/vue";
+import HomePage from "../src/pages/HomePage.vue";
+
+test("HomePage lists the catalog for a signed-in user", async () => {
+  const backend = new FakeBackend().on("GET", "/api/catalog", 200, [{ id: "a-1", name: "First item" }]);
+  // Vue Test Utils' mount(), inside an in-memory router, with PSO_CONTEXT provided
+  const { wrapper, ready } = mountWithPso(HomePage, { user: { id: "ana" }, scopes: ["catalog:read"], backend, route: "/" });
+  await ready;
+  const names = await waitFor(() => { const li = [...wrapper.element.querySelectorAll("li")].map(textOf); return li.length === 1 && li; });
+  assertEquals(names, ["First item"]);
+  wrapper.unmount();
+});
+```
 
 ## Example: the shell
 
-This is the test every new FEI starts with: the shell's real navigation pipeline (its `FEI.pso.ts`, `ROUTES.pso.ts` and middlewares) with a test identity.
+This is the test every new FEI starts with: the shell's real navigation pipeline (its `FEI.pso.ts`, `ROUTES.pso.ts` and middlewares) with a test identity. The framework is named for the runtime; the pipeline itself is the same.
 
-```typescript title="test/shell.test.ts"
+```typescript tech="react" title="test/shell.test.ts"
 import "@pso/testing/dom";
 import { test } from "node:test";
 import { assertMatches, assertSame } from "@pso/testing";
@@ -15496,6 +16317,51 @@ test("a visitor without a session is sent to the sign-in page", async () => {
 
 test("a signed-in user opens the shell's home page", async () => {
   const { runtime } = await createTestFeiRuntime({ fei, routes: feiRoutes, customMiddlewares, framework: "react", identity: { sub: "ana", scopes: [] } });
+  assertMatches(await runtime.check(home), { type: "continue" });
+});
+```
+
+```typescript tech="angular" title="test/shell.test.ts"
+import "@pso/testing/dom";
+import "@angular/compiler";
+import { test } from "node:test";
+import { assertMatches, assertSame } from "@pso/testing";
+import { createTestFeiRuntime } from "@pso/testing/frontend";
+import { customMiddlewares, fei, feiRoutes } from "../.pso/generated/fei";
+
+const home = { pathname: "/", search: "", hash: "" };
+
+test("a visitor without a session is sent to the sign-in page", async () => {
+  const { runtime } = await createTestFeiRuntime({ fei, routes: feiRoutes, customMiddlewares, framework: "angular", identity: null });
+  const result = await runtime.check(home);
+  assertMatches(result, { type: "redirect" });
+  assertSame((result as { to: string }).to.startsWith(fei.security?.loginPath ?? "/login"), true, "the redirect goes to the sign-in page");
+});
+
+test("a signed-in user opens the shell's home page", async () => {
+  const { runtime } = await createTestFeiRuntime({ fei, routes: feiRoutes, customMiddlewares, framework: "angular", identity: { sub: "ana", scopes: [] } });
+  assertMatches(await runtime.check(home), { type: "continue" });
+});
+```
+
+```typescript tech="vue" title="test/shell.test.ts"
+import "@pso/testing/dom";
+import { test } from "node:test";
+import { assertMatches, assertSame } from "@pso/testing";
+import { createTestFeiRuntime } from "@pso/testing/frontend";
+import { customMiddlewares, fei, feiRoutes } from "../.pso/generated/fei";
+
+const home = { pathname: "/", search: "", hash: "" };
+
+test("a visitor without a session is sent to the sign-in page", async () => {
+  const { runtime } = await createTestFeiRuntime({ fei, routes: feiRoutes, customMiddlewares, framework: "vue", identity: null });
+  const result = await runtime.check(home);
+  assertMatches(result, { type: "redirect" });
+  assertSame((result as { to: string }).to.startsWith(fei.security?.loginPath ?? "/login"), true, "the redirect goes to the sign-in page");
+});
+
+test("a signed-in user opens the shell's home page", async () => {
+  const { runtime } = await createTestFeiRuntime({ fei, routes: feiRoutes, customMiddlewares, framework: "vue", identity: { sub: "ana", scopes: [] } });
   assertMatches(await runtime.check(home), { type: "continue" });
 });
 ```
@@ -15545,7 +16411,7 @@ A class gets one pending scenario per public method; a function or a component g
 
 ## What a generated test looks like
 
-```java title="src/test/java/com/pso/catalog/application/service/ProductServiceTests.java"
+```java tech="spring" title="src/test/java/com/pso/catalog/application/service/ProductServiceTests.java"
 class ProductServiceTests {
 
     @Test
@@ -15556,6 +16422,64 @@ class ProductServiceTests {
         pending("write the scenario of ProductService.create");
     }
 }
+```
+
+```csharp tech="dotnet" title="tests/Billing.Tests/ProductServiceTests.cs"
+public sealed class ProductServiceTests
+{
+    [Fact(Skip = "incomplete: write the scenario of ProductService.CreateAsync")]
+    public void CreateAsync()
+    {
+        // Arrange: a ProductService with test doubles for its collaborators
+        // Act: call CreateAsync
+        // Assert: PsoAssert.Equivalent(expected, actual)
+        _ = typeof(ProductService);
+    }
+}
+```
+
+```php tech="laravel" title="tests/Unit/ProductServiceTest.php"
+class ProductServiceTest extends TestCase
+{
+    use PsoAssertions;
+
+    public function testCreate(): void
+    {
+        // Arrange: a ProductService with test doubles for its collaborators
+        // Act: call create
+        // Assert: $this->assertStructure($expected, $actual)
+        $this->assertTrue(class_exists(ProductService::class), 'ProductService is autoloadable');
+        $this->pending('write the scenario of ProductService.create');
+    }
+}
+```
+
+```python tech="fastapi" title="tests/test_product_service.py"
+from pso_testing import pending
+
+from app.services.product_service import ProductService
+
+
+def test_create() -> None:
+    # Arrange: a ProductService with test doubles for its collaborators
+    # Act: call ProductService.create
+    # Assert: assert_equals(actual, expected)
+    assert ProductService is not None
+    pending("write the scenario of ProductService.create")
+```
+
+```python tech="django" title="products/tests/test_create.py"
+from pso_testing import pending
+
+from products.services import create
+
+
+def test_create() -> None:
+    # Arrange: the input of create
+    # Act: call create
+    # Assert: assert_equals(actual, expected)
+    assert create is not None
+    pending("write the scenarios of create")
 ```
 
 And what `pso test` says about it:
