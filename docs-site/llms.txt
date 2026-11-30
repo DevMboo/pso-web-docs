@@ -471,6 +471,7 @@ Version: 0.3.0. Features marked "not implemented" in a page are design notes, no
 - [Diagnostics reference](md/reference/diagnostics.md): Stable diagnostic codes raised by PSO, extracted from the compiled sources.
 - [Extending PSO](md/reference/extending.md): Where to add resource kinds, commands, guards, checks and documentation pages - with a worked example of a new command and the tests that will tell you what you forgot.
 - [Version migration](md/reference/migration.md): How schema versions are handled when upgrading, a procedure for upgrading a workspace safely, and a checklist of behavior that changed in recent framework work that generated projects may need to adopt.
+- [Technology logos](md/reference/technology-logos.md): Where the technology marks shown in the PSO Web documentation come from, the licence of each mark's SVG, and the trademark notice.
 
 ## AI context
 

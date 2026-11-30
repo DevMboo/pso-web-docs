@@ -501,3 +501,4 @@ Machine-readable copies of every page are available as `md/<page-id>.md` in the 
 - Diagnostics reference — `reference/diagnostics.html`: Stable diagnostic codes raised by PSO, extracted from the compiled sources.
 - Extending PSO — `reference/extending.html`: Where to add resource kinds, commands, guards, checks and documentation pages - with a worked example of a new command and the tests that will tell you what you forgot.
 - Version migration — `reference/migration.html`: How schema versions are handled when upgrading, a procedure for upgrading a workspace safely, and a checklist of behavior that changed in recent framework work that generated projects may need to adopt.
+- Technology logos — `reference/technology-logos.html`: Where the technology marks shown in the PSO Web documentation come from, the licence of each mark's SVG, and the trademark notice.
