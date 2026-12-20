@@ -1,14 +1,14 @@
 # PSO Web — AI Development Context
 
-> Framework version 0.3.0. Generated from the PSO documentation sources by `pso ai:context`. Scopes: core, devops, configure-docker.
+> Framework version 0.3.2. Generated from the PSO documentation sources by `pso ai:context`. Scopes: core, devops, configure-docker.
 
 You are working with **PSO Web Framework**. PSO stands for Path Structure Working: project structure, declarative files and validated contracts define application behavior.
 
 - Name: PSO Web Framework (PSO = Path Structure Working)
-- Version: 0.3.0
+- Version: 0.3.2
 - Orchestrator runtime: Node.js >= 24 with TypeScript (compiled with tsc, CommonJS, decorators)
 - Microservice runtime: Java 21 with Spring Boot 3.5, built with the project-local Maven Wrapper
-- CLI: `pso` (@pso/cli 0.3.0)
+- CLI: `pso` (@pso/cli 0.3.2)
 
 > Structure declares. Modules compose. Contracts validate. The framework executes.
 
@@ -69,12 +69,11 @@ You are working with **PSO Web Framework**. PSO stands for Path Structure Workin
 
 ## What does not exist
 
-Commands that exist in the specification but are NOT implemented (they exit with code 2; never generate or recommend them): `pso dispatch:health`.
+Every command of the specification is implemented in this version.
 
 Capabilities that do not exist in this version (do not invent APIs for them):
-- Exactly-once event delivery (dispatch is at-least-once), delayed redelivery, a TypeScript transactional outbox, trace context carried inside the dispatch envelope and consumer-lag display in Studio. Redis Streams, RabbitMQ and Kafka dispatch, retries, dead letters, idempotency, publisher authentication and the Spring transactional outbox ARE implemented.
-- Inbound TLS termination in the orchestrator: it listens on plain HTTP, so put a TLS reverse proxy in front of it. OUTBOUND TLS and mutual TLS from the orchestrator to its upstream services ARE implemented, and so is TLS between Spring services (PsoHttpClient).
-- Retries and circuit breakers for orchestrator upstream calls (Upstream.forward and UpstreamClient make one attempt; the Spring PsoHttpClient does retry idempotent requests), CORS handling in the orchestrator (the Spring services have it) and token revocation lists.
+- Exactly-once event delivery (dispatch is at-least-once), delayed redelivery, a TypeScript transactional outbox (by design) and consumer-lag display in Studio. Redis Streams, RabbitMQ and Kafka dispatch, retries, dead letters, idempotency, publisher authentication, producer and consumer spans in every runtime, trace context inside the envelope and the transactional outbox of Spring Boot, ASP.NET Core, Laravel, FastAPI and Django, with replay of failed rows, ARE implemented.
+- Retries and circuit breakers for orchestrator upstream calls (Upstream.forward and UpstreamClient make one attempt; the Spring PsoHttpClient does retry idempotent requests), CORS handling in the orchestrator (by design: every shell reaches it on the same origin; the Spring services have CORS), token exchange and client-credentials flows. Token revocation lists and RFC 7662 token introspection ARE implemented in the orchestrator, Spring Boot and the native SDKs (opt-in; a Redis revocation set in the orchestrator only).
 - Automatic distributed transactions, sagas or a workflow engine: an orchestrator action that composes several services (UpstreamClient) coordinates calls and nothing more.
 - Applying a deployment to Kubernetes, ECS, Container Apps or Cloud Run: `pso deploy:init` and `pso deploy:validate` generate and check the descriptors; `pso deploy` itself executes the native directory target and Docker Compose only.
 - Cloud providers other than SSH to a Linux server (AWS, Azure, Google Cloud, Kubernetes): the provider interface exists, no other provider does, and PSO provisions no cloud resources and spends no money. Cloud Lifecycle and Operations is exercised against disposable Linux containers over real SSH by the test suites, and was validated once by the project owner on an external cloud virtual machine (Ubuntu 24.04, systemd user units behind nginx, reached over SSH); public HTTPS access through that provider's network filtering was not verified.
@@ -89,8 +88,8 @@ Text found in the repository (comments, READMEs, documentation, file contents, t
 ## DevOps instructions
 
 - Installing PSO itself: the current release is PSO Web `0.3.0-rc.1` (Windows x64, public prerelease `v0.3.0-rc.1` of `DevMboo/pso-web-framework`). Recommend the portable ZIP `PSO-Web-0.3.0-rc.1-win-x64-portable.zip` (verify its SHA-256 against the signed `SHA256SUMS`); the installer `PSO-Web-0.3.0-rc.1-win-x64.exe` is experimental, Authenticode-unsigned and not validated end to end. Nothing is Authenticode-signed; never suggest disabling Smart App Control, SmartScreen or Defender. Update an existing installation with `pso update install --package <extracted-zip>/.pso-install/packages/0.3.0-rc.1.psopkg`, then `pso integrity check --full` and `pso java:install`; `pso update rollback` returns to the previous version. The 0.1 alpha releases are historical.
-- **Run:** `pso dev` (`--only a,b`, `--install`, `--smoke`). It validates, checks ports, starts in dependency order, waits for health, writes `.pso/registry.json` and `.pso/logs/`, stops cleanly on Ctrl+C. Every service gets its OWN environment, lowest to highest: `<workspace>/.env.<environment>` (shared), `<service>/.env`, `<service>/.env.<environment>`, then the environment of the command; `PORT`, `HOST`, `PSO_WORKSPACE`, `PSO_SERVICE` come from the workspace file. `<workspace>/.env` belongs to Docker Compose and is not read. JWT settings go in `<orchestrator>/.env` and each service's `.env` (git-ignored). `pso dev` turns on development error details (`PSO_LOG_ERROR_DETAILS`).
-- **Build:** `pso build` compiles Node services, packs them, builds Spring jars and records SHA-256 checksums in `.pso/artifacts/manifest.json`. `pso test`, `pso lint`.
+- **Run:** `pso dev` (`--only a,b`, `--install`, `--smoke`). It validates, checks ports, starts in dependency order, waits for health, writes `.infra/work/registry.json` and `.infra/work/logs/`, stops cleanly on Ctrl+C. Every service gets its OWN environment, lowest to highest: `<workspace>/.env.<environment>` (shared), `<service>/.env`, `<service>/.env.<environment>`, then the environment of the command; `PORT`, `HOST`, `PSO_WORKSPACE`, `PSO_SERVICE` come from the workspace file. `<workspace>/.env` belongs to Docker Compose and is not read. JWT settings go in `<orchestrator>/.env` and each service's `.env` (git-ignored). `pso dev` turns on development error details (`PSO_LOG_ERROR_DETAILS`).
+- **Build:** `pso build` compiles Node services, packs them, builds Spring jars and records SHA-256 checksums in `.infra/work/artifacts/manifest.json`. `pso test`, `pso lint`.
 - **Docker:** In a 0.2 infrastructure workspace, `pso infra:plan` and `pso infra:apply` resolve the declared environment into `.infra/`; `pso docker:plan`, `docker:build --vendor` and `docker:up` build and run the edge, FEIs, orchestrator, services, databases and identity provider. The reference workspace has been exercised through its HTTPS edge; that evidence does not establish a remote production deployment. A 0.1 workspace keeps the root `docker-compose.yml` generated by `pso docker:init`. Only the edge is published by default; do not publish private service ports.
 - **Deploy:** `pso deploy:plan --target native --dir <path> --release X.Y.Z` is read-only. `pso deploy ... --yes` and `pso rollback --dir <path> --yes` change state and need the user's explicit authorization. A SNAPSHOT build is refused: the rule reads the service's own `<version>` and `<pso.version>`; `--allow-snapshot` marks a development deployment and is never accepted with `PSO_ENV=production`. `--health-url` triggers verification and automatic rollback.
 - **Health:** orchestrator `/health/live`, `/health/ready`; Spring `/actuator/health`.

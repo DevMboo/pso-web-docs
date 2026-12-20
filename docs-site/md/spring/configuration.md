@@ -2,8 +2,6 @@
 
 > Every pso.* key with defaults and environment overrides, the profiles and how misspelled keys are handled.
 
-> Status: PARTIALLY implemented — read the limitations.
-
 Every generated service has a complete `application.yml`. The values below are the defaults; `${VAR:default}` shows which environment variable overrides them. Binding uses `@ConfigurationProperties` with Jakarta Bean Validation, and **unknown `pso.*` keys stop start-up**. Environment variables are free-form, so `PSO_JWT_ISSUER` works without being a property.
 
 ```bash
@@ -71,6 +69,7 @@ The autoconfigure artifact runs Spring Boot's configuration processor, so IDEs o
 | SPR009 | H2 in the base, staging or prod configuration |
 | SPR010 / SPR011 | HTTP client: plain http, literal TLS password |
 | SPR013 | `pso.service.prefix` differs from `pso.workspace.json` |
+| SPR016 | token introspection: literal `client-secret`, plain-http `uri`, unknown `on-failure` ([Spring security](spring/security-and-cors.md#revocation-and-introspection)) |
 
 ## What a misspelled key looks like (expected)
 

@@ -2,7 +2,8 @@
 
 > How to see the declared topology and the live connection status, and what the views never fabricate.
 
-> Status: PARTIALLY implemented — read the limitations.
+> [!STATUS]
+> **By design:** Studio is read-only for Dispatch: it never publishes, consumes or edits. Consumer lag and dead-letter depth are shown as unavailable because the runtime does not export them ([Runtime telemetry](devops/observability.md)).
 
 Everything shown comes from two honest sources and the views say which:
 

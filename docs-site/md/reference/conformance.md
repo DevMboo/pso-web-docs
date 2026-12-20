@@ -2,13 +2,14 @@
 
 > Which behaviors are proven identical in the Node orchestrator and the Spring starters by shared fixtures, and which are not.
 
-> Status: PARTIALLY implemented — read the limitations.
+> [!STATUS]
+> **Not validated:** the behaviors listed under [Not covered](#not-covered-so-not-claimed) are tested in each runtime separately, without a shared fixture, so no cross-runtime claim is made for them.
 
-A claim of "the same behavior in both runtimes" is only made where a language-neutral fixture is executed by **both**. Each fixture is a plain JSON file in the repository root; each runtime has a test that fails when it disagrees with the file. Where a runtime does not implement something, the fixture does not pretend it does.
+A claim of "the same behavior in both runtimes" is only made where a language-neutral fixture is executed by **both**. Each fixture is a plain JSON file in the framework's source repository; each runtime has a test that fails when it disagrees with the file. Where a runtime does not implement something, the fixture does not pretend it does.
 
 | Contract | Fixture | TypeScript test | Java test | What is proven |
 |---|---|---|---|---|
-| Error standard (RFC 9457) | the shared problem catalog | `problem.test.ts` | `ProblemsTests`, `ProblemTests` | 23 problem kinds: status, code, `type`, title, detail, in the same order; the Spring application produces them on the wire |
+| Error standard (RFC 9457) | the shared problem catalog | `problem.test.ts` | `ProblemsTests`, `ProblemTests` | every problem kind of the catalog: status, code, `type`, title, detail, in the same order; the Spring application produces them on the wire |
 | Rate limiting | the shared rate-limit contract | `ratelimit.test.ts` (conformance) | `RateLimitContractTests` | token-bucket decisions (remaining, Retry-After), client address resolution with trusted proxies, key shapes |
 | JWT claims | the shared JWT cases | `packages/security/test/conformance.test.ts` | `JwtConformanceTests` | 18 pre-signed tokens (valid, audience list, expired, `nbf`, wrong/missing issuer, wrong/missing audience, missing and empty `sub`, foreign signature, unknown `kid`, `alg: none`, HS256, malformed) get the same accept/reject verdict from the Node verifier and from a real Spring application against a real JWKS endpoint |
 | Authorization, correlation id, liveness | the shared HTTP conformance cases | `conformance-http.test.ts` | `AuthorizationConformanceTests`, `ConformanceHttpTests` | 12 scope/role decisions (all scopes, any role, both required together); 8 correlation-id cases (a well-formed incoming id is propagated, a malformed one is replaced); liveness answers 200 with `status: UP` |

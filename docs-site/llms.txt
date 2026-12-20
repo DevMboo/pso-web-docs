@@ -1,8 +1,8 @@
 # PSO Web
 
-> PSO Web Framework 0.3.0: build distributed applications through structure, conventions and declarative contracts (Node.js + TypeScript orchestrator, Spring Boot microservices).
+> PSO Web Framework 0.3.2: build distributed applications through structure, conventions and declarative contracts (Node.js + TypeScript orchestrator, Spring Boot microservices).
 
-Version: 0.3.0. Features marked "not implemented" in a page are design notes, not available functionality.
+Version: 0.3.2. Features marked "not implemented" in a page are design notes, not available functionality.
 
 ## Getting Started
 
@@ -16,7 +16,7 @@ Version: 0.3.0. Features marked "not implemented" in a page are design notes, no
 - [First orchestrator](md/getting-started/first-orchestrator.md): Generate the Node.js + TypeScript orchestrator in the modular structure, build and start it, and understand what its minimal entry point does at start-up and what its reference module answers before and after a service exists.
 - [First microservice](md/getting-started/first-microservice.md): Generate a Spring Boot service in the layered structure with the reference Product CRUD, secure from its first request, run its tests, start it with PostgreSQL, and read what it answers with and without a token.
 - [First HTTP endpoint](md/getting-started/first-endpoint.md): Declare, implement and secure GET /customers across the orchestrator and a Spring service, then call it and read every answer - 200, 401, 403, 404 and 503 - with the logs they produce.
-- [Running the environment](md/getting-started/running.md): Start, monitor and stop the whole workspace with pso dev, including JWT configuration, what each log line means, how to check health, and how to recover from the failures you will meet first.
+- [Running the environment](md/getting-started/running.md): Start, monitor and stop the whole workspace with pso dev, including the development identity and tokens (pso dev:token), what each log line means, how to check health, and how to recover from the failures you will meet first.
 - [Troubleshooting](md/getting-started/troubleshooting.md): The problems developers meet first - each with symptoms, likely causes, the command that tells them apart, the fix, how to verify it and how to prevent it.
 
 ## Downloads
@@ -114,7 +114,7 @@ Version: 0.3.0. Features marked "not implemented" in a page are design notes, no
 - [Security configuration](md/security/security-configuration.md): Every security.* key, its default, the environment overrides and the start-up validation.
 - [Keys, PEM and rotation](md/security/keys-and-pem.md): Generate signing keys, publish a JWKS, rotate keys without breaking live tokens and protect private material - with the real commands, their output and what to do in production.
 - [Secrets](md/security/secrets.md): Keep secrets out of source, configuration, images and output - how PSO enforces each rule, what the failures look like, and how to supply secrets in development and production.
-- [TLS and mTLS](md/security/tls-and-mtls.md): Which transport-security features PSO has - outbound TLS and mutual TLS from the orchestrator and from Spring services - which it does not (TLS termination), and what to put in front of the orchestrator today.
+- [TLS and mTLS](md/security/tls-and-mtls.md): The transport-security features PSO has - TLS on the orchestrator's own listener, outbound TLS and mutual TLS from the orchestrator and from Spring services - and where TLS starts and ends.
 - [Secure routing](md/security/secure-routing.md): The route policy model - declared, guarded, validated and enforced twice - with the real answers a request gets at each layer and the checks that keep the model honest.
 - [Attack prevention](md/security/attack-prevention.md): Which attacks each mechanism addresses, the honest limits, and where to see each defence working.
 - [Rate limiting](md/security/rate-limiting.md): Token-bucket limits per client, per principal and per route, local or shared through an optional Redis, with explicit failure policies.
@@ -132,7 +132,7 @@ Version: 0.3.0. Features marked "not implemented" in a page are design notes, no
 - [Installing and removing dispatch](md/dispatch/installation.md): pso dispatch:install, dispatch:outbox and dispatch:remove, what they change and what they never touch.
 - [Delivery guarantees, retries, dead letters and idempotency](md/dispatch/reliability.md): What at-least-once means in PSO Dispatch and exactly what the runtime does on success, failure and poison messages.
 - [Transactional outbox](md/dispatch/outbox.md): Store the event in the same database transaction as your data and relay it afterwards, in every backend runtime.
-- [Dispatch security and observability](md/dispatch/security-and-observability.md): Transport security, secret handling, what is logged, metrics and health, and what observability is not implemented.
+- [Dispatch security and observability](md/dispatch/security-and-observability.md): Transport security, secret handling, what is logged, metrics, spans and health of Dispatch in every runtime.
 - [Dispatch graph, inspect and Studio](md/dispatch/visualization.md): How to see the declared topology and the live connection status, and what the views never fabricate.
 - [Local development, production and verification](md/dispatch/local-and-production.md): Running a local broker, production checklist, what was verified against real brokers and what remains unverified.
 - [Checking Dispatch and what its errors mean](md/dispatch/diagnostics.md): How to prove a broker is reachable, lock event contracts, and read the errors Dispatch gives for Redis Streams, RabbitMQ and Kafka - each one reproduced on a real workspace and real brokers.
@@ -197,7 +197,7 @@ Version: 0.3.0. Features marked "not implemented" in a page are design notes, no
 - [pso agent:upgrade](md/cli/agent-upgrade.md): Install the agent bundled in this installation as a new versioned release on the server: verified upload, start check, one atomic link switch; every earlier release is kept (see agent:releases) and can be returned to with agent:rollback. Identity, roles, policy and deployments are untouched; the policy is never changed by an upgrade
 - [pso ai:context](md/cli/ai-context.md): Generate AI-assistant context from the installed framework and the current project (never includes secrets)
 - [pso ai:init](md/cli/ai-init.md): Inspect the workspace and create AGENTS.md, CLAUDE.md and Copilot instructions with project-specific PSO guidance
-- [pso build](md/cli/build.md): Type-check Node services and package artifacts (npm pack / Spring Boot jar) with checksums into .pso/artifacts
+- [pso build](md/cli/build.md): Type-check Node services and package artifacts (npm pack / Spring Boot jar) with checksums into .infra/work/artifacts
 - [pso channels:contracts](md/cli/channels-contracts.md): Generate the client-safe TypeScript contracts of the registered channels (names, parameters, event and command payloads) for a front end; internal channels, publishers, scopes and policies are never included
 - [pso channels:enable](md/cli/channels-enable.md): Connect a service to PSO Channels through Dispatch: for a Spring service the starter, pso.channels and the channels.publish event; for an ASP.NET Core, Laravel, FastAPI or Django service the channels.publish event its SDK publishes; for the orchestrator @pso/channels and the Dispatch consumer that delivers events to browsers
 - [pso channels:validate](md/cli/channels-validate.md): Check channel declarations without running them: invalid, duplicate or ambiguous patterns, classes registered in MODULE.pso.ts that are not channels, channel classes that are not registered
@@ -224,10 +224,12 @@ Version: 0.3.0. Features marked "not implemented" in a page are design notes, no
 - [pso deploy:validate](md/cli/deploy-validate.md): Statically check the deployment descriptors (security posture, probes, limits, inline secrets, unfilled placeholders); no cloud is contacted
 - [pso dev](md/cli/dev.md): Validate, start, monitor and gracefully stop the workspace (Ctrl+C stops). Local processes by default; --docker runs the environment's containers instead. --service starts one service (and with --with-dependencies what it depends on: other services, its database and the identity provider), --fei also starts that frontend's development servers
 - [pso dev:env](md/cli/dev-env.md): Show where every variable of a service comes from when `pso dev` starts it (its files, the environment of pso dev, the workspace, the infrastructure environment) and which infrastructure settings are not applied and why. Names and sources only: no value is ever shown, secrets are only reported as resolved
+- [pso dev:token](md/cli/dev-token.md): Sign a development access token for the services `pso dev` starts in a workspace without pso.infra.json (level 0). Default: every scope the orchestrator's routes require, subject "dev", valid 1 hour
 - [pso dispatch:consumers](md/cli/dispatch-consumers.md): List every declared consumer (event, handler, service, group)
 - [pso dispatch:doctor](md/cli/dispatch-doctor.md): Validate and then really connect to each configured broker; reports up, down or not configured (never claims a connection from configuration alone)
 - [pso dispatch:events](md/cli/dispatch-events.md): List every declared event with its version, channel, owner service, publishers and consumers
 - [pso dispatch:graph](md/cli/dispatch-graph.md): Show the declared event topology: publishers -> channels -> consumers (declarations, not live broker state)
+- [pso dispatch:health](md/cli/dispatch-health.md): Ask the running services for their Dispatch health: whether each adapter reaches its broker, and the counters the runtime reports (dispatch:doctor checks the configuration and the broker from this machine)
 - [pso dispatch:inspect](md/cli/dispatch-inspect.md): Show the declared dispatch setup of each service: provider, enabled state, events, consumers and settings (secrets redacted; no broker is contacted)
 - [pso dispatch:install](md/cli/dispatch-install.md): Install a dispatch provider into a backend service (Spring Boot, ASP.NET Core, Laravel, FastAPI, Django) or the orchestrator: the ecosystem's own dependency, its wiring, the configuration and a local broker file. Dispatch stays disabled until you enable it
 - [pso dispatch:lock](md/cli/dispatch-lock.md): Record the current event contracts in pso.dispatch.lock.json so later schema changes are checked for compatibility
@@ -261,7 +263,7 @@ Version: 0.3.0. Features marked "not implemented" in a page are design notes, no
 - [pso fei:unregister](md/cli/fei-unregister.md): Remove a MEI from FEI.pso.ts (the MEI project itself is not deleted)
 - [pso frontend:build](md/cli/frontend-build.md): Build the FEI and/or MEIs independently (hashed assets); a MEI also gets its release manifest (file hashes, contract, shared versions, optional ed25519 signature)
 - [pso frontend:config](md/cli/frontend-config.md): Configure how users sign in to a FEI. With --env: record the sign-in mode of that FEI in that environment of pso.infra.json and re-render its site configuration through the infrastructure engine (other FEIs and environments unchanged). With --site: write the FEI's runtime configuration on a site root you manage: where each approved MEI's release pointer is, who may sign releases, how users sign in and the orchestrator's same-origin path. It holds no secret and is never built into the bundle
-- [pso frontend:contracts](md/cli/frontend-contracts.md): Generate typed frontend contracts from the orchestrator's real route metadata and DTO classes into every frontend project (src/models/contract.generated.ts); --check fails when a project's copy is stale
+- [pso frontend:contracts](md/cli/frontend-contracts.md): Generate typed frontend contracts from the orchestrator's real route metadata, DTO classes and channel event contracts into every frontend project (src/models/contract.generated.ts); --check fails when a project's copy is stale
 - [pso frontend:declare](md/cli/frontend-declare.md): Write deploy/<name>.deployment.pso.ts for a frontend project so the native deployment engine can plan, deploy, verify and roll it back (`pso release:plan`, `release:deploy`, `release:rollback`)
 - [pso frontend:dev](md/cli/frontend-dev.md): Start the development servers: every FEI and its registered MEIs (ports from their declarations), one FEI with its MEIs (--fei), or one MEI alone with the development host adapter (--standalone)
 - [pso frontend:graph](md/cli/frontend-graph.md): Show how the FEI, its MEIs and the orchestrator relate
@@ -269,7 +271,8 @@ Version: 0.3.0. Features marked "not implemented" in a page are design notes, no
 - [pso frontend:install](md/cli/frontend-install.md): Vendor the framework packages into the frontend projects and run `npm install` in each (or only in <project>)
 - [pso frontend:make](md/cli/frontend-make.md): Generate a navigation middleware (FEI: src/middlewares, MEI: domain middleware) or add a route with its page to ROUTES.pso.ts
 - [pso frontend:nginx](md/cli/frontend-nginx.md): Print a same-origin nginx configuration for a site root (FEI, remotes, API kept apart; restrictive Content-Security-Policy). The managed adapter of the runtime agent generates exactly these locations when the shell is deployed (`pso frontend:declare`), so this is a preview for review
-- [pso frontend:publish](md/cli/frontend-publish.md): Publish a built FEI or MEI release to a site root: immutable versioned files, compatibility and integrity checks, then one atomic activation (nothing already published is overwritten or deleted)
+- [pso frontend:prune](md/cli/frontend-prune.md): Remove old published releases from site roots: keeps the newest N (--retain, default 5), and always the active release and the one it replaced. Without a project: every FEI and MEI of the workspace in the environment's sites
+- [pso frontend:publish](md/cli/frontend-publish.md): Publish a built FEI or MEI release to a site root: immutable versioned files, compatibility and integrity checks, then one atomic activation (nothing already published is overwritten). With --env, releases older than the newest 5 (--retain) are removed from the site; the active and the previous release always stay
 - [pso frontend:releases](md/cli/frontend-releases.md): Show the published versions of each MEI and of the FEI on a site root: which is active and the activation history
 - [pso frontend:rollback](md/cli/frontend-rollback.md): Return one MEI to its previous (or a chosen) published release, after the same compatibility checks; the other microfrontends and the FEI are not touched
 - [pso frontend:routes](md/cli/frontend-routes.md): List the effective browser routes of the whole frontend ecosystem with their owners (exit 1 on conflicts)
@@ -279,6 +282,7 @@ Version: 0.3.0. Features marked "not implemented" in a page are design notes, no
 - [pso host:inspect](md/cli/host-inspect.md): Inspect a registered Linux host over SSH (read-only): operating system and architecture, Docker and Compose available to the deploy user, free disk under the deployment root, listening ports, existing PSO-managed deployments and registry reachability
 - [pso idp:dev](md/cli/idp-dev.md): DEVELOPMENT identity provider for a workspace: init generates a signing key on this machine, its public key set, a JWKS server and a Compose overlay; token signs a development JWT; serve publishes the keys on loopback for `pso dev`. Never for production (refused with PSO_ENV=production)
 - [pso infra:apply](md/cli/infra-apply.md): Provision the environment idempotently: create what is missing and PSO may generate (development only), update configuration whose declarations changed, keep everything valid, never touch operator-supplied resources or hand edits
+- [pso infra:consolidate](md/cli/infra-consolidate.md): Bring the workspace to ONE infrastructure folder, .infra/: move what PSO wrote outside it (infra/dispatch/ before 0.3.1), with --include-custom also the workspace's own files of a root infra/ folder into .infra/custom/, and update the ignore rules so .infra/custom/ can be committed. Without --apply it only reports, including every text file that names a path being moved (--rewrite-references updates them, with backups)
 - [pso infra:hosts](md/cli/infra-hosts.md): Show the hosts entries a development environment needs; with --apply (or --remove) and --yes write (or remove) PSO's marked block in the hosts file, nothing else (the system file needs administrator rights). Browsers resolve *.localhost without it
 - [pso infra:identity](md/cli/infra-identity.md): Reconcile the environment's running Keycloak realm with the declarations through its administration API: FEI clients, redirect URIs, web origins, the service client, scope roles, mappers and development users. Without --apply it reports drift; changing an existing managed client or removing one (--prune) needs --yes. Users, credentials, sessions, client secrets and resources PSO did not create are never changed
 - [pso infra:init](md/cli/infra-init.md): Write pso.infra.json, the declarative infrastructure contract (environments, hosts, TLS, secrets, identity provider), derived from the workspace: one local development environment to start with
@@ -353,8 +357,11 @@ Version: 0.3.0. Features marked "not implemented" in a page are design notes, no
 - [pso rollback](md/cli/rollback.md): Re-activate the previous release of a native deployment, or (--env) of an environment deployed to Docker
 - [pso routes:inspect](md/cli/routes-inspect.md): Show one orchestrator route in full: target, access policy, contract and the service-side handler
 - [pso routes:list](md/cli/routes-list.md): List the routes declared in ROUTES.pso.ts files with their effective policy; fails when the registry is invalid
-- [pso security:audit](md/cli/security-audit.md): Audit dependencies: npm audit for Node projects, SNAPSHOT/unpinned scan for Maven projects
+- [pso security:audit](md/cli/security-audit.md): Audit dependencies: npm audit for Node projects; for Maven projects a SNAPSHOT/version-range scan and a CVE scan with OSV-Scanner when it is installed (exit 1 on findings; --strict also when a scan could not run)
 - [pso security:check](md/cli/security-check.md): Examine real configuration and sources for security problems, for one environment and with the configuration sources the application runs with in it (exit 1 on high/critical; --strict also medium)
+- [pso security:doctor](md/cli/security-doctor.md): Diagnose the security setup: the static checks, then the key source answers (JWKS fetched as the runtime fetches it), the clock agrees with the identity provider's, a token from pso dev:token is accepted by the security runtime, certificates are within their dates. Each check is ok/warn/fail/skip with a fix (exit 1 on any fail)
+- [pso security:init](md/cli/security-init.md): Write the identity provider of the orchestrator (issuer, audience, key source) into its pso.config.json, or pso.config.<env>.json with --env, after validating the result with the security runtime's loader. Refuses to replace existing settings without --force; never writes key material or credentials
+- [pso security:inspect](md/cli/security-inspect.md): Show the effective security configuration of every service with the source of each value: identity (issuer, audience, algorithms, key source), guards and scopes per route, CORS and TLS. Read-only, no network; secrets are shown as their source and size only
 - [pso security:keys](md/cli/security-keys.md): List signing keys (public data only) or generate the first keypair
 - [pso security:policy](md/cli/security-policy.md): Show the effective authorization policy of every route and service
 - [pso security:rotate](md/cli/security-rotate.md): Create a new active key; the previous one stays in the JWKS as 'retiring' until retired
@@ -374,7 +381,7 @@ Version: 0.3.0. Features marked "not implemented" in a page are design notes, no
 - [pso structure:inspect](md/cli/structure-inspect.md): Show the workspace layout (standard, or flat with the plan to move its projects into orchestrators/, services/, frontends/ and frontends/modules/), the structural convention of each project (modular / layered / 0.1), mixed or contradictory structures, and for a 0.1 project the migration plan: every file to move, the imports, route declarations, module registrations and Java package declarations it affects. Read-only: nothing is moved
 - [pso studio](md/cli/studio.md): Open the local developer dashboard (live services, graph, routes, config, security, logs)
 - [pso test](md/cli/test.md): Run the tests of every project (or the selected ones) with its native runner and report them in one PSO format. Default: unit tests only
-- [pso test:history](md/cli/test-history.md): List the recorded test runs of this workspace (.pso/testing), or delete them
+- [pso test:history](md/cli/test-history.md): List the recorded test runs of this workspace (.infra/work/testing), or delete them
 - [pso test:report](md/cli/test-report.md): Show or export a recorded test run (default: the newest)
 - [pso testing:install](md/cli/testing-install.md): Add PSO Testing to existing projects (library, coverage tool, test directory, runner script), idempotent; existing tests and compatible settings are kept
 - [pso tls:check](md/cli/tls-check.md): Verify the workspace's TLS material: files, issuing authority, validity dates, private keys and the host names the orchestrator will verify (exit 1 on any problem; no key material is printed)

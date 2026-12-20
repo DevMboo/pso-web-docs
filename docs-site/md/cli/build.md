@@ -1,8 +1,8 @@
 # pso build
 
-> Type-check Node services and package artifacts (npm pack / Spring Boot jar) with checksums into .pso/artifacts
+> Type-check Node services and package artifacts (npm pack / Spring Boot jar) with checksums into .infra/work/artifacts
 
-Type-check Node services and package artifacts (npm pack / Spring Boot jar) with checksums into .pso/artifacts.
+Type-check Node services and package artifacts (npm pack / Spring Boot jar) with checksums into .infra/work/artifacts.
 
 ## Usage
 
@@ -27,7 +27,7 @@ pso build --service gateway
 
 ## What it changes
 
-- Validates and compiles selected projects, then writes versioned artifacts and a checksum manifest under `.pso/artifacts/`.
+- Validates and compiles selected projects, then writes versioned artifacts and a checksum manifest under `.infra/work/artifacts/`.
 
 ## Illustrative output
 
@@ -39,7 +39,7 @@ gateway   gateway-0.1.0.tgz  18234 bytes  sha256:ab12cd34ef56
 
 ## Verify the result
 
-- Read `.pso/artifacts/manifest.json` to confirm the artifact paths and SHA-256 values.
+- Read `.infra/work/artifacts/manifest.json` to confirm the artifact paths and SHA-256 values.
 - Use `pso deploy:plan` to inspect activation steps before deployment.
 
 ## Failure cases

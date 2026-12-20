@@ -2,10 +2,10 @@
 
 > Token-bucket limits per client, per principal and per route, local or shared through an optional Redis, with explicit failure policies.
 
-> Status: PARTIALLY implemented — read the limitations.
-
 > [!STATUS]
-> Implemented and verified for the **TypeScript orchestrator** and for **Spring Boot services**, each against a real Redis shared by several real instances. Both runtimes run the same behavioral contract. Rate limiting is one layer, not DDoS protection.
+> Implemented and verified for the **TypeScript orchestrator** and for **Spring Boot services**, each against a real Redis shared by several real instances. Both runtimes run the same behavioral contract.
+>
+> **By design:** rate limiting is one layer, not DDoS protection.
 
 ## What is limited
 
@@ -60,7 +60,7 @@ Stage 1 is a servlet filter (per client address, before authentication); stage 2
 
 Precedence, lowest to highest: defaults, `pso.config.json`, `pso.config.<environment>.json`, `PSO_CFG_http__rateLimit__perMinute`, then the documented variable (`RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_BURST`, `RATE_LIMIT_PROVIDER`, `RATE_LIMIT_REDIS_URL`, `RATE_LIMIT_FAILURE`, `RATE_LIMIT_PER_PRINCIPAL`, `RATE_LIMIT_MAX_KEYS`, `RATE_LIMIT_PREFIX`, `RATE_LIMIT_TRUSTED_PROXIES`). The same precedence applies to the HTTP limits (`http.limits.*`, see [Remote service clients](orchestrator/upstream-clients.md)). `routes` is read from `pso.config.json` only. `perMinute: 0` disables the global limit. Every invalid value stops start-up with a message that names the setting.
 
-Counters (allowed, denied, backend failures, keys) are available from the limiter; there is no export to a metrics system yet ([Dispatch security and observability](dispatch/security-and-observability.md) lists what exists).
+Counters (allowed, denied, backend failures, keys) are available from the limiter and exported as the OpenTelemetry metric `pso.ratelimit.decisions` ([Runtime telemetry](devops/observability.md)).
 
 ## What it looks like (verified)
 

@@ -1,8 +1,8 @@
 # pso test:history
 
-> List the recorded test runs of this workspace (.pso/testing), or delete them
+> List the recorded test runs of this workspace (.infra/work/testing), or delete them
 
-List the recorded test runs of this workspace (.pso/testing), or delete them.
+List the recorded test runs of this workspace (.infra/work/testing), or delete them.
 
 ## Usage
 

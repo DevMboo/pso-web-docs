@@ -2,6 +2,13 @@
 
 > What at-least-once means in PSO Dispatch and exactly what the runtime does on success, failure and poison messages.
 
+> Status: PARTIALLY implemented — read the limitations.
+
+> [!STATUS]
+> **Not implemented:** delayed redelivery. Retries run in-process with exponential backoff while the message stays unacknowledged; there is no broker-side delay queue.
+>
+> **By design:** exactly-once delivery. A broker and a database cannot be committed atomically, so delivery is at least once and handlers are idempotent.
+
 **Guarantee: at-least-once.** A published event is delivered one or more times; handlers must be idempotent. PSO does not claim exactly-once, because a broker and a database cannot be committed atomically.
 
 ## What the consumer runtime does

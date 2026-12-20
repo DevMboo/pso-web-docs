@@ -1,8 +1,13 @@
 # Dispatch security and observability
 
-> Transport security, secret handling, what is logged, metrics and health, and what observability is not implemented.
+> Transport security, secret handling, what is logged, metrics, spans and health of Dispatch in every runtime.
 
-> Status: PARTIALLY implemented — read the limitations.
+> [!STATUS]
+> Transport security, publisher authentication, sanitized errors, counters and OpenTelemetry metrics are implemented. Producer and consumer spans are created in every runtime: the orchestrator (when it exports traces), Spring Boot (`pso-observability-starter`), ASP.NET Core, Laravel, FastAPI and Django, and the trace continues through the broker. Consumer lag and dead-letter depth are listed on [Runtime telemetry](devops/observability.md); the health of the running services is `pso dispatch:health` ([Health checks](devops/health-and-observability.md)).
+>
+> **Not validated:** trace continuity from a Node publisher to a Java consumer (Node to Node is verified over real Redis, RabbitMQ and Kafka; Java continues any valid envelope `trace`).
+>
+> **By design:** who may publish or consume a channel is the broker's authorization (ACLs, vhost permissions, Redis ACL users); PSO does not model it.
 
 ## Security
 
@@ -68,7 +73,7 @@ Implemented:
 - `correlationId` is generated or propagated in the envelope and appears in structured log fields.
 - `pso dispatch:doctor` for a live connection test.
 
-In an orchestrator the dispatch counters and broker health are part of the [runtime telemetry](devops/observability.md) (diagnostics endpoint and, with an OTLP endpoint, the `pso.dispatch.*` metrics; Spring services publish the same counters plus `pso.outbox.*` as Micrometer meters). Trace context travels in the envelope's `trace` field: Spring Boot (with `pso-observability-starter`), ASP.NET Core, Laravel, FastAPI and Django create producer and consumer spans and continue the publisher's trace, including through the transactional outbox ([Observability](devops/observability.md)). **Not implemented:** Dispatch spans in the Node runtime (it carries a `trace` the application passes to `publish`, and creates no span), consumer lag display in Studio, a `dispatch:health` command, alert rules. Redis exposes lag and pending counts through the adapter (`groupInfo`) for your own diagnostics.
+In an orchestrator the dispatch counters and broker health are part of the [runtime telemetry](devops/observability.md) (diagnostics endpoint and, with an OTLP endpoint, the `pso.dispatch.*` metrics; Spring services publish the same counters plus `pso.outbox.*` as Micrometer meters). Trace context travels in the envelope's `trace` field: the Node orchestrator (when it exports traces), Spring Boot (with `pso-observability-starter`), ASP.NET Core, Laravel, FastAPI and Django create producer and consumer spans and continue the publisher's trace; the non-Node runtimes also do it through the transactional outbox ([Observability](devops/observability.md)). In the Node runtime the producer span `<channel> publish` is a child of the `trace` passed to `publish` when there is one, else of the handler that publishes, else of the HTTP request being handled; the envelope carries the producer span's `traceparent`. Each attempt gets a `<channel> process` consumer span that records `pso.dispatch.attempt` and `pso.dispatch.outcome` (`ack`, `retry`, `dead_letter`, `dropped`, `requeued`). A failed attempt is marked as an error with the error type only, and payloads and metadata values never become span attributes. Consumer lag is not displayed in Studio ([Runtime telemetry](devops/observability.md)); alert rules belong to your monitoring system. `pso dispatch:health` asks the running services for their Dispatch health ([Health checks](devops/health-and-observability.md)). Redis exposes lag and pending counts through the adapter (`groupInfo`) for your own diagnostics.
 
 ## What the telemetry says (expected)
 

@@ -2,7 +2,8 @@
 
 > Download PSO Web (0.3.0-rc.1) for Windows x64 - the recommended portable ZIP and the experimental, Authenticode-unsigned installer - verify them, install, update and roll back.
 
-> Status: PARTIALLY implemented — read the limitations.
+> [!STATUS]
+> **Distribution:** the Windows installer and the portable ZIP are **not Authenticode-signed**, and the installer flow has not been validated end to end on other Windows versions or under corporate application control. `SHA256SUMS` and the packages are signed with the project's Ed25519 release key (below).
 
 **PSO Web — Cloud Ecosystem Framework**
 

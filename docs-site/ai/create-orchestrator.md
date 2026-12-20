@@ -1,14 +1,14 @@
 # PSO Web — AI Development Context
 
-> Framework version 0.3.0. Generated from the PSO documentation sources by `pso ai:context`. Scopes: core, orchestrator, create-orchestrator.
+> Framework version 0.3.2. Generated from the PSO documentation sources by `pso ai:context`. Scopes: core, orchestrator, create-orchestrator.
 
 You are working with **PSO Web Framework**. PSO stands for Path Structure Working: project structure, declarative files and validated contracts define application behavior.
 
 - Name: PSO Web Framework (PSO = Path Structure Working)
-- Version: 0.3.0
+- Version: 0.3.2
 - Orchestrator runtime: Node.js >= 24 with TypeScript (compiled with tsc, CommonJS, decorators)
 - Microservice runtime: Java 21 with Spring Boot 3.5, built with the project-local Maven Wrapper
-- CLI: `pso` (@pso/cli 0.3.0)
+- CLI: `pso` (@pso/cli 0.3.2)
 
 > Structure declares. Modules compose. Contracts validate. The framework executes.
 
@@ -69,12 +69,11 @@ You are working with **PSO Web Framework**. PSO stands for Path Structure Workin
 
 ## What does not exist
 
-Commands that exist in the specification but are NOT implemented (they exit with code 2; never generate or recommend them): `pso dispatch:health`.
+Every command of the specification is implemented in this version.
 
 Capabilities that do not exist in this version (do not invent APIs for them):
-- Exactly-once event delivery (dispatch is at-least-once), delayed redelivery, a TypeScript transactional outbox, trace context carried inside the dispatch envelope and consumer-lag display in Studio. Redis Streams, RabbitMQ and Kafka dispatch, retries, dead letters, idempotency, publisher authentication and the Spring transactional outbox ARE implemented.
-- Inbound TLS termination in the orchestrator: it listens on plain HTTP, so put a TLS reverse proxy in front of it. OUTBOUND TLS and mutual TLS from the orchestrator to its upstream services ARE implemented, and so is TLS between Spring services (PsoHttpClient).
-- Retries and circuit breakers for orchestrator upstream calls (Upstream.forward and UpstreamClient make one attempt; the Spring PsoHttpClient does retry idempotent requests), CORS handling in the orchestrator (the Spring services have it) and token revocation lists.
+- Exactly-once event delivery (dispatch is at-least-once), delayed redelivery, a TypeScript transactional outbox (by design) and consumer-lag display in Studio. Redis Streams, RabbitMQ and Kafka dispatch, retries, dead letters, idempotency, publisher authentication, producer and consumer spans in every runtime, trace context inside the envelope and the transactional outbox of Spring Boot, ASP.NET Core, Laravel, FastAPI and Django, with replay of failed rows, ARE implemented.
+- Retries and circuit breakers for orchestrator upstream calls (Upstream.forward and UpstreamClient make one attempt; the Spring PsoHttpClient does retry idempotent requests), CORS handling in the orchestrator (by design: every shell reaches it on the same origin; the Spring services have CORS), token exchange and client-credentials flows. Token revocation lists and RFC 7662 token introspection ARE implemented in the orchestrator, Spring Boot and the native SDKs (opt-in; a Redis revocation set in the orchestrator only).
 - Automatic distributed transactions, sagas or a workflow engine: an orchestrator action that composes several services (UpstreamClient) coordinates calls and nothing more.
 - Applying a deployment to Kubernetes, ECS, Container Apps or Cloud Run: `pso deploy:init` and `pso deploy:validate` generate and check the descriptors; `pso deploy` itself executes the native directory target and Docker Compose only.
 - Cloud providers other than SSH to a Linux server (AWS, Azure, Google Cloud, Kubernetes): the provider interface exists, no other provider does, and PSO provisions no cloud resources and spends no money. Cloud Lifecycle and Operations is exercised against disposable Linux containers over real SSH by the test suites, and was validated once by the project owner on an external cloud virtual machine (Ubuntu 24.04, systemd user units behind nginx, reached over SSH); public HTTPS access through that provider's network filtering was not verified.
@@ -187,7 +186,7 @@ rate limit (per address; then per principal and route policy after the guards), 
 2. `pso create orchestrator <name>` (kebab-case). A workspace has exactly one orchestrator; if one exists, stop and tell the user. It creates the official modular structure with the reference `products` module, bound to the service that serves `/products` (`--crud-service <svc>` when several do; `--template empty` for no example; `--structure legacy` only if the user asks for the 0.1 layout).
 3. In the new folder: `npm install`.
 4. `pso validate` must print `OK`.
-5. Configure the guard before expecting any guarded route to work: create `<name>/.env` (git-ignored) with `PSO_JWT_ISSUER`, `PSO_JWT_AUDIENCE` and `PSO_JWT_JWKS_URI` or `PSO_JWT_PUBLIC_KEY_FILE`. Never commit it and never invent values; ask the user for the issuer and audience.
+5. Guarded routes need no configuration for local development: `pso dev` gives the orchestrator a development identity in a workspace without `pso.infra.json`, and `pso dev:token` signs a test token. Do not create keys or a `.env` with `PSO_JWT_*` for that. For a real identity provider, follow the configure-jwt scope (ask the user for the issuer and audience; never invent values).
 6. Start with `pso dev`, or the whole workspace in Docker: `pso infra:init --identity keycloak --runtime docker` once, then `pso docker:up --vendor` (`--vendor` is needed for image builds with an installed CLI). `GET /products/options` is public; the other `products` routes need a token with `products:read` / `products:write`. If no service serves `/products` yet, `pso validate` warns `PSO_CRUD_UNBOUND` and those routes answer `502` until `pso create service` binds them: that is expected, not a bug to work around.
 
 Do not edit `src/main.ts` to add routes. Add modules with `pso make:module`, or a complete resource with `pso make:crud <name> --service <svc> --orchestrator`. Application-wide guards, middlewares, interceptors and filters live in `src/.app/`; never put them in a module unless only that module uses them.

@@ -2,7 +2,10 @@
 
 > The generated GitHub Actions workflow, the checks worth running in any CI in the order that fails fastest, and a release pipeline that produces checksummed, signed artifacts.
 
-> Status: PARTIALLY implemented — read the limitations.
+> [!STATUS]
+> **Not validated:** the generated workflow has not been executed on GitHub Actions.
+>
+> **Distribution:** the CI runner needs the PSO CLI and artifacts from a release or a checkout, because they are not published.
 
 `pso docker:init` writes `.github/workflows/ci.yml` with three jobs:
 

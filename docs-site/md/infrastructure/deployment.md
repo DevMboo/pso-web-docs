@@ -3,13 +3,13 @@
 > pso deploy --env, release records, verification through the edge, automatic rollback, the bundle target for remote hosts, and the prerequisites PSO cannot satisfy for you.
 
 > [!STATUS]
-> **Implemented and verified** against the local Docker Engine with the reference workspace: a verified release, then a failing release rolled back automatically. The `bundle` target is verified by the CLI tests. **Not done:** deploying to a remote host directly; for that, use the bundle, or the 0.1 cloud engine (`pso release:plan`, `pso release:deploy`).
+> **Implemented and verified** against the local Docker Engine with the reference workspace: a verified release, then a failing release rolled back automatically. The `bundle` target is verified by the CLI tests. A remote Linux host is a deployment target too, over SSH ([remote hosts](infrastructure/remote-hosts.md)).
 
 `pso deploy --env <name> --dry-run` shows the plan: infrastructure changes, images to build, the target, prerequisites the operator must satisfy on the target (DNS records, supplied certificates and secrets), and blockers (a drifted file, an unpublished shell, a supplied resource that is missing). Nothing is deployed without `--yes`.
 
 ## What a release is
 
-A release of an environment is the set of service images plus the generated configuration the containers mount (compose, nginx, realm, runtime configurations). It is recorded under `.infra/deploy/<env>/releases/<id>/`: image ids, copies of the configuration and their checksums. Key material and secrets are never copied: they stay with the environment's providers.
+A release of an environment is the set of service images plus the generated configuration the containers mount (compose, nginx, realm, runtime configurations). It is recorded under `.infra/deploy/<env>/releases/<id>/`: image ids, copies of the configuration and their checksums. Key material and secrets are never copied: they stay with the environment's providers. Each environment keeps the newest **10** release records and bundles (0.3.1); older ones are removed after a successful deployment, and the active release and its predecessor always stay, since a rollback needs them.
 
 ## Target `docker`
 

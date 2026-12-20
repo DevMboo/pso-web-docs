@@ -212,6 +212,70 @@ Type `string`.
 
 Type `string`.
 
+### security.authentication.introspection.uri
+
+Type `string`.
+
+### security.authentication.introspection.clientId
+
+Type `string`.
+
+### security.authentication.introspection.clientSecret
+
+Type `string`.
+
+### security.authentication.introspection.clientSecretFile
+
+Type `string`.
+
+### security.authentication.introspection.timeoutMs
+
+Type `number`, min 100, max 10000.
+
+### security.authentication.introspection.cacheTtlSeconds
+
+Type `number`, min 0, max 3600.
+
+### security.authentication.introspection.negativeCacheTtlSeconds
+
+Type `number`, min 0, max 3600.
+
+### security.authentication.introspection.cacheMaxEntries
+
+Type `number`, min 1, max 100000.
+
+### security.authentication.introspection.onFailure
+
+Type `string`, one of closed, open.
+
+### security.authentication.introspection.caFile
+
+Type `string`.
+
+### security.authentication.introspection.privateHosts
+
+Type `list`.
+
+### security.authentication.revocation.file
+
+Type `string`.
+
+### security.authentication.revocation.reloadSeconds
+
+Type `number`, min 1, max 300.
+
+### security.authentication.revocation.redisUrl
+
+Type `string`.
+
+### security.authentication.revocation.redisKey
+
+Type `string`.
+
+### security.authentication.revocation.onFailure
+
+Type `string`, one of closed, open.
+
 ### security.authorization.defaultPolicy
 
 Type `string`, default `"authenticated"`, one of authenticated.

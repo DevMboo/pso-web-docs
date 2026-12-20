@@ -1,8 +1,8 @@
 # pso frontend:contracts
 
-> Generate typed frontend contracts from the orchestrator's real route metadata and DTO classes into every frontend project (src/models/contract.generated.ts); --check fails when a project's copy is stale
+> Generate typed frontend contracts from the orchestrator's real route metadata, DTO classes and channel event contracts into every frontend project (src/models/contract.generated.ts); --check fails when a project's copy is stale
 
-Generate typed frontend contracts from the orchestrator's real route metadata and DTO classes into every frontend project (src/models/contract.generated.ts); --check fails when a project's copy is stale.
+Generate typed frontend contracts from the orchestrator's real route metadata, DTO classes and channel event contracts into every frontend project (src/models/contract.generated.ts); --check fails when a project's copy is stale.
 
 ## Usage
 

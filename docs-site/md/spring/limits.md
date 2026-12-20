@@ -2,8 +2,6 @@
 
 > Declarative body, multipart, header, timeout, rate and concurrency limits and exactly where each one is enforced.
 
-> Status: PARTIALLY implemented — read the limitations.
-
 ```yaml
 pso:
   limits:

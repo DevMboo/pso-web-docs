@@ -2,10 +2,10 @@
 
 > How a MEI is loaded from an approved release manifest, how releases are published, activated and rolled back independently on a site root, what is verified before a release runs, and how the native cloud deployment reuses all of it.
 
-> Status: PARTIALLY implemented — read the limitations.
-
 > [!STATUS]
-> **Partially implemented.** Verified in real-browser runs on a local site root served like the generated nginx layout (31 of 31 checks): independent update, rollback, tampering, a missing release, an untrusted signer, strict Content-Security-Policy. The same functions run inside the cloud engine (see the page on native deployment, verified against a real nginx). Releases are signed either with a **local signer** of `pso signer:generate` (`--signer <name>`: the private key stays in the protected credential store, the key id is the signer's fingerprint, and the shell trusts it with `pso frontend:config --trust-signer <name>`) or with an Ed25519 PEM key file (`--sign-key <pem> --key-id <id>`). **Not done:** a frontend deployment on the external validation server (its web server could not read the agent's directory); the Commerce frontend was validated against that server's backend through the SSH tunnel, served from a local site root.
+> Verified in real-browser runs on a local site root served like the generated nginx layout (31 of 31 checks): independent update, rollback, tampering, a missing release, an untrusted signer, strict Content-Security-Policy. The same functions run inside the cloud engine ([native deployment](frontend/native-deployment.md), verified against a real nginx). Releases are signed with a **local signer** of `pso signer:generate` (`--signer <name>`: the private key stays in the protected credential store, and the shell trusts it with `pso frontend:config --trust-signer <name>`) or with an Ed25519 PEM key file (`--sign-key <pem> --key-id <id>`).
+>
+> **Not validated:** a frontend deployment on the external validation server.
 
 ## How the shell loads a microfrontend
 
@@ -51,7 +51,15 @@ pso frontend:rollback customers --site ./site
 pso frontend:nginx --site /srv/pso/sites/commerce --base-path /commerce/
 ```
 
-A published version is **immutable**: publishing the same version with different bytes is refused, and nothing is ever deleted by publishing. Activation is one atomic write of the pointer, so a browser that already holds the previous version's files keeps working (they stay on disk and are served as immutable) while new page loads get the new one. Before activation PSO verifies the files against the manifest, the compatibility with the active shell (a release built for another React major or contract is refused and **not even copied**), and the signature policy. `frontend:rollback` points one MEI back to its previous (or a chosen) version after the same checks, so a MEI that is no longer compatible with a newer shell cannot be rolled back to by accident. Every activation is appended to `history.json`. The other microfrontends, the shell and the runtime configuration are not touched: in the verified scenario their files were byte-identical before and after an update.
+A published version is **immutable**: publishing the same version with different bytes is refused, and nothing is ever overwritten by publishing. Activation is one atomic write of the pointer, so a browser that already holds the previous version's files keeps working (they stay on disk and are served as immutable) while new page loads get the new one. Before activation PSO verifies the files against the manifest, the compatibility with the active shell (a release built for another React major or contract is refused and **not even copied**), and the signature policy. `frontend:rollback` points one MEI back to its previous (or a chosen) version after the same checks, so a MEI that is no longer compatible with a newer shell cannot be rolled back to by accident. Every activation is appended to `history.json`. The other microfrontends, the shell and the runtime configuration are not touched: in the verified scenario their files were byte-identical before and after an update.
+
+**Retention (0.3.1).** Every publication adds a version, so a site grows with each build. A site PSO manages (`--env`: `.infra/sites/<env>/<fei>/`) keeps the newest **5** versions of the shell and of each microfrontend; older ones are removed right after the activation. The active version and the one it replaced (the rollback target) always stay, whatever their age, and the shell's shared asset pool keeps exactly what a retained version references. `--retain <n>` (2 to 100) changes the number and `--retain all` keeps everything. A site you manage yourself (`--site`) keeps everything unless you pass `--retain`. `pso frontend:prune --env <name>` applies the same rule to sites that grew before 0.3.1.
+
+```bash
+pso frontend:publish fei-commerce --env local                 # keeps the newest 5
+pso frontend:publish customers --env local --retain all       # keeps every version
+pso frontend:prune --env local --retain 3                     # every FEI and MEI of the workspace
+```
 
 `pso frontend:nginx` prints a same-origin configuration (`/commerce/` the shell, `/_mei/` the remotes, `/api/` the orchestrator, immutable caching for versioned files, `no-store` for pointers, and a Content-Security-Policy of `script-src 'self'; connect-src 'self'`). It is printed for review; the managed nginx adapter of the cloud engine generates the same locations from the same function when a shell is deployed natively.
 

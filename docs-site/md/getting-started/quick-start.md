@@ -2,7 +2,24 @@
 
 > From an empty folder to a secured two-tier application with a working Product CRUD in a few commands, with the real output of each step and what to do next.
 
-These commands are executed by the documentation test suite, so they are known to work with PSO Web 0.3.0.
+## The shortest path (level 0)
+
+Four commands, nothing to configure: no keys, no certificates, no identity provider and no Docker.
+
+```bash
+pso create workspace shop
+cd shop
+pso create orchestrator gateway --install
+pso dev
+```
+
+The orchestrator's `products` routes are protected from the start, and they stay protected. `pso dev` creates a development signing key in `.infra/identity/dev/` (never committed) and gives its public keys to every service it starts. In a second terminal, `TOKEN=$(pso dev:token)` signs a token with every scope the routes require; see [Running the environment](getting-started/running.md#4-make-a-first-authenticated-request).
+
+Add HTTPS, Keycloak or containers later, when you need them: `pso infra:init` ([Infrastructure](infrastructure/overview.md)). The rest of this page is the full tour.
+
+## The full tour
+
+These commands are executed by the documentation test suite, so they are known to work with PSO Web 0.3.2.
 
 This quick start has two checkpoints. **First, declare and inspect the application** with the commands below; this works without starting
 anything. **Then, run and call it.** Keeping those checkpoints separate makes a failed declaration easier to tell apart from a process,
@@ -43,6 +60,7 @@ abridged, and digests and key ids vary between workspaces; read each block's bad
 $ pso create workspace shop
 created    .gitignore
 created    .infra/.gitignore
+created    .infra/custom/README.md
 created    README.md
 created    docs/README.md
 created    frontends/modules/.gitkeep
@@ -175,7 +193,7 @@ shop/
 ```
 
 > [!NOTE]
-> The generated workspace `.gitignore` starts with `node_modules`, `dist`, `target` and `.pso/`. The first `pso security:keys --generate` appends `keys/*.private.pem` to it (verified), so the private key is not committed by accident. The public files (`jwks.json`, `*.public.pem`, `index.json`) are meant to be committed.
+> The generated workspace `.gitignore` starts with `node_modules`, `dist`, `target` and `.pso/`, followed by the `.infra/` rules (only `.infra/custom/` and `.infra/dispatch/` are committed). The first `pso security:keys --generate` appends `keys/*.private.pem` to it (verified), so the private key is not committed by accident. The public files (`jwks.json`, `*.public.pem`, `index.json`) are meant to be committed.
 
 ## Run it
 

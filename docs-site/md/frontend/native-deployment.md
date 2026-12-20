@@ -3,7 +3,7 @@
 > How a FEI and its MEIs are deployed as static resources by the same plan, approval, signature, lock, history, atomic activation and rollback as a backend service, how nginx is managed for them, and how independent releases stay safe.
 
 > [!STATUS]
-> **Implemented and verified** with the engine run inside the Linux image of the cloud end-to-end tests, against a **real nginx** (`static-engine-nginx.test.ts`, `static-nginx.test.ts`), with in-process engine tests (`static-deploy.test.ts`), and in Chrome against the Commerce frontend deployed that way (26 of 26 navigation and workflow checks, 13 of 13 independent-lifecycle checks). **Not done:** a deployment of the frontend to the Azure VM, and an interrupted deployment with a real killed worker (recovery was verified with a simulated interruption).
+> **Implemented and verified** with the engine run inside the Linux image of the cloud end-to-end tests, against a **real nginx** (`static-engine-nginx.test.ts`, `static-nginx.test.ts`), with in-process engine tests (`static-deploy.test.ts`), and in Chrome against the Commerce frontend deployed that way (26 of 26 navigation and workflow checks, 13 of 13 independent-lifecycle checks). **Not validated:** a deployment of the frontend to the external cloud virtual machine.
 
 A frontend is deployed with the engine you already use. There is no second deployment tool: `pso frontend:declare` writes a declaration, and `pso release:plan`, `release:approve`, `release:deploy`, `release:status`, `release:history` and `release:rollback` work on it as on any service.
 

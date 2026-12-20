@@ -38,7 +38,9 @@ pso dev --service gateway --with-dependencies --fei shop
 
 ## What it changes
 
-- Validates the workspace, starts selected services in dependency order, waits for health and writes logs under `.pso/logs/`.
+- Validates the workspace, starts selected services in dependency order, waits for health and writes logs under `.infra/work/logs/`.
+- Without `pso.infra.json` it gives every service a development identity (key created by PSO in `.infra/identity/dev/`, public keys served on loopback): protected routes work with `pso dev:token`, nothing to configure.
+- A database-backed Spring service that receives no `DB_URL` runs on its embedded development PostgreSQL (Maven profile `pso-dev-db`), data in `.infra/work/db/<service>/`; the database stops with the service.
 - On Ctrl+C it stops the processes it started; `--smoke` starts, checks and stops automatically.
 
 ## Illustrative output
@@ -56,7 +58,7 @@ Ready:
 
 ## Verify the result
 
-- Run `pso services:health` in another terminal and read `.pso/logs/<service>.log` if a service is not ready.
+- Run `pso services:health` in another terminal and read `.infra/work/logs/<service>.log` if a service is not ready.
 - Send one authenticated HTTP request; health alone does not exercise route policy or the handler.
 
 ## Failure cases

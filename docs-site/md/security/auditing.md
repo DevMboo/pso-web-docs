@@ -2,6 +2,11 @@
 
 > What pso security:check, security:audit and security:policy examine, every finding id, real findings with their fixes, and how to run them in CI.
 
+> [!STATUS]
+> `pso security:audit` runs `npm audit` for Node services and an OSV-Scanner CVE scan for each Maven project. When OSV-Scanner is not installed the row says the scan did not run; `--strict` turns that into a failure.
+>
+> **Not validated:** the Maven scan against a real OSV-Scanner on this release's build machine; the tests run the scan with a stand-in scanner.
+
 Audits examine **real files and configuration**, never assumptions, and print findings with severity, resource and remediation. They never print secrets.
 
 ## `pso security:check`
@@ -13,7 +18,7 @@ Exit code `1` on high or critical findings (`--strict` also fails on medium).
 | SEC001 | critical | private key material in a file that is not git-ignored |
 | SEC003 | medium | private key file readable by group or others (POSIX) |
 | SEC004 | high / info | public state-changing route / list of public routes |
-| SEC005 | high | `jwt` guard used but issuer, audience or key source not configured |
+| SEC005 | high (info in development without `pso.infra.json`, where `pso dev` provides the development identity) | `jwt` guard used but issuer, audience or key source not configured |
 | SEC006 | high / critical / medium | Spring chain without `anyRequest().authenticated()`, `anyRequest().permitAll()`, or `permitAll()` beyond health |
 | SEC007 | high | JWKS fetched over plain http |
 | SEC008 | high | secret stored as plain text in configuration |
@@ -23,7 +28,7 @@ Exit code `1` on high or critical findings (`--strict` also fails on medium).
 
 ### Real findings, and what to do
 
-A fresh orchestrator with a guarded route and no JWT settings (expected):
+A fresh orchestrator with a guarded route and no JWT settings, checked with `--env production` (expected; in development without `pso.infra.json` the same finding is `INFO`, because `pso dev` provides the development identity):
 
 ```text evidence="expected"
 HIGH     SEC005 gateway
@@ -47,7 +52,33 @@ Fix: add `keys/*.private.pem` to `.gitignore`; if it was ever committed, treat t
 
 ## `pso security:audit`
 
-Runs `npm audit` for Node services (needs a lockfile and network) and scans POMs for SNAPSHOT and version-range dependencies. It reports `skipped` when it cannot run and **does not scan Maven dependencies for CVEs**; the command says so in its output.
+| Service | Scan | Needs |
+|---|---|---|
+| Node | `npm audit --omit=dev` | a `package-lock.json` and the npm registry |
+| Maven (Spring) | SNAPSHOT and version-range dependencies in `pom.xml` | nothing |
+| Maven (Spring) | known vulnerabilities (CVE, GHSA) of the dependencies, with [OSV-Scanner](https://google.github.io/osv-scanner/) | `osv-scanner` on the PATH (or named by `PSO_OSV_SCANNER`) and access to osv.dev |
+
+The Maven CVE scan runs `osv-scanner scan --format json --recursive <service>`. This is the same adapter the deployment agent runs before a release ([Cloud overview](cloud/overview.md)). OSV-Scanner resolves the dependencies of `pom.xml` (and reads any jar under the service) and asks the OSV database. PSO keeps no vulnerability database of its own. Each advisory is listed with its severity, from the CVSS score or the advisory's own rating, most severe first. Like `npm audit`, any advisory is a finding (exit `1`).
+
+Every row has one of four states:
+
+| State | Meaning |
+|---|---|
+| `ok` | the scan ran and found nothing |
+| `findings` | the scan ran and found something (exit `1`) |
+| `skipped` | there was nothing it could run on (no lockfile, no `pom.xml`) |
+| `unavailable` | it could not run: OSV-Scanner not installed, osv.dev unreachable, timed out, unreadable output; the reason is printed |
+
+A scan that did not run is never shown as `ok`. By default `skipped` and `unavailable` do not fail the command, but it prints how many scans did not run. `--strict` fails (exit `1`) when any scan could not run, which is what a CI job that relies on the audit wants. Output on a machine without OSV-Scanner:
+
+```text evidence="verified"
+OK          catalog          pom scan: no SNAPSHOT or ranged versions
+UNAVAILABLE catalog          maven cve scan (osv-scanner): osv-scanner is not installed or not executable on this machine. Install OSV-Scanner (https://google.github.io/osv-scanner/) on this machine or in the CI environment; Java dependencies were NOT scanned
+SKIPPED     gateway          npm audit: no package-lock.json (run npm install first)
+2 scan(s) did not run: their dependencies were NOT checked (use --strict to fail the audit when a scan cannot run)
+```
+
+With OSV-Scanner installed, a finding is printed as a `FINDINGS` row followed by one line per advisory (`HIGH     GHSA-...  group:artifact@version  summary`); `--json` lists all of them with their counts per severity.
 
 ## `pso security:policy`
 
@@ -58,11 +89,11 @@ Prints the effective authorization policy: every route's access, guards and scop
 ```yaml
 - run: pso validate
 - run: pso security:check --strict
-- run: pso security:audit
+- run: pso security:audit --strict
 - run: pso config:validate
 ```
 
-`security:check` and `validate` need no dependencies installed and no running services, so they are cheap to run on every pull request ([CI/CD](devops/ci-cd.md)). `security:audit` needs the network.
+`security:check` and `validate` need no dependencies installed and no running services, so they are cheap to run on every pull request ([CI/CD](devops/ci-cd.md)). `security:audit` needs the network, and OSV-Scanner on the runner for Maven services; with `--strict` a runner without it fails instead of passing unscanned.
 
 ## What an audit cannot tell you
 

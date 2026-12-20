@@ -51,7 +51,7 @@ pso test --json
 ## What it changes
 
 - Runs each selected project with its own runner (Maven Surefire, dotnet test, PHPUnit, pytest, node:test), natively or in the pinned toolchain image, and reads the runner's structured report.
-- Records the run in `.pso/testing/runs/<run id>.json` (schema `pso.test-report/1`) and the runner's files in `<project>/.pso/test-results/<run id>/`.
+- Records the run in `.infra/work/testing/runs/<run id>.json` (schema `pso.test-report/1`) and the runner's files in `<project>/.pso/test-results/<run id>/`.
 
 ## Illustrative output
 

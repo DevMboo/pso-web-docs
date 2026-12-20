@@ -2,7 +2,10 @@
 
 > Validate, build, inspect a release plan and activate a version with health checks.
 
-> Status: PARTIALLY implemented — read the limitations.
+> [!STATUS]
+> **By design:** PSO generates Kubernetes, ECS, Container Apps and Cloud Run descriptors but never applies them; the native target does not start processes ([Native builds and deployment](devops/build-and-deploy.md)).
+>
+> **Distribution:** Spring container builds need the `com.pso` artifacts in a repository the build can reach.
 
 PSO can build artifacts and activate a native release directory. Your process manager is responsible for starting and supervising those artifacts. Use an immutable PSO Java release version; deployment rejects SNAPSHOT builds.
 
@@ -18,7 +21,7 @@ pso build
 
 `pso security:check` fails (`SEC005`, exit 1) until the production issuer, audience and a key source are set, in `pso.config.json` or in the environment of the shell that runs it; set them before this step. Without `pso build`, `pso deploy:plan --target native` stops with "No build artifacts found".
 
-Inspect `.pso/artifacts/manifest.json`: it lists artifacts and SHA-256 checksums. `pso test` runs every project's unit tests; a project without tests is reported as *no tests*, not verified. Confirm production issuer, audience, key source, broker secrets and database settings before activation ([security checklist](security/checklist.md)).
+Inspect `.infra/work/artifacts/manifest.json`: it lists artifacts and SHA-256 checksums. `pso test` runs every project's unit tests; a project without tests is reported as *no tests*, not verified. Confirm production issuer, audience, key source, broker secrets and database settings before activation ([security checklist](security/checklist.md)).
 
 ## Plan and activate
 
@@ -29,7 +32,7 @@ pso deploy --target native --dir D:\apps\shop --release 1.0.0 --yes --health-url
 
 The plan is read only. `deploy` requires `--yes`, verifies artifact checksums and switches `current.json` to the new release. A failed health URL causes an automatic rollback. Check the service manager and readiness endpoint after activation; a successful file switch alone is not evidence that a process was launched. `pso rollback --dir D:\apps\shop --yes` switches back to the previous release when needed.
 
-The Compose target requires a Docker daemon. Spring container builds must also resolve the local `com.pso` Maven artifacts from a repository accessible inside the build. Kubernetes deployment is not implemented. See [Native builds and deployment](devops/build-and-deploy.md) for exact limits.
+The Compose target requires a Docker daemon. Spring container builds must also resolve the local `com.pso` Maven artifacts from a repository accessible inside the build. PSO does not apply Kubernetes descriptors (by design). See [Native builds and deployment](devops/build-and-deploy.md) for exact limits.
 
 ## What you will see
 

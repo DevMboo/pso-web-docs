@@ -1,18 +1,18 @@
 # pso frontend:publish
 
-> Publish a built FEI or MEI release to a site root: immutable versioned files, compatibility and integrity checks, then one atomic activation (nothing already published is overwritten or deleted)
+> Publish a built FEI or MEI release to a site root: immutable versioned files, compatibility and integrity checks, then one atomic activation (nothing already published is overwritten). With --env, releases older than the newest 5 (--retain) are removed from the site; the active and the previous release always stay
 
-Publish a built FEI or MEI release to a site root: immutable versioned files, compatibility and integrity checks, then one atomic activation (nothing already published is overwritten or deleted).
+Publish a built FEI or MEI release to a site root: immutable versioned files, compatibility and integrity checks, then one atomic activation (nothing already published is overwritten). With --env, releases older than the newest 5 (--retain) are removed from the site; the active and the previous release always stay.
 
 ## Usage
 
 ```text
-pso frontend:publish <project> --site <dir> | --env <name> [--version 1.2.0] [--base-path /commerce/] [--stage] [--json] | --all --env <name> [--json]
+pso frontend:publish <project> --site <dir> | --env <name> [--version 1.2.0] [--base-path /commerce/] [--stage] [--retain 5|all] [--json] | --all --env <name> [--retain 5|all] [--json]
 ```
 
 ## Flags
 
-`--site`, `--env`, `--version`, `--base-path`, `--stage`, `--json`, `--all`.
+`--site`, `--env`, `--version`, `--base-path`, `--stage`, `--retain`, `--json`, `--all`.
 
 ## Examples
 

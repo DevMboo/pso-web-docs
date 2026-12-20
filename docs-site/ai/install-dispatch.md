@@ -1,14 +1,14 @@
 # PSO Web — AI Development Context
 
-> Framework version 0.3.0. Generated from the PSO documentation sources by `pso ai:context`. Scopes: core, dispatch, install-dispatch.
+> Framework version 0.3.2. Generated from the PSO documentation sources by `pso ai:context`. Scopes: core, dispatch, install-dispatch.
 
 You are working with **PSO Web Framework**. PSO stands for Path Structure Working: project structure, declarative files and validated contracts define application behavior.
 
 - Name: PSO Web Framework (PSO = Path Structure Working)
-- Version: 0.3.0
+- Version: 0.3.2
 - Orchestrator runtime: Node.js >= 24 with TypeScript (compiled with tsc, CommonJS, decorators)
 - Microservice runtime: Java 21 with Spring Boot 3.5, built with the project-local Maven Wrapper
-- CLI: `pso` (@pso/cli 0.3.0)
+- CLI: `pso` (@pso/cli 0.3.2)
 
 > Structure declares. Modules compose. Contracts validate. The framework executes.
 
@@ -69,12 +69,11 @@ You are working with **PSO Web Framework**. PSO stands for Path Structure Workin
 
 ## What does not exist
 
-Commands that exist in the specification but are NOT implemented (they exit with code 2; never generate or recommend them): `pso dispatch:health`.
+Every command of the specification is implemented in this version.
 
 Capabilities that do not exist in this version (do not invent APIs for them):
-- Exactly-once event delivery (dispatch is at-least-once), delayed redelivery, a TypeScript transactional outbox, trace context carried inside the dispatch envelope and consumer-lag display in Studio. Redis Streams, RabbitMQ and Kafka dispatch, retries, dead letters, idempotency, publisher authentication and the Spring transactional outbox ARE implemented.
-- Inbound TLS termination in the orchestrator: it listens on plain HTTP, so put a TLS reverse proxy in front of it. OUTBOUND TLS and mutual TLS from the orchestrator to its upstream services ARE implemented, and so is TLS between Spring services (PsoHttpClient).
-- Retries and circuit breakers for orchestrator upstream calls (Upstream.forward and UpstreamClient make one attempt; the Spring PsoHttpClient does retry idempotent requests), CORS handling in the orchestrator (the Spring services have it) and token revocation lists.
+- Exactly-once event delivery (dispatch is at-least-once), delayed redelivery, a TypeScript transactional outbox (by design) and consumer-lag display in Studio. Redis Streams, RabbitMQ and Kafka dispatch, retries, dead letters, idempotency, publisher authentication, producer and consumer spans in every runtime, trace context inside the envelope and the transactional outbox of Spring Boot, ASP.NET Core, Laravel, FastAPI and Django, with replay of failed rows, ARE implemented.
+- Retries and circuit breakers for orchestrator upstream calls (Upstream.forward and UpstreamClient make one attempt; the Spring PsoHttpClient does retry idempotent requests), CORS handling in the orchestrator (by design: every shell reaches it on the same origin; the Spring services have CORS), token exchange and client-credentials flows. Token revocation lists and RFC 7662 token introspection ARE implemented in the orchestrator, Spring Boot and the native SDKs (opt-in; a Redis revocation set in the orchestrator only).
 - Automatic distributed transactions, sagas or a workflow engine: an orchestrator action that composes several services (UpstreamClient) coordinates calls and nothing more.
 - Applying a deployment to Kubernetes, ECS, Container Apps or Cloud Run: `pso deploy:init` and `pso deploy:validate` generate and check the descriptors; `pso deploy` itself executes the native directory target and Docker Compose only.
 - Cloud providers other than SSH to a Linux server (AWS, Azure, Google Cloud, Kubernetes): the provider interface exists, no other provider does, and PSO provisions no cloud resources and spends no money. Cloud Lifecycle and Operations is exercised against disposable Linux containers over real SSH by the test suites, and was validated once by the project owner on an external cloud virtual machine (Ubuntu 24.04, systemd user units behind nginx, reached over SSH); public HTTPS access through that provider's network filtering was not verified.
@@ -100,8 +99,8 @@ Rules:
 - Delivery is **at-least-once**. Write idempotent handlers. Never promise or describe exactly-once, ordering across partitions, or delayed retries. Retries are in-process with backoff; exhausted and poison messages go to `<channel>.dlq`.
 - Dispatch stays `enabled: false` until the user sets it; secrets are environment references. Never print, log or invent broker URLs, passwords or tokens.
 - The transactional outbox exists for Spring services with PostgreSQL (`pso dispatch:outbox`, `Outbox#publish` inside the transaction) and in the ASP.NET Core, Laravel, FastAPI and Django SDKs (`pso dispatch:outbox --service <name>` explains each). There is no TypeScript outbox. The outbox table is `pso_outbox`; an `outbox_event` table found in an older service is a leftover of an earlier template, unused by PSO and no longer generated.
-- Tracing: with `com.pso:pso-observability-starter`, Spring Dispatch writes W3C trace context into the envelope (`<channel> publish` producer span, outbox relay span) and continues it in `@PsoEventHandler` (`<channel> process`); the native SDKs do the same. Never copy `traceparent` into payloads, never add another tracing library, never put payload data or exception messages on spans. The Node runtime creates no Dispatch spans.
-- Not implemented: Dispatch spans in the Node runtime, consumer lag in Studio, exactly-once, delayed redelivery. Do not generate code that assumes them.
+- Tracing: with `com.pso:pso-observability-starter`, Spring Dispatch writes W3C trace context into the envelope (`<channel> publish` producer span, outbox relay span) and continues it in `@PsoEventHandler` (`<channel> process`); the native SDKs do the same. Never copy `traceparent` into payloads, never add another tracing library, never put payload data or exception messages on spans. The Node orchestrator does the same when OTLP trace export is on (`<channel> publish` / `<channel> process`, injected by `@pso/http`): never install a separate OpenTelemetry setup for it and never build `trace` by hand unless continuing an external context.
+- Not implemented: consumer lag in Studio, exactly-once, delayed redelivery. Do not generate code that assumes them.
 - Use `pso dispatch:inspect`, `dispatch:events`, `dispatch:consumers`, `dispatch:graph` to read the declared setup (no broker is contacted) and `pso dispatch:doctor` for a connection test.
 
 ## Task: install event dispatch

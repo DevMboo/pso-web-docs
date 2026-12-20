@@ -2,7 +2,8 @@
 
 > Secure outbound HTTP to named services: destination policy, timeouts, size limits, TLS and mTLS, retries, bearer forwarding and error mapping.
 
-> Status: PARTIALLY implemented — read the limitations.
+> [!STATUS]
+> **By design:** destinations are the services you declare (an environment-specific `base-url`), not a discovery registry. A circuit breaker is listed on [Service-to-service communication](microservices/service-to-service.md), client credentials on [Service identity](security/service-identity.md).
 
 ```java
 @Service
@@ -80,7 +81,7 @@ Certificate and host name validation are never disabled. A `trust-store` adds pr
 
 ## Not implemented
 
-Service discovery beyond the declared services (an environment-specific `base-url` is the supported way), circuit breakers and client-credentials token acquisition.
+Circuit breakers ([service-to-service communication](microservices/service-to-service.md)) and client-credentials token acquisition ([service identity](security/service-identity.md)). Service discovery beyond the declared services is not offered by design: an environment-specific `base-url` is the supported way.
 
 ## What the failures look like
 

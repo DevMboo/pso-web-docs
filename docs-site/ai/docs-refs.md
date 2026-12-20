@@ -1,14 +1,14 @@
 # PSO Web — AI Development Context
 
-> Framework version 0.3.0. Generated from the PSO documentation sources by `pso ai:context`. Scopes: core, docs-refs.
+> Framework version 0.3.2. Generated from the PSO documentation sources by `pso ai:context`. Scopes: core, docs-refs.
 
 You are working with **PSO Web Framework**. PSO stands for Path Structure Working: project structure, declarative files and validated contracts define application behavior.
 
 - Name: PSO Web Framework (PSO = Path Structure Working)
-- Version: 0.3.0
+- Version: 0.3.2
 - Orchestrator runtime: Node.js >= 24 with TypeScript (compiled with tsc, CommonJS, decorators)
 - Microservice runtime: Java 21 with Spring Boot 3.5, built with the project-local Maven Wrapper
-- CLI: `pso` (@pso/cli 0.3.0)
+- CLI: `pso` (@pso/cli 0.3.2)
 
 > Structure declares. Modules compose. Contracts validate. The framework executes.
 
@@ -69,12 +69,11 @@ You are working with **PSO Web Framework**. PSO stands for Path Structure Workin
 
 ## What does not exist
 
-Commands that exist in the specification but are NOT implemented (they exit with code 2; never generate or recommend them): `pso dispatch:health`.
+Every command of the specification is implemented in this version.
 
 Capabilities that do not exist in this version (do not invent APIs for them):
-- Exactly-once event delivery (dispatch is at-least-once), delayed redelivery, a TypeScript transactional outbox, trace context carried inside the dispatch envelope and consumer-lag display in Studio. Redis Streams, RabbitMQ and Kafka dispatch, retries, dead letters, idempotency, publisher authentication and the Spring transactional outbox ARE implemented.
-- Inbound TLS termination in the orchestrator: it listens on plain HTTP, so put a TLS reverse proxy in front of it. OUTBOUND TLS and mutual TLS from the orchestrator to its upstream services ARE implemented, and so is TLS between Spring services (PsoHttpClient).
-- Retries and circuit breakers for orchestrator upstream calls (Upstream.forward and UpstreamClient make one attempt; the Spring PsoHttpClient does retry idempotent requests), CORS handling in the orchestrator (the Spring services have it) and token revocation lists.
+- Exactly-once event delivery (dispatch is at-least-once), delayed redelivery, a TypeScript transactional outbox (by design) and consumer-lag display in Studio. Redis Streams, RabbitMQ and Kafka dispatch, retries, dead letters, idempotency, publisher authentication, producer and consumer spans in every runtime, trace context inside the envelope and the transactional outbox of Spring Boot, ASP.NET Core, Laravel, FastAPI and Django, with replay of failed rows, ARE implemented.
+- Retries and circuit breakers for orchestrator upstream calls (Upstream.forward and UpstreamClient make one attempt; the Spring PsoHttpClient does retry idempotent requests), CORS handling in the orchestrator (by design: every shell reaches it on the same origin; the Spring services have CORS), token exchange and client-credentials flows. Token revocation lists and RFC 7662 token introspection ARE implemented in the orchestrator, Spring Boot and the native SDKs (opt-in; a Redis revocation set in the orchestrator only).
 - Automatic distributed transactions, sagas or a workflow engine: an orchestrator action that composes several services (UpstreamClient) coordinates calls and nothing more.
 - Applying a deployment to Kubernetes, ECS, Container Apps or Cloud Run: `pso deploy:init` and `pso deploy:validate` generate and check the descriptors; `pso deploy` itself executes the native directory target and Docker Compose only.
 - Cloud providers other than SSH to a Linux server (AWS, Azure, Google Cloud, Kubernetes): the provider interface exists, no other provider does, and PSO provisions no cloud resources and spends no money. Cloud Lifecycle and Operations is exercised against disposable Linux containers over real SSH by the test suites, and was validated once by the project owner on an external cloud virtual machine (Ubuntu 24.04, systemd user units behind nginx, reached over SSH); public HTTPS access through that provider's network filtering was not verified.
@@ -100,7 +99,7 @@ Machine-readable copies of every page are available as `md/<page-id>.md` in the 
 - First orchestrator — `getting-started/first-orchestrator.html`: Generate the Node.js + TypeScript orchestrator in the modular structure, build and start it, and understand what its minimal entry point does at start-up and what its reference module answers before and after a service exists.
 - First microservice — `getting-started/first-microservice.html`: Generate a Spring Boot service in the layered structure with the reference Product CRUD, secure from its first request, run its tests, start it with PostgreSQL, and read what it answers with and without a token.
 - First HTTP endpoint — `getting-started/first-endpoint.html`: Declare, implement and secure GET /customers across the orchestrator and a Spring service, then call it and read every answer - 200, 401, 403, 404 and 503 - with the logs they produce.
-- Running the environment — `getting-started/running.html`: Start, monitor and stop the whole workspace with pso dev, including JWT configuration, what each log line means, how to check health, and how to recover from the failures you will meet first.
+- Running the environment — `getting-started/running.html`: Start, monitor and stop the whole workspace with pso dev, including the development identity and tokens (pso dev:token), what each log line means, how to check health, and how to recover from the failures you will meet first.
 - Troubleshooting — `getting-started/troubleshooting.html`: The problems developers meet first - each with symptoms, likely causes, the command that tells them apart, the fix, how to verify it and how to prevent it.
 - Downloads — `downloads/index.html`: Download PSO Web (0.3.0-rc.1) for Windows x64 - the recommended portable ZIP and the experimental, Authenticode-unsigned installer - verify them, install, update and roll back.
 - Code signing policy — `downloads/code-signing-policy.html`: How PSO Web release executables are to be Authenticode-signed - current status (not signed yet), what is and is not signed, verifiable builds, manual approval of every signing request, team roles and the privacy policy.
@@ -174,7 +173,7 @@ Machine-readable copies of every page are available as `md/<page-id>.md` in the 
 - Security configuration — `security/security-configuration.html`: Every security.* key, its default, the environment overrides and the start-up validation.
 - Keys, PEM and rotation — `security/keys-and-pem.html`: Generate signing keys, publish a JWKS, rotate keys without breaking live tokens and protect private material - with the real commands, their output and what to do in production.
 - Secrets — `security/secrets.html`: Keep secrets out of source, configuration, images and output - how PSO enforces each rule, what the failures look like, and how to supply secrets in development and production.
-- TLS and mTLS — `security/tls-and-mtls.html`: Which transport-security features PSO has - outbound TLS and mutual TLS from the orchestrator and from Spring services - which it does not (TLS termination), and what to put in front of the orchestrator today.
+- TLS and mTLS — `security/tls-and-mtls.html`: The transport-security features PSO has - TLS on the orchestrator's own listener, outbound TLS and mutual TLS from the orchestrator and from Spring services - and where TLS starts and ends.
 - Secure routing — `security/secure-routing.html`: The route policy model - declared, guarded, validated and enforced twice - with the real answers a request gets at each layer and the checks that keep the model honest.
 - Attack prevention — `security/attack-prevention.html`: Which attacks each mechanism addresses, the honest limits, and where to see each defence working.
 - Rate limiting — `security/rate-limiting.html`: Token-bucket limits per client, per principal and per route, local or shared through an optional Redis, with explicit failure policies.
@@ -189,7 +188,7 @@ Machine-readable copies of every page are available as `md/<page-id>.md` in the 
 - Installing and removing dispatch — `dispatch/installation.html`: pso dispatch:install, dispatch:outbox and dispatch:remove, what they change and what they never touch.
 - Delivery guarantees, retries, dead letters and idempotency — `dispatch/reliability.html`: What at-least-once means in PSO Dispatch and exactly what the runtime does on success, failure and poison messages.
 - Transactional outbox — `dispatch/outbox.html`: Store the event in the same database transaction as your data and relay it afterwards, in every backend runtime.
-- Dispatch security and observability — `dispatch/security-and-observability.html`: Transport security, secret handling, what is logged, metrics and health, and what observability is not implemented.
+- Dispatch security and observability — `dispatch/security-and-observability.html`: Transport security, secret handling, what is logged, metrics, spans and health of Dispatch in every runtime.
 - Dispatch graph, inspect and Studio — `dispatch/visualization.html`: How to see the declared topology and the live connection status, and what the views never fabricate.
 - Local development, production and verification — `dispatch/local-and-production.html`: Running a local broker, production checklist, what was verified against real brokers and what remains unverified.
 - Checking Dispatch and what its errors mean — `dispatch/diagnostics.html`: How to prove a broker is reachable, lock event contracts, and read the errors Dispatch gives for Redis Streams, RabbitMQ and Kafka - each one reproduced on a real workspace and real brokers.
@@ -242,7 +241,7 @@ Machine-readable copies of every page are available as `md/<page-id>.md` in the 
 - pso agent:upgrade — `cli/agent-upgrade.html`: Install the agent bundled in this installation as a new versioned release on the server: verified upload, start check, one atomic link switch; every earlier release is kept (see agent:releases) and can be returned to with agent:rollback. Identity, roles, policy and deployments are untouched; the policy is never changed by an upgrade
 - pso ai:context — `cli/ai-context.html`: Generate AI-assistant context from the installed framework and the current project (never includes secrets)
 - pso ai:init — `cli/ai-init.html`: Inspect the workspace and create AGENTS.md, CLAUDE.md and Copilot instructions with project-specific PSO guidance
-- pso build — `cli/build.html`: Type-check Node services and package artifacts (npm pack / Spring Boot jar) with checksums into .pso/artifacts
+- pso build — `cli/build.html`: Type-check Node services and package artifacts (npm pack / Spring Boot jar) with checksums into .infra/work/artifacts
 - pso channels:contracts — `cli/channels-contracts.html`: Generate the client-safe TypeScript contracts of the registered channels (names, parameters, event and command payloads) for a front end; internal channels, publishers, scopes and policies are never included
 - pso channels:enable — `cli/channels-enable.html`: Connect a service to PSO Channels through Dispatch: for a Spring service the starter, pso.channels and the channels.publish event; for an ASP.NET Core, Laravel, FastAPI or Django service the channels.publish event its SDK publishes; for the orchestrator @pso/channels and the Dispatch consumer that delivers events to browsers
 - pso channels:validate — `cli/channels-validate.html`: Check channel declarations without running them: invalid, duplicate or ambiguous patterns, classes registered in MODULE.pso.ts that are not channels, channel classes that are not registered
@@ -269,10 +268,12 @@ Machine-readable copies of every page are available as `md/<page-id>.md` in the 
 - pso deploy:validate — `cli/deploy-validate.html`: Statically check the deployment descriptors (security posture, probes, limits, inline secrets, unfilled placeholders); no cloud is contacted
 - pso dev — `cli/dev.html`: Validate, start, monitor and gracefully stop the workspace (Ctrl+C stops). Local processes by default; --docker runs the environment's containers instead. --service starts one service (and with --with-dependencies what it depends on: other services, its database and the identity provider), --fei also starts that frontend's development servers
 - pso dev:env — `cli/dev-env.html`: Show where every variable of a service comes from when `pso dev` starts it (its files, the environment of pso dev, the workspace, the infrastructure environment) and which infrastructure settings are not applied and why. Names and sources only: no value is ever shown, secrets are only reported as resolved
+- pso dev:token — `cli/dev-token.html`: Sign a development access token for the services `pso dev` starts in a workspace without pso.infra.json (level 0). Default: every scope the orchestrator's routes require, subject "dev", valid 1 hour
 - pso dispatch:consumers — `cli/dispatch-consumers.html`: List every declared consumer (event, handler, service, group)
 - pso dispatch:doctor — `cli/dispatch-doctor.html`: Validate and then really connect to each configured broker; reports up, down or not configured (never claims a connection from configuration alone)
 - pso dispatch:events — `cli/dispatch-events.html`: List every declared event with its version, channel, owner service, publishers and consumers
 - pso dispatch:graph — `cli/dispatch-graph.html`: Show the declared event topology: publishers -> channels -> consumers (declarations, not live broker state)
+- pso dispatch:health — `cli/dispatch-health.html`: Ask the running services for their Dispatch health: whether each adapter reaches its broker, and the counters the runtime reports (dispatch:doctor checks the configuration and the broker from this machine)
 - pso dispatch:inspect — `cli/dispatch-inspect.html`: Show the declared dispatch setup of each service: provider, enabled state, events, consumers and settings (secrets redacted; no broker is contacted)
 - pso dispatch:install — `cli/dispatch-install.html`: Install a dispatch provider into a backend service (Spring Boot, ASP.NET Core, Laravel, FastAPI, Django) or the orchestrator: the ecosystem's own dependency, its wiring, the configuration and a local broker file. Dispatch stays disabled until you enable it
 - pso dispatch:lock — `cli/dispatch-lock.html`: Record the current event contracts in pso.dispatch.lock.json so later schema changes are checked for compatibility
@@ -306,7 +307,7 @@ Machine-readable copies of every page are available as `md/<page-id>.md` in the 
 - pso fei:unregister — `cli/fei-unregister.html`: Remove a MEI from FEI.pso.ts (the MEI project itself is not deleted)
 - pso frontend:build — `cli/frontend-build.html`: Build the FEI and/or MEIs independently (hashed assets); a MEI also gets its release manifest (file hashes, contract, shared versions, optional ed25519 signature)
 - pso frontend:config — `cli/frontend-config.html`: Configure how users sign in to a FEI. With --env: record the sign-in mode of that FEI in that environment of pso.infra.json and re-render its site configuration through the infrastructure engine (other FEIs and environments unchanged). With --site: write the FEI's runtime configuration on a site root you manage: where each approved MEI's release pointer is, who may sign releases, how users sign in and the orchestrator's same-origin path. It holds no secret and is never built into the bundle
-- pso frontend:contracts — `cli/frontend-contracts.html`: Generate typed frontend contracts from the orchestrator's real route metadata and DTO classes into every frontend project (src/models/contract.generated.ts); --check fails when a project's copy is stale
+- pso frontend:contracts — `cli/frontend-contracts.html`: Generate typed frontend contracts from the orchestrator's real route metadata, DTO classes and channel event contracts into every frontend project (src/models/contract.generated.ts); --check fails when a project's copy is stale
 - pso frontend:declare — `cli/frontend-declare.html`: Write deploy/<name>.deployment.pso.ts for a frontend project so the native deployment engine can plan, deploy, verify and roll it back (`pso release:plan`, `release:deploy`, `release:rollback`)
 - pso frontend:dev — `cli/frontend-dev.html`: Start the development servers: every FEI and its registered MEIs (ports from their declarations), one FEI with its MEIs (--fei), or one MEI alone with the development host adapter (--standalone)
 - pso frontend:graph — `cli/frontend-graph.html`: Show how the FEI, its MEIs and the orchestrator relate
@@ -314,7 +315,8 @@ Machine-readable copies of every page are available as `md/<page-id>.md` in the 
 - pso frontend:install — `cli/frontend-install.html`: Vendor the framework packages into the frontend projects and run `npm install` in each (or only in <project>)
 - pso frontend:make — `cli/frontend-make.html`: Generate a navigation middleware (FEI: src/middlewares, MEI: domain middleware) or add a route with its page to ROUTES.pso.ts
 - pso frontend:nginx — `cli/frontend-nginx.html`: Print a same-origin nginx configuration for a site root (FEI, remotes, API kept apart; restrictive Content-Security-Policy). The managed adapter of the runtime agent generates exactly these locations when the shell is deployed (`pso frontend:declare`), so this is a preview for review
-- pso frontend:publish — `cli/frontend-publish.html`: Publish a built FEI or MEI release to a site root: immutable versioned files, compatibility and integrity checks, then one atomic activation (nothing already published is overwritten or deleted)
+- pso frontend:prune — `cli/frontend-prune.html`: Remove old published releases from site roots: keeps the newest N (--retain, default 5), and always the active release and the one it replaced. Without a project: every FEI and MEI of the workspace in the environment's sites
+- pso frontend:publish — `cli/frontend-publish.html`: Publish a built FEI or MEI release to a site root: immutable versioned files, compatibility and integrity checks, then one atomic activation (nothing already published is overwritten). With --env, releases older than the newest 5 (--retain) are removed from the site; the active and the previous release always stay
 - pso frontend:releases — `cli/frontend-releases.html`: Show the published versions of each MEI and of the FEI on a site root: which is active and the activation history
 - pso frontend:rollback — `cli/frontend-rollback.html`: Return one MEI to its previous (or a chosen) published release, after the same compatibility checks; the other microfrontends and the FEI are not touched
 - pso frontend:routes — `cli/frontend-routes.html`: List the effective browser routes of the whole frontend ecosystem with their owners (exit 1 on conflicts)
@@ -324,6 +326,7 @@ Machine-readable copies of every page are available as `md/<page-id>.md` in the 
 - pso host:inspect — `cli/host-inspect.html`: Inspect a registered Linux host over SSH (read-only): operating system and architecture, Docker and Compose available to the deploy user, free disk under the deployment root, listening ports, existing PSO-managed deployments and registry reachability
 - pso idp:dev — `cli/idp-dev.html`: DEVELOPMENT identity provider for a workspace: init generates a signing key on this machine, its public key set, a JWKS server and a Compose overlay; token signs a development JWT; serve publishes the keys on loopback for `pso dev`. Never for production (refused with PSO_ENV=production)
 - pso infra:apply — `cli/infra-apply.html`: Provision the environment idempotently: create what is missing and PSO may generate (development only), update configuration whose declarations changed, keep everything valid, never touch operator-supplied resources or hand edits
+- pso infra:consolidate — `cli/infra-consolidate.html`: Bring the workspace to ONE infrastructure folder, .infra/: move what PSO wrote outside it (infra/dispatch/ before 0.3.1), with --include-custom also the workspace's own files of a root infra/ folder into .infra/custom/, and update the ignore rules so .infra/custom/ can be committed. Without --apply it only reports, including every text file that names a path being moved (--rewrite-references updates them, with backups)
 - pso infra:hosts — `cli/infra-hosts.html`: Show the hosts entries a development environment needs; with --apply (or --remove) and --yes write (or remove) PSO's marked block in the hosts file, nothing else (the system file needs administrator rights). Browsers resolve *.localhost without it
 - pso infra:identity — `cli/infra-identity.html`: Reconcile the environment's running Keycloak realm with the declarations through its administration API: FEI clients, redirect URIs, web origins, the service client, scope roles, mappers and development users. Without --apply it reports drift; changing an existing managed client or removing one (--prune) needs --yes. Users, credentials, sessions, client secrets and resources PSO did not create are never changed
 - pso infra:init — `cli/infra-init.html`: Write pso.infra.json, the declarative infrastructure contract (environments, hosts, TLS, secrets, identity provider), derived from the workspace: one local development environment to start with
@@ -398,8 +401,11 @@ Machine-readable copies of every page are available as `md/<page-id>.md` in the 
 - pso rollback — `cli/rollback.html`: Re-activate the previous release of a native deployment, or (--env) of an environment deployed to Docker
 - pso routes:inspect — `cli/routes-inspect.html`: Show one orchestrator route in full: target, access policy, contract and the service-side handler
 - pso routes:list — `cli/routes-list.html`: List the routes declared in ROUTES.pso.ts files with their effective policy; fails when the registry is invalid
-- pso security:audit — `cli/security-audit.html`: Audit dependencies: npm audit for Node projects, SNAPSHOT/unpinned scan for Maven projects
+- pso security:audit — `cli/security-audit.html`: Audit dependencies: npm audit for Node projects; for Maven projects a SNAPSHOT/version-range scan and a CVE scan with OSV-Scanner when it is installed (exit 1 on findings; --strict also when a scan could not run)
 - pso security:check — `cli/security-check.html`: Examine real configuration and sources for security problems, for one environment and with the configuration sources the application runs with in it (exit 1 on high/critical; --strict also medium)
+- pso security:doctor — `cli/security-doctor.html`: Diagnose the security setup: the static checks, then the key source answers (JWKS fetched as the runtime fetches it), the clock agrees with the identity provider's, a token from pso dev:token is accepted by the security runtime, certificates are within their dates. Each check is ok/warn/fail/skip with a fix (exit 1 on any fail)
+- pso security:init — `cli/security-init.html`: Write the identity provider of the orchestrator (issuer, audience, key source) into its pso.config.json, or pso.config.<env>.json with --env, after validating the result with the security runtime's loader. Refuses to replace existing settings without --force; never writes key material or credentials
+- pso security:inspect — `cli/security-inspect.html`: Show the effective security configuration of every service with the source of each value: identity (issuer, audience, algorithms, key source), guards and scopes per route, CORS and TLS. Read-only, no network; secrets are shown as their source and size only
 - pso security:keys — `cli/security-keys.html`: List signing keys (public data only) or generate the first keypair
 - pso security:policy — `cli/security-policy.html`: Show the effective authorization policy of every route and service
 - pso security:rotate — `cli/security-rotate.html`: Create a new active key; the previous one stays in the JWKS as 'retiring' until retired
@@ -419,7 +425,7 @@ Machine-readable copies of every page are available as `md/<page-id>.md` in the 
 - pso structure:inspect — `cli/structure-inspect.html`: Show the workspace layout (standard, or flat with the plan to move its projects into orchestrators/, services/, frontends/ and frontends/modules/), the structural convention of each project (modular / layered / 0.1), mixed or contradictory structures, and for a 0.1 project the migration plan: every file to move, the imports, route declarations, module registrations and Java package declarations it affects. Read-only: nothing is moved
 - pso studio — `cli/studio.html`: Open the local developer dashboard (live services, graph, routes, config, security, logs)
 - pso test — `cli/test.html`: Run the tests of every project (or the selected ones) with its native runner and report them in one PSO format. Default: unit tests only
-- pso test:history — `cli/test-history.html`: List the recorded test runs of this workspace (.pso/testing), or delete them
+- pso test:history — `cli/test-history.html`: List the recorded test runs of this workspace (.infra/work/testing), or delete them
 - pso test:report — `cli/test-report.html`: Show or export a recorded test run (default: the newest)
 - pso testing:install — `cli/testing-install.html`: Add PSO Testing to existing projects (library, coverage tool, test directory, runner script), idempotent; existing tests and compatible settings are kept
 - pso tls:check — `cli/tls-check.html`: Verify the workspace's TLS material: files, issuing authority, validity dates, private keys and the host names the orchestrator will verify (exit 1 on any problem; no key material is printed)

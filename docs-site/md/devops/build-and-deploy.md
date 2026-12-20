@@ -2,7 +2,10 @@
 
 > Package artifacts with checksums, plan a release, deploy it with health verification and roll back - the native target, the Compose target, and how the cloud descriptors relate.
 
-> Status: PARTIALLY implemented — read the limitations.
+> [!STATUS]
+> **By design:** the native target places artifacts and switches the active release; starting the processes is your service manager's job (the [cloud engine](cloud/overview.md) does start and supervise them). Cloud and cluster descriptors are generated and validated, never applied ([cloud descriptors](devops/cloud-descriptors.md)).
+>
+> **Distribution:** image builds need the PSO artifacts vendored or in a repository the build can reach, because they are not published ([Docker](devops/docker.md)).
 
 ## Build
 
@@ -10,7 +13,7 @@
 pso build [--service name]
 ```
 
-Type-checks and **compiles** Node services (`npm run build`), packs them with `npm pack`, builds Spring services with `mvnw package`, and writes `.pso/artifacts/manifest.json` with each artifact's SHA-256. Validation errors stop the build.
+Type-checks and **compiles** Node services (`npm run build`), packs them with `npm pack`, builds Spring services with `mvnw package`, and writes `.infra/work/artifacts/manifest.json` with each artifact's SHA-256. Validation errors stop the build.
 
 ## Test and lint
 
@@ -54,7 +57,7 @@ Nothing has been changed. Run `pso deploy` with the same options and --yes to ap
 ## A release, step by step (native)
 
 1. `pso validate` and `pso security:check --strict` (CI).
-2. `pso build`; archive `.pso/artifacts/manifest.json`.
+2. `pso build`; archive `.infra/work/artifacts/manifest.json`.
 3. `pso deploy:plan ...` and review it (a person reads it).
 4. `pso deploy ... --yes --health-url <url>` from a protected job.
 5. Verify: `GET <health-url>` answers; `current.json` names the new release.
