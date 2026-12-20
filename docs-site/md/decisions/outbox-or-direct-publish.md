@@ -66,4 +66,4 @@ A broker outage no longer fails the request: rows wait with their attempts and t
 
 ## Related
 
-[Transactional outbox](dispatch/outbox.md) · [Reliability](dispatch/reliability.md) · [PostgreSQL CRUD](spring/postgresql-crud.md) · [HTTP or Dispatch](decisions/http-or-dispatch.md)
+[Transactional outbox](dispatch/outbox.md) · [Reliability](dispatch/reliability.md) · [PostgreSQL CRUD](backends/spring/postgresql-crud.md) · [HTTP or Dispatch](decisions/http-or-dispatch.md)

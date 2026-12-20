@@ -5,7 +5,7 @@
   "files": [
     {
       "file": "ai/complete.md",
-      "sha256": "6dce2396c0479cec12f7e194b0972e6ddf87254376bdd25bc1a3c26bc3e0db31",
+      "sha256": "3bd191d8506a8f9519ea8e8f532d1d75f083e1343c6bfd1619030e17bc3b49ec",
       "scopes": [
         "core",
         "architecture",
@@ -86,7 +86,7 @@
     },
     {
       "file": "ai/docs-refs.md",
-      "sha256": "078a0c0a2c307f729fca9007aa87baaf41367c42738f0bcc3c27950aec08210f",
+      "sha256": "8626b420d09afab850721c0b5ac3d0f055095fec263e8dae72a68deb99013493",
       "scopes": [
         "core",
         "docs-refs"
@@ -253,21 +253,21 @@
     },
     {
       "file": "ai/AGENTS.md",
-      "sha256": "48fb100c6b63c3e237d870d4f9233ad7273cd0ad70fffd7a8e28e1cca13dd356",
+      "sha256": "635f81def2695a0d872fc5415eb74b80e5f86984c35d08404904047e2b77c3f1",
       "scopes": [
         "complete"
       ]
     },
     {
       "file": "ai/CLAUDE.md",
-      "sha256": "031ce4aeed17d74bc50739f58f5f307bec26c66a86e4db093071e0251be84c2a",
+      "sha256": "84b23f4460da8512e253baab7f529d570731b802c9bc9dc2b254006258b7185d",
       "scopes": [
         "complete"
       ]
     },
     {
       "file": "ai/copilot-instructions.md",
-      "sha256": "dfb67925940a5231abc3705063429a3e4792b298ea6136801661ab223d46994a",
+      "sha256": "b7b86964152f41fa5670ea62ffe9762f171619b163d14653ad84d3a06d261609",
       "scopes": [
         "complete"
       ]

@@ -53,4 +53,4 @@ The two are different implementations; messages differ in wording, and Jakarta's
 
 ## Related
 
-[Validate request bodies](orchestrator/dto-validation.md) · [PostgreSQL CRUD](spring/postgresql-crud.md) · [Error standard](reference/error-standard.md)
+[Validate request bodies](orchestrator/dto-validation.md) · [PostgreSQL CRUD](backends/spring/postgresql-crud.md) · [Error standard](reference/error-standard.md)

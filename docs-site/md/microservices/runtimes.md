@@ -19,13 +19,15 @@ An unknown runtime is refused before any file is written. The runtime is recorde
 
 ## What each runtime is built with
 
+Each runtime has its own group under Backends: configuration, database, security, calls to other services, events and testing, written for that runtime. The name in the first column opens its overview.
+
 | Runtime | Framework | Packages and lock | Data | Tests | Production server |
 |---|---|---|---|---|---|
-| `spring-boot` | Spring Boot (Java 21+) | Maven | JPA / Flyway | JUnit | the Spring Boot jar |
-| `dotnet` | ASP.NET Core, .NET 10 LTS | NuGet, central package management, `packages.lock.json` | EF Core + migrations (Npgsql) | xUnit v3 | Kestrel, non-root |
-| `laravel` | Laravel 13, PHP 8.4 | Composer, `composer.lock` | Eloquent + migrations | PHPUnit | FrankenPHP, non-root |
-| `fastapi` | FastAPI, Python 3.13 | `pyproject.toml` + `uv.lock` | SQLAlchemy 2 + Alembic | pytest | Uvicorn, non-root |
-| `django` | Django 5.2 LTS + DRF | `pyproject.toml` + `uv.lock` | Django ORM + migrations | pytest-django | Gunicorn, non-root |
+| [`spring-boot`](backends/spring/overview.md) | Spring Boot (Java 21+) | Maven | JPA / Flyway | JUnit | the Spring Boot jar |
+| [`dotnet`](backends/dotnet/overview.md) | ASP.NET Core, .NET 10 LTS | NuGet, central package management, `packages.lock.json` | EF Core + migrations (Npgsql) | xUnit v3 | Kestrel, non-root |
+| [`laravel`](backends/laravel/overview.md) | Laravel 13, PHP 8.4 | Composer, `composer.lock` | Eloquent + migrations | PHPUnit | FrankenPHP, non-root |
+| [`fastapi`](backends/fastapi/overview.md) | FastAPI, Python 3.13 | `pyproject.toml` + `uv.lock` | SQLAlchemy 2 + Alembic | pytest | Uvicorn, non-root |
+| [`django`](backends/django/overview.md) | Django 5.2 LTS + DRF | `pyproject.toml` + `uv.lock` | Django ORM + migrations | pytest-django | Gunicorn, non-root |
 
 Every direct dependency is pinned to an exact version and the full resolution is locked. No floating versions are generated. Each runtime gets the same reference Product CRUD as the Spring template, with the same API, the same Problem Details and the same scopes, so a client cannot tell them apart.
 

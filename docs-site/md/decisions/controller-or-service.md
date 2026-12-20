@@ -42,7 +42,7 @@ public ProductResponse create(@Valid @RequestBody ProductRequest r) { return ser
 @Service class ProductService { @Transactional public ProductResponse create(ProductRequest r) { /* ... */ } }
 ```
 
-The complete Spring example, with tests, is [PostgreSQL CRUD](spring/postgresql-crud.md).
+The complete Spring example, with tests, is [PostgreSQL CRUD](backends/spring/postgresql-crud.md).
 
 ## Trade-offs
 

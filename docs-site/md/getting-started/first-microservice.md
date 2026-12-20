@@ -96,7 +96,7 @@ public ResponseEntity<ProductResponse> create(@Valid @RequestBody CreateProductR
 }
 ```
 
-There is no security code in the project: the [security starter](spring/security-and-cors.md) provides a deny-by-default chain. Only the health endpoints are public; every other route needs a valid JWT, and scopes become `SCOPE_*` authorities for `@PreAuthorize`. The controller maps `/products` and PSO serves it under the [service prefix](spring/service-prefix.md) (`/catalog/products`). Without `PSO_JWT_*` settings every token is rejected.
+There is no security code in the project: the [security starter](backends/spring/security-and-cors.md) provides a deny-by-default chain. Only the health endpoints are public; every other route needs a valid JWT, and scopes become `SCOPE_*` authorities for `@PreAuthorize`. The controller maps `/products` and PSO serves it under the [service prefix](backends/spring/service-prefix.md) (`/catalog/products`). Without `PSO_JWT_*` settings every token is rejected.
 
 > [!NOTE]
 > The service resolves the PSO Java artifacts (`com.pso:*`) from your local Maven repository. If you have not done it on this machine yet, run `pso java:install` once before the next step ([installation](getting-started/installation.md)); otherwise Maven stops with `Non-resolvable import POM: com.pso:pso-bom`.
@@ -173,5 +173,5 @@ The first row was reproduced while writing [Build a CRUD API](tutorials/crud-api
 ## Next steps
 
 - [First endpoint](getting-started/first-endpoint.md)
-- [PostgreSQL CRUD](spring/postgresql-crud.md)
-- [Project structure](microservices/project-structure.md)
+- [PostgreSQL CRUD](backends/spring/postgresql-crud.md)
+- [Project structure](backends/spring/project-structure.md)

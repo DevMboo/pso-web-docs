@@ -30,4 +30,4 @@ pso make:migration add-orders --service orders
 
 ## See also
 
-- [microservices/persistence](microservices/persistence.md)
+- [backends/spring/persistence](backends/spring/persistence.md)

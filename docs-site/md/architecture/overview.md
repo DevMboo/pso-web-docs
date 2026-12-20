@@ -87,4 +87,4 @@ layout for compatibility.
 - [The reference CRUD](architecture/reference-crud.md), file by file, with real requests and answers.
 - [Generators](architecture/generators.md) and [structure migration](architecture/structure-migration.md).
 - [Build a CRUD API](tutorials/crud-api.md): one request followed through every layer.
-- Compatibility: [a CRUD by hand in the 0.1 layout](architecture/manual-crud-0-1.md), [the 0.1 hexagonal Java layout](microservices/hexagonal-architecture.md).
+- Compatibility: [a CRUD by hand in the 0.1 layout](architecture/manual-crud-0-1.md), [the 0.1 hexagonal Java layout](backends/spring/hexagonal-architecture.md).

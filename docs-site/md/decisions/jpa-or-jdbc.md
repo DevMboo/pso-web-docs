@@ -46,4 +46,4 @@ Most services end up with **JPA for writes and simple reads, JDBC for reports**.
 
 ## Related
 
-[PostgreSQL CRUD (JPA)](spring/postgresql-crud.md) · [Database selection](spring/database-and-h2.md) · [Persistence](microservices/persistence.md)
+[PostgreSQL CRUD (JPA)](backends/spring/postgresql-crud.md) · [Database selection](backends/spring/database-and-h2.md) · [Persistence](backends/spring/persistence.md)

@@ -28,7 +28,7 @@ client (client)
 | `PUT /products/:id` | `PUT /catalog/products/{id}` | `products:write` | `200` and the updated product |
 | `DELETE /products/:id` | `DELETE /catalog/products/{id}` | `products:write` | `204` |
 
-The `/catalog` prefix is added once, by PSO, on the way to the service ([service prefix](spring/service-prefix.md)).
+The `/catalog` prefix is added once, by PSO, on the way to the service ([service prefix](backends/spring/service-prefix.md)).
 
 ### Why it is built in layers
 
@@ -805,7 +805,7 @@ public class ProductController {
 
 ### Where each file goes
 
-`pso validate` checks the layout, and it fails if a class is in the wrong directory: a mapper must live in `adapters/`, a repository in `persistence/`, services in `application/`, controllers in `routes/` and request or response records in `contracts/`. The example follows that layout, and its test runs `pso validate` before it compiles anything. The entity sits in `domain/`. See [Java project structure](microservices/project-structure.md).
+`pso validate` checks the layout, and it fails if a class is in the wrong directory: a mapper must live in `adapters/`, a repository in `persistence/`, services in `application/`, controllers in `routes/` and request or response records in `contracts/`. The example follows that layout, and its test runs `pso validate` before it compiles anything. The entity sits in `domain/`. See [Java project structure](backends/spring/project-structure.md).
 
 Delete the example `PingController`, `PingService`, `PingDto`, `PingRequest` and their tests if you do not want them; the tutorial does not depend on them.
 
@@ -1771,7 +1771,7 @@ The PSO-specific rows (the JWKS message, `401`/`403`, `make:route` and the valid
 
 ## Next steps
 
-- [PostgreSQL CRUD reference](spring/postgresql-crud.md): the same example, organised by topic
+- [PostgreSQL CRUD reference](backends/spring/postgresql-crud.md): the same example, organised by topic
 - [Validate request bodies](orchestrator/dto-validation.md)
 - [Protect an API with JWT scopes](tutorials/authentication.md)
 - [Make an event follow a database commit](tutorials/transactional-outbox.md)

@@ -2,7 +2,7 @@
 
 > How each Spring Boot service validates tokens and scopes on its own, through the PSO security starter - the settings, what a missing setting does, the generated checks, and how to test and troubleshoot it.
 
-Every generated service is its own security boundary. It does not trust the orchestrator to have checked anything. The enforcement lives in `pso-security-spring-boot-starter`; the service only declares settings ([details](spring/security-and-cors.md)).
+Every generated service is its own security boundary. It does not trust the orchestrator to have checked anything. The enforcement lives in `pso-security-spring-boot-starter`; the service only declares settings ([details](backends/spring/security-and-cors.md)).
 
 | Setting | Environment variable | Meaning |
 |---|---|---|
@@ -95,5 +95,5 @@ The generated tests sign real tokens with a throwaway key and verify them agains
 
 ## Next steps
 
-- [Spring security and CORS](spring/security-and-cors.md)
+- [Spring security and CORS](backends/spring/security-and-cors.md)
 - [Authorization](security/authorization.md)

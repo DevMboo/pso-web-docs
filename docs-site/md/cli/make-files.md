@@ -35,5 +35,5 @@ pso make:files documents --service hr-service --mime application/pdf
 
 ## See also
 
-- [spring/storage](spring/storage.md)
+- [backends/spring/storage](backends/spring/storage.md)
 - [orchestrator/file-uploads](orchestrator/file-uploads.md)

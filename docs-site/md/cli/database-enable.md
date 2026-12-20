@@ -36,4 +36,4 @@ pso database:enable h2 --service orders
 
 ## See also
 
-- [spring/database-and-h2](spring/database-and-h2.md)
+- [backends/spring/database-and-h2](backends/spring/database-and-h2.md)

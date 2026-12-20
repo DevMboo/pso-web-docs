@@ -43,5 +43,5 @@ pso java:install --from ./maven/repository --dry-run
 
 ## See also
 
-- [spring/maven-bom](spring/maven-bom.md)
+- [backends/spring/maven-bom](backends/spring/maven-bom.md)
 - [getting-started/installation](getting-started/installation.md)

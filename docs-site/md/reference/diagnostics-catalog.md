@@ -215,7 +215,7 @@ ERROR   PSO_MISPLACED_RESOURCE services/catalog/src/main/java/com/pso/catalog/mi
         hint: Move it, or generate it with `pso make:mapper` which places it correctly
 ```
 
-**Why.** The owning directory decides the kind of a class ([project structure](microservices/project-structure.md)). That is what lets tools and people find things without reading every file. **Fix.** Move the file and its `package` declaration.
+**Why.** The owning directory decides the kind of a class ([project structure](backends/spring/project-structure.md)). That is what lets tools and people find things without reading every file. **Fix.** Move the file and its `package` declaration.
 
 ## Security errors
 

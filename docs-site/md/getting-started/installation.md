@@ -35,7 +35,7 @@ cd .\catalog
 .\mvnw.cmd test
 ```
 
-If your distribution provides the Maven file repository separately, use `pso java:install --from <maven-repository-dir>`. The source-checkout workflow below uses its own Java version; do not mix its SNAPSHOT artifacts with a release candidate. See [Maven BOM and versions](spring/maven-bom.md).
+If your distribution provides the Maven file repository separately, use `pso java:install --from <maven-repository-dir>`. The source-checkout workflow below uses its own Java version; do not mix its SNAPSHOT artifacts with a release candidate. See [Maven BOM and versions](backends/spring/maven-bom.md).
 
 ### Maintain and update
 

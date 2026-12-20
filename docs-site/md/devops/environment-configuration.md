@@ -61,7 +61,7 @@ FAILED
 | a production-only value | `pso.config.production.json` or an environment variable |
 | a secret | an environment variable referenced as `${env:NAME}` |
 | to try a value once | `--set key=value` on the command |
-| the Spring equivalent | profiles (`application-prod.yml`) and environment variables ([Spring configuration](spring/configuration.md)) |
+| the Spring equivalent | profiles (`application-prod.yml`) and environment variables ([Spring configuration](backends/spring/configuration.md)) |
 
 ## Good practice
 

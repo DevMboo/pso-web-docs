@@ -49,4 +49,4 @@ From lowest to highest: framework defaults, workspace, service `pso.config.json`
 
 ## Related
 
-[Configuration](concepts/configuration.md) · [Spring configuration](spring/configuration.md) · [Security configuration](security/security-configuration.md) · [Pretty or JSON logs](decisions/pretty-or-json-logs.md)
+[Configuration](concepts/configuration.md) · [Spring configuration](backends/spring/configuration.md) · [Security configuration](security/security-configuration.md) · [Pretty or JSON logs](decisions/pretty-or-json-logs.md)

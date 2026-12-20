@@ -31,4 +31,4 @@ pso storage:validate --service hr-service --json
 
 ## See also
 
-- [spring/storage](spring/storage.md)
+- [backends/spring/storage](backends/spring/storage.md)

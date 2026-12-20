@@ -30,7 +30,7 @@ distinguishes a registered service from a live one.
 
 If `orders` is down, its routes fail while `/products` keeps working. The orchestrator maps upstream failures to documented HTTP errors;
 check `pso docker:logs orders`, the service health endpoint and [the request lifecycle](orchestrator/request-lifecycle.md). For
-service-to-service calls originating inside Spring, use [PsoHttpClient](spring/http-client.md) with a named destination and explicit
+service-to-service calls originating inside Spring, use [PsoHttpClient](backends/spring/http-client.md) with a named destination and explicit
 timeouts.
 
 ## What you will see

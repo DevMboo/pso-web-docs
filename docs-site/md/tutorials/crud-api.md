@@ -198,6 +198,6 @@ without a restart. `./mvnw test` and `npm test` run the generated tests of both 
 ## Next steps
 
 - [The reference CRUD](architecture/reference-crud.md): every file, removal, the recorded requests and answers.
-- [PostgreSQL, JPA and Flyway](spring/postgresql-crud.md) in the generated service.
+- [PostgreSQL, JPA and Flyway](backends/spring/postgresql-crud.md) in the generated service.
 - [Generators](architecture/generators.md) and the `--fields` options of `make:crud`.
 - Projects that keep the 0.1 layout: [a CRUD by hand in the 0.1 layout](architecture/manual-crud-0-1.md).

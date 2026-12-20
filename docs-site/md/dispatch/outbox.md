@@ -153,7 +153,7 @@ does this on a generated CRUD service and runs its tests.
 
 Settings: `pso.dispatch.outbox.{enabled, poll-interval, batch-size, max-attempts, retry-backoff, retention}`. Enabling the outbox without a database, or without dispatch, stops start-up with the command to run.
 
-Services created before 2026-11-14 may contain an `outbox_event` table from an earlier service template; it is unrelated, not used by the relay and no longer generated ([what to do with it](microservices/persistence.md)).
+Services created before 2026-11-14 may contain an `outbox_event` table from an earlier service template; it is unrelated, not used by the relay and no longer generated ([what to do with it](backends/spring/persistence.md)).
 
 ## Verify failure recovery
 

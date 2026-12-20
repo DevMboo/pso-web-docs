@@ -324,7 +324,7 @@ Everything about it (options, errors, forwarding to a service, the CLI generator
 
 ## 12. Spring Boot services: the equivalent
 
-Spring services use **Jakarta Validation** (`@NotBlank`, `@Size`, `@Email`, `@Valid`), which the starter activates, and the same Problem Details contract. The two mechanisms are different implementations with a deliberately similar result: a `400` `application/problem+json` with `code: PSO_VALIDATION_FAILED`, a `correlationId`, and an `errors` list of `{ field, message }`. Message wording follows each library. See [PostgreSQL CRUD in Spring](spring/postgresql-crud.md) for a complete example with validation, persistence and tests.
+Spring services use **Jakarta Validation** (`@NotBlank`, `@Size`, `@Email`, `@Valid`), which the starter activates, and the same Problem Details contract. The two mechanisms are different implementations with a deliberately similar result: a `400` `application/problem+json` with `code: PSO_VALIDATION_FAILED`, a `correlationId`, and an `errors` list of `{ field, message }`. Message wording follows each library. See [PostgreSQL CRUD in Spring](backends/spring/postgresql-crud.md) for a complete example with validation, persistence and tests.
 
 ## Next steps
 

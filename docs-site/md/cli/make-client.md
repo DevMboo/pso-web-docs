@@ -50,4 +50,4 @@ pso make:client orders --service catalog
 
 - [microservices/service-to-service](microservices/service-to-service.md)
 - [orchestrator/upstream-clients](orchestrator/upstream-clients.md)
-- [spring/http-client](spring/http-client.md)
+- [backends/spring/http-client](backends/spring/http-client.md)

@@ -32,4 +32,4 @@ pso security:validate --json
 ## See also
 
 - [security/security-configuration](security/security-configuration.md)
-- [spring/security-and-cors](spring/security-and-cors.md)
+- [backends/spring/security-and-cors](backends/spring/security-and-cors.md)

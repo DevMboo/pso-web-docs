@@ -31,4 +31,4 @@ pso make:port payment --service orders
 
 ## See also
 
-- [microservices/hexagonal-architecture](microservices/hexagonal-architecture.md)
+- [backends/spring/hexagonal-architecture](backends/spring/hexagonal-architecture.md)

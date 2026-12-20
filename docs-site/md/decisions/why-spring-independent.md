@@ -13,7 +13,7 @@ Generated services are plain Spring Boot: Spring's context, Spring Security, Act
 ## Consequences
 
 - Any Spring developer can work on a service; any service can be moved out of a workspace.
-- The service does depend on the first-party PSO starters ([Spring Boot starters](spring/overview.md)) for security, limits and configuration, but they are ordinary Spring Boot auto-configuration: every bean backs off when you define your own, and nothing scans your packages. The Dispatch provider starters (Redis, RabbitMQ, Kafka) are separate, optional modules you install per service.
+- The service does depend on the first-party PSO starters ([Spring Boot starters](backends/spring/overview.md)) for security, limits and configuration, but they are ordinary Spring Boot auto-configuration: every bean backs off when you define your own, and nothing scans your packages. The Dispatch provider starters (Redis, RabbitMQ, Kafka) are separate, optional modules you install per service.
 - A shared version (`pso-bom`) replaces copied code: upgrading means changing one property.
 
 ## What it looks like in practice

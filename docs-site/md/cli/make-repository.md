@@ -31,4 +31,4 @@ pso make:repository product --service catalog
 
 ## See also
 
-- [microservices/persistence](microservices/persistence.md)
+- [backends/spring/persistence](backends/spring/persistence.md)
