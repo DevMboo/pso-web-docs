@@ -7,12 +7,12 @@ Apply a deployment (requires --yes); verifies checksums and health, rolls back o
 ## Usage
 
 ```text
-pso deploy --target native --dir <path> [--release 1.0.0] [--health-url url ...] [--health-timeout 30] [--allow-snapshot] --yes [--json] | --target compose --yes [--json] | --env <name> [--dry-run] [--timeout 300] [--yes] [--json]
+pso deploy --target native --dir <path> [--release 1.0.0] [--health-url url ...] [--health-timeout 30] [--allow-snapshot] --yes [--json] | --target compose --yes [--json] | --env <name> [--dry-run] [--timeout 300] [--no-pull] [--yes] [--json]
 ```
 
 ## Flags
 
-`--target`, `--dir`, `--release`, `--health-url`, `--health-timeout`, `--allow-snapshot`, `--yes`, `--json`, `--env`, `--dry-run`, `--timeout`.
+`--target`, `--dir`, `--release`, `--health-url`, `--health-timeout`, `--allow-snapshot`, `--yes`, `--json`, `--env`, `--dry-run`, `--timeout`, `--no-pull`.
 
 ## Examples
 

@@ -7,12 +7,12 @@ Build the service images. With pso.infra.json: for the environment's generated t
 ## Usage
 
 ```text
-pso docker:build [--env <name>] [--service <name>] [--vendor] [--json]
+pso docker:build [--env <name>] [--service <name>] [--vendor] [--no-pull] [--json]
 ```
 
 ## Flags
 
-`--env`, `--service`, `--vendor`, `--json`.
+`--env`, `--service`, `--vendor`, `--no-pull`, `--json`.
 
 ## Examples
 
