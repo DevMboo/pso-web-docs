@@ -13971,25 +13971,33 @@ Every response gets `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-refe
 
 ## CORS
 
-Browsers normally reach a Laravel service through the orchestrator, on the shell's own origin, so no CORS headers are needed. The kit validates `PSO_CORS_ALLOWED_ORIGINS` (a `*` is refused at start-up) but, unlike the ASP.NET Core kit, it does not add CORS headers from it. What runs is Laravel's own `HandleCors` middleware with Laravel's configuration. Without a `config/cors.php` in the service, that is the framework default: any origin, but only for paths matching `api/*`. Under the prefix `/billing` no route matches, so no CORS headers are sent. If browsers must call the service directly, publish an explicit configuration:
+Browsers normally reach a service through the orchestrator, on the shell's own origin, so a service needs no CORS. When a browser on another origin must call the service directly, list the origins in `PSO_CORS_ALLOWED_ORIGINS`: comma-separated, exact, with the scheme (a `*` is refused at start-up). Without the variable, no origin is allowed.
 
-```php title="config/cors.php"
-<?php
-
-// Only the origins that really call this service directly; never '*' with credentials.
-return [
-    'paths' => ['billing/*'],
-    'allowed_methods' => ['GET', 'POST', 'PUT', 'DELETE'],
-    'allowed_origins' => ['https://app.example.com'],
-    'allowed_origins_patterns' => [],
-    'allowed_headers' => ['Authorization', 'Content-Type', 'X-Correlation-ID'],
-    'exposed_headers' => ['X-Correlation-ID'],
-    'max_age' => 600,
-    'supports_credentials' => false,
-];
+```text title="the service's environment" evidence="illustrative"
+PSO_CORS_ALLOWED_ORIGINS=https://app.example.com,https://admin.example.com
 ```
 
-Choose a prefix other than `/api`: with the default configuration, a service whose routes live under `api/` would answer every origin.
+The kit then applies the same policy as every PSO runtime:
+
+- A listed origin is echoed in `Access-Control-Allow-Origin` (never `*`), with `Vary: Origin`, on every answer, problems included, so the page can read a `401` or a `403`.
+- The methods are `GET`, `POST`, `PUT`, `PATCH` and `DELETE`; the headers are `Authorization`, `Content-Type` and the correlation header. Credentials (cookies) are never allowed: the token travels in `Authorization`.
+- A preflight `OPTIONS` is answered with `204` before authentication, because a browser sends it without a token. An unlisted origin, method or header gets no CORS headers, and the browser blocks the real call.
+- Laravel's own `HandleCors` middleware is removed from the stack: its default configuration allows every origin on `api/*`, so a PSO service never runs it, and a `config/cors.php` has no effect. `PSO_CORS_ALLOWED_ORIGINS` is the only policy.
+
+```http title="a preflight from a listed origin" evidence="expected"
+OPTIONS /billing/invoices HTTP/1.1
+Origin: https://app.example.com
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: authorization, content-type
+
+HTTP/1.1 204 No Content
+Access-Control-Allow-Origin: https://app.example.com
+Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE
+Access-Control-Allow-Headers: Authorization, Content-Type, X-Correlation-ID
+Vary: Origin, Access-Control-Request-Method, Access-Control-Request-Headers
+```
+
+CORS is a browser rule, not authentication: a listed origin still needs a valid token for every protected route.
 
 ## TLS, mutual TLS and service identity
 
@@ -14006,7 +14014,7 @@ A service that calls another one authenticates as itself with OAuth client crede
 | validation errors for an anonymous caller | impossible by design: authentication runs first. Check that the route is not opened with `withoutMiddleware('pso.auth')` |
 | a public route by accident | search `routes/api.php` for `withoutMiddleware('pso.auth')`; every hit should be deliberate |
 | authorization in a Form Request's `authorize()` | keep access rules on the route (`pso.scopes`, `pso.roles`), where they are visible and run first |
-| CORS errors in the browser | the browser is calling the service directly; go through the orchestrator or publish `config/cors.php` |
+| CORS errors in the browser | the page's origin is not in `PSO_CORS_ALLOWED_ORIGINS` (exact match, with the scheme), or it sends a header outside the list; or go through the orchestrator |
 
 ---
 
@@ -14863,7 +14871,6 @@ Because this module imports `pso` from `app.main`, include it at the end of `app
 |---|---|
 | `invalid PSO configuration:` at start-up | read every line: each names the variable to fix |
 | routes answer without the prefix | `PSO_SERVICE_PREFIX` is not set for this process (for example `pso dev` without `pso.infra.json`); set it in `services/billing/.env` |
-| `PSO_CORS_ALLOWED_ORIGINS` has no effect | the setting is validated (a wildcard is refused) but the FastAPI integration applies no CORS policy ([Security](backends/fastapi/security.md#cors)) |
 | a value in a project `.env` is ignored in a container | the files are a development mechanism; containers get their variables from the platform |
 | `413` for a normal request | the body is over `PSO_HTTP_MAX_BODY_BYTES`; raise it deliberately, per service |
 
@@ -15184,17 +15191,32 @@ Every response carries `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-r
 
 ## CORS
 
-The FastAPI integration applies **no CORS policy**. `PSO_CORS_ALLOWED_ORIGINS` is read and a wildcard is refused at start-up, but no middleware uses the value. In a PSO workspace browsers reach services through the orchestrator on one origin, so a service normally needs none. If a browser must call the service directly, add Starlette's middleware after `pso.install(app)`, with exact origins:
+Browsers normally reach a service through the orchestrator, on the shell's own origin, so a service needs no CORS. When a browser on another origin must call the service directly, list the origins in `PSO_CORS_ALLOWED_ORIGINS`: comma-separated, exact, with the scheme (a `*` is refused at start-up). Without the variable, no origin is allowed.
 
-```python title="app/main.py (your addition, after pso.install(app))"
-from fastapi.middleware.cors import CORSMiddleware
-
-app.add_middleware(CORSMiddleware, allow_origins=["https://shop.example.com"],
-                   allow_methods=["GET", "POST"],
-                   allow_headers=["Authorization", "Content-Type"])
+```text title="the service's environment" evidence="illustrative"
+PSO_CORS_ALLOWED_ORIGINS=https://app.example.com,https://admin.example.com
 ```
 
-Added last, it is the outermost middleware, so a preflight `OPTIONS` is answered before the access decision and needs no token. CORS is a browser rule, not authentication.
+The kit then applies the same policy as every PSO runtime:
+
+- A listed origin is echoed in `Access-Control-Allow-Origin` (never `*`), with `Vary: Origin`, on every answer, problems included, so the page can read a `401` or a `403`.
+- The methods are `GET`, `POST`, `PUT`, `PATCH` and `DELETE`; the headers are `Authorization`, `Content-Type` and the correlation header. Credentials (cookies) are never allowed: the token travels in `Authorization`.
+- A preflight `OPTIONS` is answered with `204` before authentication, because a browser sends it without a token. An unlisted origin, method or header gets no CORS headers, and the browser blocks the real call.
+
+```http title="a preflight from a listed origin" evidence="expected"
+OPTIONS /billing/invoices HTTP/1.1
+Origin: https://app.example.com
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: authorization, content-type
+
+HTTP/1.1 204 No Content
+Access-Control-Allow-Origin: https://app.example.com
+Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE
+Access-Control-Allow-Headers: Authorization, Content-Type, X-Correlation-ID
+Vary: Origin, Access-Control-Request-Method, Access-Control-Request-Headers
+```
+
+CORS is a browser rule, not authentication: a listed origin still needs a valid token for every protected route.
 
 ## Inbound TLS and mutual TLS
 
@@ -15211,7 +15233,7 @@ Calls this service makes to others carry the caller's token only when you pass i
 | `401` with a token that looks valid | issuer, audience or algorithm differ from the `PSO_JWT_*` values; or none of them is set |
 | `403` | the token lacks a scope, or none of the roles (check `PSO_JWT_ROLES_CLAIM`) |
 | `401` instead of `404` for a wrong path | no token: unmatched paths are denied to anonymous callers |
-| a browser call fails with a CORS error | the integration has no CORS policy (see above) |
+| a browser call fails with a CORS error | the page's origin is not in `PSO_CORS_ALLOWED_ORIGINS` (exact match, with the scheme), or it sends a header outside the list ([CORS](#cors)) |
 
 ## Common mistakes
 
@@ -16430,9 +16452,38 @@ To open a view, use `Public` on that view; never change the default.
 - **TLS and mutual TLS to the service** come from `PSO_TLS_CERT_FILE`, `PSO_TLS_KEY_FILE`, `PSO_TLS_CLIENT_CA_FILE` and `PSO_TLS_CLIENT_AUTH=require`; gunicorn (`pso_django.serve`) applies them. The infrastructure engine mounts the certificates ([TLS and mTLS](security/tls-and-mtls.md)).
 - **Calls from the service** can carry the service's own token (client credentials or token exchange) per upstream, through `pso.http.SyncServiceClient` ([HTTP client](backends/django/http-client.md#service-credentials), [service identity](security/service-identity.md)).
 
+## CORS
+
+Browsers normally reach a service through the orchestrator, on the shell's own origin, so a service needs no CORS. When a browser on another origin must call the service directly, list the origins in `PSO_CORS_ALLOWED_ORIGINS`: comma-separated, exact, with the scheme (a `*` is refused at start-up). Without the variable, no origin is allowed.
+
+```text title="the service's environment" evidence="illustrative"
+PSO_CORS_ALLOWED_ORIGINS=https://app.example.com,https://admin.example.com
+```
+
+The kit then applies the same policy as every PSO runtime:
+
+- A listed origin is echoed in `Access-Control-Allow-Origin` (never `*`), with `Vary: Origin`, on every answer, problems included, so the page can read a `401` or a `403`.
+- The methods are `GET`, `POST`, `PUT`, `PATCH` and `DELETE`; the headers are `Authorization`, `Content-Type` and the correlation header. Credentials (cookies) are never allowed: the token travels in `Authorization`.
+- A preflight `OPTIONS` is answered with `204` before authentication, because a browser sends it without a token. An unlisted origin, method or header gets no CORS headers, and the browser blocks the real call.
+- `PsoMiddleware` applies it: keep it first in `MIDDLEWARE`, and add no other CORS middleware.
+
+```http title="a preflight from a listed origin" evidence="expected"
+OPTIONS /billing/invoices HTTP/1.1
+Origin: https://app.example.com
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: authorization, content-type
+
+HTTP/1.1 204 No Content
+Access-Control-Allow-Origin: https://app.example.com
+Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE
+Access-Control-Allow-Headers: Authorization, Content-Type, X-Correlation-ID
+Vary: Origin, Access-Control-Request-Method, Access-Control-Request-Headers
+```
+
+CORS is a browser rule, not authentication: a listed origin still needs a valid token for every protected route.
+
 ## Limits
 
-- **CORS:** the Django integration answers no CORS preflight and adds no CORS headers. Browsers reach services through the orchestrator on the shell's origin. A browser that must call the service directly on another origin needs a CORS middleware you add after `PsoMiddleware`.
 - `/metrics` and the probes are not protected by a token; keep them on the internal network.
 - A Redis revocation set is supported by the orchestrator only; use the revocation file here.
 
@@ -18228,7 +18279,7 @@ A route declaration is **not** authentication. See [Routing](orchestrator/routes
 | Sensitive error disclosure | generic `500`; RFC 9457 bodies with constant messages; Spring `include-message: never` | application-raised `HttpError` messages are exposed on purpose |
 | Secret leakage | references, redaction in config output and logs, scrubbed AI contexts | a log line you write yourself is yours |
 | Injection (SQL, command) | the orchestrator has no database; the CLI builds commands from fixed argument lists, never from user-controlled shell strings; Spring services should use parameterised queries ([PostgreSQL CRUD](backends/spring/postgresql-crud.md)) | application code is yours |
-| CORS, cookies, CSRF | no cookies or sessions; stateless bearer tokens. Spring services have CORS **off** by default with explicit origins when enabled ([security and CORS](backends/spring/security-and-cors.md)); the orchestrator has no CORS handling | enable CORS only for browsers that need it |
+| CORS, cookies, CSRF | no cookies or sessions; stateless bearer tokens. every backend service has CORS **off** by default, with exact origins when enabled ([Spring Boot](backends/spring/security-and-cors.md), [ASP.NET Core](backends/dotnet/security.md#cors), [Laravel](backends/laravel/security.md#cors), [FastAPI](backends/fastapi/security.md#cors), [Django](backends/django/security.md#cors)); the orchestrator has no CORS handling | enable CORS only for browsers that need it |
 | Unsafe deserialization / file upload | JSON bodies are parsed; multipart is off by default in Spring services and is accepted only where a DTO declares file fields or a service enables storage. Uploads are bounded while streaming, verified against file signatures, stored under generated keys (never client names), served as attachments with `nosniff` and `sandbox` ([file uploads](orchestrator/file-uploads.md), [storage](backends/spring/storage.md)) | no malware scanning engine is included: the `ContentScanner` hook is yours to implement |
 | DDoS | basic rate and connection limits | not DDoS protection |
 
