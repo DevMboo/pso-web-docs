@@ -1,13 +1,13 @@
 # pso make:dispatch-event
 
-> Declare a DISTRIBUTED PSO Dispatch event and its payload contract. Spring and the native runtimes: dispatch/*.events.json (Spring also gets a payload record); orchestrator: src/dispatch/<module>/EVENTS.pso.ts and a schema. --consume-only declares an event another service publishes
+> Declare a DISTRIBUTED PSO Dispatch event and its payload contract. Spring and the native runtimes: dispatch/*.events.json (Spring also gets a payload record); orchestrator: src/dispatch/<module>/EVENTS.pso.ts and a schema. --consume-only declares an event another service publishes; --from (default: the only workspace service that publishes it) is the one service it is accepted from
 
-Declare a DISTRIBUTED PSO Dispatch event and its payload contract. Spring and the native runtimes: dispatch/*.events.json (Spring also gets a payload record); orchestrator: src/dispatch/<module>/EVENTS.pso.ts and a schema. --consume-only declares an event another service publishes.
+Declare a DISTRIBUTED PSO Dispatch event and its payload contract. Spring and the native runtimes: dispatch/*.events.json (Spring also gets a payload record); orchestrator: src/dispatch/<module>/EVENTS.pso.ts and a schema. --consume-only declares an event another service publishes; --from (default: the only workspace service that publishes it) is the one service it is accepted from.
 
 ## Usage
 
 ```text
-pso make:dispatch-event <event.name> [--service <name>] [--fields "orderId:string,total:number,note?:string"] [--key <field>] [--channel <name>] [--version 1] [--consume-only] [--module <dir>] [--dry-run] [--force] [--json]
+pso make:dispatch-event <event.name> [--service <name>] [--fields "orderId:string,total:number,note?:string"] [--key <field>] [--channel <name>] [--version 1] [--consume-only [--from <publisher>]] [--module <dir>] [--dry-run] [--force] [--json]
 ```
 
 ## Flags
@@ -20,6 +20,7 @@ pso make:dispatch-event <event.name> [--service <name>] [--fields "orderId:strin
 | `--channel` | The broker channel; default `<first segment of the name>.events`. |
 | `--version` | The contract version; a published version is never edited. |
 | `--consume-only` | This project receives the event and never publishes it. |
+| `--from` | See the usage line and the task guide for this option. |
 | `--module` | Orchestrator only: the folder under `src/dispatch/`. |
 | `--dry-run` | See the usage line and the task guide for this option. |
 | `--force` | See the usage line and the task guide for this option. |

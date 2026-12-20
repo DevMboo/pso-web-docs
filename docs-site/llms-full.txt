@@ -14850,6 +14850,26 @@ A consumer looks the key up by the source the envelope claims, so a service hold
 
 A refused event is never handled or retried; it goes to `<channel>.dlq` with the reason `PSO_DISPATCH_UNTRUSTED:unsigned`, `:unknown-source` or `:invalid`. Handlers read the authenticated publisher from `ctx.verifiedSource` (Java: `ctx.verifiedSource()`); use it, not `envelope.source`, for authorization. To migrate: give every publisher its key, run consumers in `permissive` until `unverified` stays at zero, then switch to `required`. Several comma separated keys per service allow rotation.
 
+#### Event ownership: who may publish an event type
+
+A valid signature proves which service sent a message, not that this service owns the event type. Without a further check, any service a consumer trusts could publish another service's events (a `billing` key signing an `orders.placed` that names `billing` as its source), and so could a leaked key of the consumer itself. When publisher authentication is on (`permissive`, `required`, or a privileged consumer), every runtime checks ownership first, before the signature:
+
+| The consumer's declaration of the event | The envelope names | Result |
+|---|---|---|
+| `"publish": false, "from": "orders"` | `orders` | checked further (signature) |
+| `"publish": false, "from": "orders"` | any other service, this one included | dead-lettered |
+| `"publish": false`, no `from` | this service itself | dead-lettered: a service never speaks for an event it only consumes |
+| `"publish": false`, no `from` | another service | checked further (any trusted service may publish it) |
+| published by this service (`publish` absent or `true`) | any service | checked further |
+
+Name the publisher of every event a service consumes:
+
+```json evidence="illustrative"
+{ "events": [ { "name": "orders.placed", "version": 1, "channel": "orders.events", "publish": false, "from": "orders" } ] }
+```
+
+In `EVENTS.pso.ts` the same field is `from: "orders"`. `pso make:dispatch-event <event> --consume-only` writes it for you: `--from <service>`, or by default the only workspace service that publishes the event. The comparison is exact: no case folding, no prefix match. A refused event goes to `<channel>.dlq` with the reason `PSO_DISPATCH_UNTRUSTED:not-producer` and counts in `untrusted`. `pso dispatch:validate` reports a `from` that names a workspace service which does not publish the event (`PSO_DISPATCH_016`, an error: every message would be refused) and suggests `from` for a consumed event that exactly one workspace service publishes (`PSO_DISPATCH_017`). `from` is only valid with `publish: false`. The rules are the same in all five runtimes, checked against shared contract data.
+
 #### Production policy and privileged consumers
 
 Trust mode `off` is a development default, not a production one. With `PSO_ENV=production` (or `NODE_ENV=production`; Spring: the `prod` / `production` profile, which the generated image sets) a service whose Dispatch is enabled **does not start** with mode `off`: the error names `dispatch.trust.mode` and the keys to set. `required` without any key is refused everywhere.
@@ -18727,7 +18747,7 @@ Start with [the CLI workflow](cli/workflow.md) to see which commands write files
 | [`pso make:controller`](cli/make-controller.md) | Generate a controller (orchestrator: inside a module; Spring: hexagonal layout) |
 | [`pso make:crud`](cli/make-crud.md) | Generate a complete CRUD resource in the official structures: in a Spring service (entity, Flyway migration, repository with database-level filters, request/response records, mapper, transactional service, controller with scopes, tests) and/or, with --orchestrator, the matching orchestrator module (DTOs, contract, provider, service, mapper, controller, routes) bound to that service |
 | [`pso make:decorator`](cli/make-decorator.md) | Generate a reusable method decorator in src/.app/decorators/ (modular orchestrator): application metadata, never routing or security |
-| [`pso make:dispatch-event`](cli/make-dispatch-event.md) | Declare a DISTRIBUTED PSO Dispatch event and its payload contract. Spring and the native runtimes: dispatch/*.events.json (Spring also gets a payload record); orchestrator: src/dispatch/<module>/EVENTS.pso.ts and a schema. --consume-only declares an event another service publishes |
+| [`pso make:dispatch-event`](cli/make-dispatch-event.md) | Declare a DISTRIBUTED PSO Dispatch event and its payload contract. Spring and the native runtimes: dispatch/*.events.json (Spring also gets a payload record); orchestrator: src/dispatch/<module>/EVENTS.pso.ts and a schema. --consume-only declares an event another service publishes; --from (default: the only workspace service that publishes it) is the one service it is accepted from |
 | [`pso make:dispatch-handler`](cli/make-dispatch-handler.md) | Generate a declared consumer of a PSO Dispatch event that this project already declares. Spring: a @PsoEventHandler component; orchestrator: a @DispatchConsumer class listed in EVENTS.pso.ts; ASP.NET Core, Laravel, FastAPI, Django: the runtime's own handler, registered |
 | [`pso make:dto`](cli/make-dto.md) | Generate a dto (orchestrator: inside a module; Spring: hexagonal layout) |
 | [`pso make:entity`](cli/make-entity.md) | Generate a JPA entity in infrastructure/entity (layered Spring service); add its table with pso make:migration |
@@ -24238,14 +24258,14 @@ pso make:decorator audited
 
 # pso make:dispatch-event
 
-> Declare a DISTRIBUTED PSO Dispatch event and its payload contract. Spring and the native runtimes: dispatch/*.events.json (Spring also gets a payload record); orchestrator: src/dispatch/<module>/EVENTS.pso.ts and a schema. --consume-only declares an event another service publishes
+> Declare a DISTRIBUTED PSO Dispatch event and its payload contract. Spring and the native runtimes: dispatch/*.events.json (Spring also gets a payload record); orchestrator: src/dispatch/<module>/EVENTS.pso.ts and a schema. --consume-only declares an event another service publishes; --from (default: the only workspace service that publishes it) is the one service it is accepted from
 
-Declare a DISTRIBUTED PSO Dispatch event and its payload contract. Spring and the native runtimes: dispatch/*.events.json (Spring also gets a payload record); orchestrator: src/dispatch/<module>/EVENTS.pso.ts and a schema. --consume-only declares an event another service publishes.
+Declare a DISTRIBUTED PSO Dispatch event and its payload contract. Spring and the native runtimes: dispatch/*.events.json (Spring also gets a payload record); orchestrator: src/dispatch/<module>/EVENTS.pso.ts and a schema. --consume-only declares an event another service publishes; --from (default: the only workspace service that publishes it) is the one service it is accepted from.
 
 ## Usage
 
 ```text
-pso make:dispatch-event <event.name> [--service <name>] [--fields "orderId:string,total:number,note?:string"] [--key <field>] [--channel <name>] [--version 1] [--consume-only] [--module <dir>] [--dry-run] [--force] [--json]
+pso make:dispatch-event <event.name> [--service <name>] [--fields "orderId:string,total:number,note?:string"] [--key <field>] [--channel <name>] [--version 1] [--consume-only [--from <publisher>]] [--module <dir>] [--dry-run] [--force] [--json]
 ```
 
 ## Flags
@@ -24258,6 +24278,7 @@ pso make:dispatch-event <event.name> [--service <name>] [--fields "orderId:strin
 | `--channel` | The broker channel; default `<first segment of the name>.events`. |
 | `--version` | The contract version; a published version is never edited. |
 | `--consume-only` | This project receives the event and never publishes it. |
+| `--from` | See the usage line and the task guide for this option. |
 | `--module` | Orchestrator only: the folder under `src/dispatch/`. |
 | `--dry-run` | See the usage line and the task guide for this option. |
 | `--force` | See the usage line and the task guide for this option. |
