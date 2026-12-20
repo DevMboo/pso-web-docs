@@ -7,7 +7,7 @@ Validate workspace structure, conventions and contracts (exit 1 on errors).
 ## Usage
 
 ```text
-pso validate [--write-manifest [--dry-run]] [--json]
+pso validate [--write-manifest [--dry-run]] [--no-cache] [--json]
 ```
 
 ## Flags
@@ -16,6 +16,7 @@ pso validate [--write-manifest [--dry-run]] [--json]
 |---|---|
 | `--write-manifest` | Persist the deterministic discovery manifest after validation. |
 | `--dry-run` | See the usage line and the task guide for this option. |
+| `--no-cache` | Parse every file again, without reading or writing the incremental discovery cache (`.infra/work/cache`); `PSO_NO_CACHE=1` does the same for every command. |
 | `--json` | Return diagnostics in machine-readable form. |
 
 ## Examples

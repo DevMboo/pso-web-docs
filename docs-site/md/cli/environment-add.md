@@ -7,12 +7,12 @@ Write deploy/<environment>.deployment.pso.ts and a pipeline declaration for it (
 ## Usage
 
 ```text
-pso environment:add <environment> --connection <name> --repo <git-url> [--branch <branch>] [--tag <tag>] [--commit <sha>] [--runtime node|java] [--service <name>] [--start "node dist/main.js"] [--build "npm ci"] [--domain <host>] [--http-port 80] [--strategy blue-green|rolling|recreate] [--force] [--dry-run] [--json]
+pso environment:add <environment> --connection <name> --repo <git-url> [--branch <branch>] [--tag <tag>] [--commit <sha>] [--runtime node|java] [--service <name>] [--start "node dist/main.js"] [--build "npm ci"] [--domain <host>] [--http-port 80] [--strategy blue-green|rolling|recreate] [--port <container-port>] [--force] [--dry-run] [--json]
 ```
 
 ## Flags
 
-`--connection`, `--repo`, `--branch`, `--tag`, `--commit`, `--runtime`, `--service`, `--start`, `--build`, `--domain`, `--http-port`, `--strategy`, `--force`, `--dry-run`, `--json`.
+`--connection`, `--repo`, `--branch`, `--tag`, `--commit`, `--runtime`, `--service`, `--start`, `--build`, `--domain`, `--http-port`, `--strategy`, `--port`, `--force`, `--dry-run`, `--json`.
 
 ## Examples
 

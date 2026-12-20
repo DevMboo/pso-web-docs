@@ -276,6 +276,46 @@ Type `string`.
 
 Type `string`, one of closed, open.
 
+### security.oauthClient.uri
+
+Type `string`.
+
+### security.oauthClient.clientId
+
+Type `string`.
+
+### security.oauthClient.clientSecret
+
+Type `string`.
+
+### security.oauthClient.clientSecretFile
+
+Type `string`.
+
+### security.oauthClient.authMethod
+
+Type `string`, one of client_secret_basic, client_secret_post.
+
+### security.oauthClient.timeoutMs
+
+Type `number`, min 100, max 30000.
+
+### security.oauthClient.refreshSkewSeconds
+
+Type `number`, min 0, max 300.
+
+### security.oauthClient.cacheMaxEntries
+
+Type `number`, min 1, max 100000.
+
+### security.oauthClient.caFile
+
+Type `string`.
+
+### security.oauthClient.privateHosts
+
+Type `list`.
+
 ### security.authorization.defaultPolicy
 
 Type `string`, default `"authenticated"`, one of authenticated.
@@ -364,6 +404,14 @@ Type `string`, default `"30s"`.
 
 Type `number`, default `2`, min 1, max 10.
 
+### dispatch.retry.mode
+
+Type `string`, default `"inline"`, one of inline, delayed.
+
+### dispatch.retry.delays
+
+Type `list`.
+
 ### dispatch.deadLetter.enabled
 
 Type `boolean`, default `true`.
@@ -371,6 +419,14 @@ Type `boolean`, default `true`.
 ### dispatch.observability.enabled
 
 Type `boolean`, default `true`.
+
+### dispatch.observability.backlogInterval
+
+Type `string`, default `"15s"`.
+
+### dispatch.observability.backlogTimeout
+
+Type `string`.
 
 ### dispatch.idempotency.retention
 

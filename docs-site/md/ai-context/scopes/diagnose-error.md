@@ -38,7 +38,9 @@ Diagnostic codes of this version:
 - `PSO_FRONTEND_PATH` — Frontend "…": path must be relative and stay inside the workspace
 - `PSO_FRONTEND_PORT` — Frontend "…": port must be an integer between 1024 and 65535
 - `PSO_FRONTEND_SHAPE` — "frontends" must be an array
+- `PSO_JWT_ALGORITHMS` — jwks.uri
 - `PSO_JWT_ISSUER` — PSO_JWT_AUDIENCE
+- `PSO_JWT_JWKS_URI` — publicKey.file
 - `PSO_MEI_DIRECT_URL` — …: … calls an absolute URL with fetch: backend calls go through usePsoContext().api (orchestrator only)
 - `PSO_MEI_OWN_ROUTER` — …: … uses …: a microfrontend renders inside the router of its host and must not create its own history
 - `PSO_MISPLACED_RESOURCE` — … "…" must live in ${owners.map((o) => 
@@ -52,6 +54,18 @@ Diagnostic codes of this version:
 - `PSO_MODULE_007` — Circular provider dependency.
 - `PSO_MODULE_008` — Imported module not found.
 - `PSO_NO_SOURCE_ROOT` — Source root "…" does not exist
+- `PSO_PLUGIN_COLLISION` — plugin "…": …
+- `PSO_PLUGIN_INTEGRITY` — the files changed since the plugin was registered (version … -> …, integrity …... -> …...); nothing it contributes is used
+- `PSO_PLUGIN_LOCK_SHAPE` — "plugins" must be an array
+- `PSO_PLUGIN_MANIFEST_INVALID` — …: …
+- `PSO_PLUGIN_MANIFEST_JSON` — … is not valid JSON: …
+- `PSO_PLUGIN_MANIFEST_MISSING` — no … in "…"
+- `PSO_PLUGIN_MANIFEST_SCHEMA` — unsupported schemaVersion … (this CLI reads …)
+- `PSO_PLUGIN_MANIFEST_UNKNOWN_KEY` — …: unknown key "…"
+- `PSO_PLUGIN_MISSING` — folder "…" does not exist
+- `PSO_PLUGIN_NAME_MISMATCH` — the manifest names the plugin "…"
+- `PSO_PLUGIN_PATH` — ….template: must be a relative path inside the plugin ("templates/x"); ".." and absolute paths are refused
+- `PSO_PLUGIN_VERSION_MISMATCH` — package.json says version …, … says …
 - `PSO_PORT_CONFLICT` — Services "…" and "…" both use port …
 - `PSO_ROUTE_001` — Route references a controller that is not part of the module.
 - `PSO_ROUTE_002` — Controller action does not exist.

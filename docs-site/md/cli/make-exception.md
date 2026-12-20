@@ -27,6 +27,8 @@ pso make:exception out-of-stock --service catalog
 ## Failure cases
 
 - `needs the layered structure`: see `pso structure:inspect`.
+- `No contract describes service` (orchestrator and native runtimes): create one with `pso make:contract`, then add its schemas.
+- `src/<Project>/<Project>.csproj not found` (ASP.NET Core): the service is not laid out as `pso create service --runtime dotnet` creates it.
 
 ## Exit codes
 

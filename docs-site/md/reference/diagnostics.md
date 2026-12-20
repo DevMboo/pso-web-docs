@@ -124,9 +124,19 @@ Frontend "…": port must be an integer between 1024 and 65535
 "frontends" must be an array
 
 
+### PSO_JWT_ALGORITHMS
+
+jwks.uri
+
+
 ### PSO_JWT_ISSUER
 
 PSO_JWT_AUDIENCE
+
+
+### PSO_JWT_JWKS_URI
+
+publicKey.file
 
 
 ### PSO_MEI_DIRECT_URL
@@ -192,6 +202,66 @@ Imported module not found.
 ### PSO_NO_SOURCE_ROOT
 
 Source root "…" does not exist
+
+
+### PSO_PLUGIN_COLLISION
+
+plugin "…": …
+
+
+### PSO_PLUGIN_INTEGRITY
+
+the files changed since the plugin was registered (version … -> …, integrity …... -> …...); nothing it contributes is used
+
+
+### PSO_PLUGIN_LOCK_SHAPE
+
+"plugins" must be an array
+
+
+### PSO_PLUGIN_MANIFEST_INVALID
+
+…: …
+
+
+### PSO_PLUGIN_MANIFEST_JSON
+
+… is not valid JSON: …
+
+
+### PSO_PLUGIN_MANIFEST_MISSING
+
+no … in "…"
+
+
+### PSO_PLUGIN_MANIFEST_SCHEMA
+
+unsupported schemaVersion … (this CLI reads …)
+
+
+### PSO_PLUGIN_MANIFEST_UNKNOWN_KEY
+
+…: unknown key "…"
+
+
+### PSO_PLUGIN_MISSING
+
+folder "…" does not exist
+
+
+### PSO_PLUGIN_NAME_MISMATCH
+
+the manifest names the plugin "…"
+
+
+### PSO_PLUGIN_PATH
+
+….template: must be a relative path inside the plugin ("templates/x"); ".." and absolute paths are refused
+
+
+### PSO_PLUGIN_VERSION_MISMATCH
+
+package.json says version …, … says …
 
 
 ### PSO_PORT_CONFLICT
