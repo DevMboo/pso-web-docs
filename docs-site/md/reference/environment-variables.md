@@ -158,9 +158,11 @@ Read by the generated `docker-compose.yml`, from `.env` next to it (not by the a
 | `<project>/.env` | that project only |
 | `<project>/.env.<environment>` | that project, that environment |
 | the environment `pso dev` runs in | explicit: it always wins over files |
-| `PORT`, `HOST`, `PSO_WORKSPACE`, `PSO_SERVICE` | set by `pso dev` from `pso.workspace.json`; a file cannot change them |
+| `PORT`, `HOST`, `PSO_WORKSPACE`, `PSO_SERVICE`; for ASP.NET Core, Laravel, FastAPI and Django also `PSO_SERVICE_NAME` and `PSO_SERVICE_PREFIX` | set by `pso dev` from `pso.workspace.json`; a file cannot change them |
 
-`<environment>` is `PSO_ENV` (default `development`). `<workspace>/.env` is **not** read: that file belongs to Docker Compose. For `production` no file is read at all. Details and examples: [environment configuration](devops/environment-configuration.md).
+`<environment>` is `PSO_ENV` (default `development`). `<workspace>/.env` is **not** read: that file belongs to Docker Compose. For `production` no file is read at all.
+
+`pso dev` starts no database for an ASP.NET Core, Laravel, FastAPI or Django service: when the service declares one and `PSO_DB_HOST` is not set, it says so and names the two ways to provide it (`pso dev --with-dependencies`, or `PSO_DB_HOST`, `PSO_DB_PORT`, `PSO_DB_NAME`, `PSO_DB_USER` and `PSO_DB_PASSWORD` in the service's `.env`). Those runtimes' variables are listed in their [configuration pages](backends/dotnet/configuration.md). Details and examples: [environment configuration](devops/environment-configuration.md).
 
 ## Preferred names and compatibility aliases
 

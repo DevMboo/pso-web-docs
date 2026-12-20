@@ -1,18 +1,18 @@
 # pso make:migration
 
-> Create the next Flyway migration (V<n>__<name>.sql) in a PostgreSQL-backed service
+> Create the next database migration of a PostgreSQL-backed service, with its runtime's own tool: Flyway (V<n>__<name>.sql) for Spring Boot, a Laravel migration, `dotnet ef migrations add`, an Alembic revision or `manage.py makemigrations`
 
-Create the next Flyway migration (V<n>__<name>.sql) in a PostgreSQL-backed service.
+Create the next database migration of a PostgreSQL-backed service, with its runtime's own tool: Flyway (V<n>__<name>.sql) for Spring Boot, a Laravel migration, `dotnet ef migrations add`, an Alembic revision or `manage.py makemigrations`.
 
 ## Usage
 
 ```text
-pso make:migration <name> --service <name> [--dry-run] [--json]
+pso make:migration <name> --service <name> [--toolchain auto|native|docker] [--dry-run] [--json]
 ```
 
 ## Flags
 
-`--service`, `--dry-run`, `--json`.
+`--service`, `--toolchain`, `--dry-run`, `--json`.
 
 ## Examples
 

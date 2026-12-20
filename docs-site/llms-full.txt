@@ -10166,7 +10166,7 @@ class ProductSerializer(serializers.ModelSerializer):
 
 ### Migrations
 
-Each runtime keeps its schema changes where its own migration tool expects them; the first migration creates the products table.
+Each runtime keeps its schema changes where its own migration tool expects them; the first migration creates the products table (and, where the runtime keeps it in the service's own migrations, the `pso_outbox` table).
 
 ```tree tech="spring" title="services/catalog"
 src/main/resources/db/migration/
@@ -10188,13 +10188,28 @@ database/migrations/
 migrations/
   env.py   # generated: Alembic environment
   versions/
-    0001_create_products.py   # generated: the first Alembic revision
+    0001_create_pso_outbox.py   # generated: the pso_outbox table (every template)
+    0002_create_products.py   # generated: the products table
 ```
 
 ```tree tech="django" title="services/reports"
 products/migrations/
   0001_initial.py   # generated: Django migration of the products app
 ```
+
+`pso make:migration <name> --service <service>` adds the next migration with the runtime's own tool, installed or in the pinned toolchain image ([below](#tools-installed-or-the-pinned-toolchain-image)), and lists the files it created. `--dry-run` shows what it would do and writes nothing.
+
+| Runtime | What `pso make:migration add-notes` does |
+|---|---|
+| Spring Boot | writes the next Flyway file, `src/main/resources/db/migration/V<n>__add_notes.sql` |
+| ASP.NET Core | runs `dotnet ef migrations add AddNotes --project src/<Project> --output-dir Data/Migrations` |
+| Laravel | writes an empty migration, `database/migrations/<yyyy_mm_dd_hhmmss>_add_notes.php` |
+| FastAPI | runs `uv run alembic revision -m "add notes" --rev-id=<yyyymmddhhmmss>`: an empty revision you complete |
+| Django | runs `uv run python manage.py makemigrations --name add_notes` (`No changes detected` when no model changed) |
+
+The tool runs with the service's `PSO_SERVICE_NAME` and `PSO_SERVICE_PREFIX`, so the settings load without a `.env` file.
+
+`--template empty` creates the same project without the reference CRUD: the shared files (the `DbContext` and `Program.cs`, `routes/api.php`, `app/main.py`, `settings.py` and `urls.py`, the `Dockerfile`) do not mention products, every runtime keeps a generated health test, and `pso build` and `pso test` pass on the new service. A .NET service created this way has no migration yet: the first `pso make:migration initial` creates the `pso_outbox` table its `DbContext` declares.
 
 ## Tools: installed, or the pinned toolchain image
 
@@ -12155,11 +12170,12 @@ src/Billing/
   dispatch/billing.events.json   # Dispatch event declarations (empty)
 tests/Billing.Tests/
   Billing.Tests.csproj
+  HealthTests.cs                 # the service starts and answers through the PSO pipeline
   ProductContractTests.cs        # unit tests of the response mapping
   ProductsApiTests.cs            # the API through the real pipeline, on SQLite
 ```
 
-The `src/Billing` project is a working reference CRUD for products. It exposes the same API as the Spring Boot, Laravel, FastAPI and Django templates, with the same scopes and the same problem responses. [Backend runtimes](microservices/runtimes.md#the-same-endpoint-in-each-runtime) compares it with the other runtimes, and [Database](backends/dotnet/database.md) walks through its layers.
+The `src/Billing` project is a working reference CRUD for products. It exposes the same API as the Spring Boot, Laravel, FastAPI and Django templates, with the same scopes and the same problem responses. [Backend runtimes](microservices/runtimes.md#the-same-endpoint-in-each-runtime) compares it with the other runtimes, and [Database](backends/dotnet/database.md) walks through its layers. `--template empty` leaves the product files and `Data/Migrations/` out, and the shared files (`Program.cs`, the `DbContext`) do not mention products: the service builds and `pso test` runs `HealthTests.cs`.
 
 ## Program.cs
 
@@ -12232,10 +12248,10 @@ Each command uses the installed .NET SDK when it is 10.0.100 or later, and other
 
 `pso dev --docker` builds the image from the generated `Dockerfile` and starts the service next to its PostgreSQL. It runs over TLS, with the certificates and environment the infrastructure engine wrote for the local environment. Run `pso infra:init` and `pso infra:apply` once first ([development environment](devops/development-environment.md)). The image runs as the non-root user of the official .NET image. `pso docker:build` and `pso docker:up` are the same steps without following the logs.
 
-Without `--docker`, `pso dev` starts the service as a local process with `dotnet watch run --non-interactive`, so code changes reload. Keep these points in mind:
+Without `--docker`, `pso dev` starts the service as a local process with `dotnet watch run --project src/Billing --non-interactive`, so code changes reload. Keep these points in mind:
 
-- `pso dev` does not start a database for a .NET service. Add `--with-dependencies` (which needs `pso.infra.json`): it starts the service's PostgreSQL container and passes the `PSO_DB_*` variables, `PSO_SERVICE_NAME` and `PSO_SERVICE_PREFIX` from `.infra/env/<env>/billing.env`.
-- Without an infrastructure contract, `pso dev` gives the service the workspace's development identity (`PSO_JWT_*`), but no prefix and no database settings.
+- `pso dev` gives the service `PSO_SERVICE_NAME` and `PSO_SERVICE_PREFIX` from `pso.workspace.json`, and the workspace's development identity (`PSO_JWT_*`), with or without `pso.infra.json`. A `.env` file cannot replace the name or the prefix.
+- `pso dev` does not start a database for a .NET service. Without `PSO_DB_HOST` it says so when the service starts. Add `--with-dependencies` (which needs `pso.infra.json`): it starts the service's PostgreSQL container and passes the `PSO_DB_*` variables from `.infra/env/<env>/billing.env`. Or set the `PSO_DB_*` variables in `services/billing/.env.development` for a PostgreSQL of your own.
 
 ## How it fits the workspace
 
@@ -12248,13 +12264,12 @@ The service also takes part in the shared tooling. `pso validate` and `pso dispa
 | Symptom | Cause and fix |
 |---|---|
 | `invalid PSO configuration:` and a list at start-up | a `PSO_*` variable is missing or wrong; each line names the variable ([Configuration](backends/dotnet/configuration.md#start-up-validation)) |
-| `Could not find a MSBuild project file` from `pso dev` | the local-process start runs `dotnet watch run` in the service folder, which holds the solution, not the project. Run the service with `pso dev --docker`. With a .NET SDK installed, you can instead give the service its own command in `pso.workspace.json` (example below) |
-| every endpoint answers `404` under `/billing/...` but works at `/products` | `PSO_SERVICE_PREFIX` is not set for this process; set it, or start with `--with-dependencies` / `--docker` so the infrastructure environment provides it |
+| every endpoint answers `404` under `/billing/...` but works at `/products` | the process was started outside PSO without `PSO_SERVICE_PREFIX`; `pso dev` sets it from the workspace |
 | a locked restore fails (CI, image build) after you added a package | `packages.lock.json` no longer matches the project: run `dotnet restore --force-evaluate` (what PSO runs to lock) and commit the lock file |
 | `the lock file could not be updated` after creating the service | neither the .NET SDK nor Docker was available; `pso doctor` shows what is missing |
 | `Failed to connect to 127.0.0.1:5432` and exit code 134 | the service applies its migrations at start-up and no PostgreSQL answered ([Database](backends/dotnet/database.md#a-database-for-development)) |
 
-A service-specific development command replaces the generated one, and `pso dev` runs it as given, with the installed SDK rather than the toolchain image. Pointing `dotnet watch` at the project makes the local start work:
+A service-specific development command replaces the generated one, and `pso dev` runs it as given, with the installed SDK rather than the toolchain image. For example, to pass your own options to `dotnet watch`:
 
 ```json title="pso.workspace.json (the billing entry, excerpt)"
 {
@@ -12373,15 +12388,13 @@ There are no profiles as in Spring Boot. `PSO_ENV` is the only switch, and every
 | Where the service runs | Its environment |
 |---|---|
 | a container (`pso dev --docker`, `pso docker:up`) | the generated compose file: `PSO_SERVICE_NAME`, `PSO_SERVICE_PREFIX`, `PORT`, `PSO_TLS_*`, `PSO_DB_*`, and secrets mounted under `/run/secrets` with `PSO_SECRET_FILES` |
-| a local process (`pso dev`) | `<workspace>/.env.<env>`, then `services/billing/.env` and `.env.<env>`, then the shell, then `PORT` and `HOST` from the workspace; with `--with-dependencies`, `.infra/env/<env>/billing.env` fills in what is still missing |
+| a local process (`pso dev`) | `<workspace>/.env.<env>`, then `services/billing/.env` and `.env.<env>`, then the shell, then `PORT`, `HOST`, `PSO_SERVICE_NAME` and `PSO_SERVICE_PREFIX` from the workspace; with `--with-dependencies`, `.infra/env/<env>/billing.env` fills in what is still missing |
 | `dotnet run` by hand | only what you export yourself |
 | tests | what the test sets: the generated `ProductsApiTests` sets the variables before the host starts ([Testing](backends/dotnet/testing.md)) |
 
-`dotnet run` doesn't read `.env` files, but `pso dev` does. A development file that `pso dev` passes to the local process, pointing at your own PostgreSQL, might look like this. Keep it out of version control; the generated `.dockerignore` already keeps `.env*` out of images:
+`dotnet run` doesn't read `.env` files, but `pso dev` does. A development file that `pso dev` passes to the local process, pointing at your own PostgreSQL, might look like this. Keep it out of version control; the generated `.dockerignore` already keeps `.env*` out of images. The name and the prefix come from the workspace, so the file holds only the rest:
 
 ```bash title="services/billing/.env.development (yours, not committed)"
-PSO_SERVICE_NAME=billing
-PSO_SERVICE_PREFIX=/billing
 PSO_DB_HOST=127.0.0.1
 PSO_DB_USER=billing
 PSO_DB_PASSWORD=change-me-locally
@@ -12414,7 +12427,7 @@ A generated ASP.NET Core service stores its data in PostgreSQL through Entity Fr
 |---|---|---|
 | `Npgsql.EntityFrameworkCore.PostgreSQL` | `Billing.csproj` | the EF Core provider |
 | `BillingDbContext` | `Data/BillingDbContext.cs` | the model: tables, columns, indexes, constraints, and the `pso_outbox` table |
-| migrations | `Data/Migrations/` | the schema, versioned; `InitialCreate` creates `products` and `pso_outbox` |
+| migrations | `Data/Migrations/` | the schema, versioned; `InitialCreate` creates `products` and `pso_outbox` (the `crud` template; see below for `--template empty`) |
 | `pso.AddPsoDatabase<BillingDbContext>()` | `Program.cs` | the `database` readiness check, `IPsoOutbox` and (when enabled) the outbox relay |
 | `Database.MigrateAsync()` | `Program.cs` | applies pending migrations when the service starts |
 
@@ -12537,7 +12550,13 @@ private async Task SaveAsync(string sku, CancellationToken ct)
 
 ## Migrations
 
-Schema changes are EF Core migrations. The `dotnet-ef` tool is pinned in `.config/dotnet-tools.json`, so every developer and CI job uses the same version. Run these from `services/billing` with the .NET SDK:
+Schema changes are EF Core migrations. The `dotnet-ef` tool is pinned in `.config/dotnet-tools.json`, so every developer and CI job uses the same version. Create one with `pso make:migration`, from the workspace root:
+
+```bash
+pso make:migration add-invoices --service billing
+```
+
+It runs `dotnet ef migrations add AddInvoices --project src/Billing --output-dir Data/Migrations` with the installed .NET SDK, or in the pinned SDK image (`--toolchain native|docker` chooses). It restores the tools and packages first and passes `PSO_SERVICE_NAME` and `PSO_SERVICE_PREFIX` itself. `--dry-run` prints the command and writes nothing. With the .NET SDK installed, the same command run from `services/billing` does the same:
 
 ```bash
 dotnet tool restore
@@ -12546,7 +12565,7 @@ dotnet ef migrations add AddInvoices --project src/Billing --output-dir Data/Mig
 
 Two files appear in `Data/Migrations/` (the migration and its designer file), and `BillingDbContextModelSnapshot.cs` is updated. Commit all three. EF Core compares the next migration with the snapshot, so the snapshot must match the migrations. The service applies pending migrations the next time it starts.
 
-`pso make:migration` writes Flyway files and belongs to Spring Boot services. For a .NET service, use `dotnet ef`.
+A service created with `--template empty` has no migration yet. Its `DbContext` already declares the `pso_outbox` table (`m.AddPsoOutbox()`), so the first `pso make:migration initial --service billing` creates it.
 
 ### Adding a table
 
@@ -12697,7 +12716,7 @@ The outcomes are fixed. No token or an invalid token gets `401`, with `WWW-Authe
 
 ### Trying it in development
 
-`pso dev` in a workspace without `pso.infra.json` gives services the workspace's development identity (the `PSO_JWT_*` variables), and `pso dev:token` signs a token for it. In that mode `pso dev` does not pass the prefix, so set `PSO_SERVICE_PREFIX=/billing` in `services/billing/.env.development` ([Configuration](backends/dotnet/configuration.md#where-the-values-come-from)):
+`pso dev` in a workspace without `pso.infra.json` gives services the workspace's development identity (the `PSO_JWT_*` variables), and `pso dev:token` signs a token for it. It also passes the service's name and prefix from the workspace ([Configuration](backends/dotnet/configuration.md#where-the-values-come-from)):
 
 ```bash
 TOKEN=$(pso dev:token --scopes products:read)
@@ -12805,7 +12824,17 @@ PSO_UPSTREAM_ORDERS_PREFIX=/orders
 PSO_UPSTREAM_ORDERS_TLS=false
 ```
 
-In this version, the infrastructure engine writes `PSO_UPSTREAM_*` only for the orchestrator. `pso.infra.json` reserves those names, so a service's own upstreams can't be declared there for its container ([limits](microservices/runtimes.md#limits-and-what-is-not-supported)).
+In a container, declare the services this one calls in `pso.infra.json`. The infrastructure engine then writes `PSO_UPSTREAM_ORDERS`, `_PREFIX`, `_TLS=true` and `_TLS_CA_FILE` into the service's container, plus `_TLS_CERT_FILE` and `_TLS_KEY_FILE` with a client certificate of its own (`billing-client`) when the target requires mutual TLS:
+
+```json title="pso.infra.json (excerpt)"
+{
+  "services": {
+    "billing": { "calls": ["orders"] }
+  }
+}
+```
+
+`pso infra:plan` refuses a name that is not a service of the workspace, the service itself, or the orchestrator (`PSO_INFRA_CALLS`). The address, prefix and TLS variables stay reserved in `environment`. How the service calls the upstream stays yours: `PSO_UPSTREAM_ORDERS_AUTH`, `_AUTH_SCOPE`, `_AUTH_AUDIENCE`, `_AUTH_RESOURCE`, `_RETRY_*` and `_CIRCUIT_*` may be set there.
 
 ## Calling with IPsoServiceClient
 
@@ -13235,6 +13264,7 @@ A generated service comes with a test project, `tests/Billing.Tests`, that uses 
 
 ```tree title="services/billing/tests/Billing.Tests"
 Billing.Tests.csproj        # xunit.v3, Pso.Testing, Mvc.Testing, EF Core SQLite
+HealthTests.cs              # every template: the service starts; an anonymous request gets a 401 problem
 ProductContractTests.cs     # unit: the response mapping, no HTTP, no database
 ProductsApiTests.cs         # the API through the real pipeline, on SQLite in memory
 ```
@@ -13255,12 +13285,13 @@ Runtime:  ASP.NET Core (xUnit v3)
 Category: Unit
 Runner:   xunit.v3 (Microsoft.Testing.Platform) in mcr.microsoft.com/dotnet/sdk:10.0.404-noble
 
+PASS  Billing.Tests.HealthTests             2/2
 PASS  Billing.Tests.ProductContractTests    2/2
 PASS  Billing.Tests.ProductsApiTests        2/2
 
 Results:
-  Total:         4
-  Passed:        4
+  Total:         6
+  Passed:        6
   Failed:        0
   Skipped:       0
   Incomplete:    0
@@ -13503,12 +13534,13 @@ routes/
   console.php
 storage/
 tests/
+  Feature/HealthTest.php                         # generated: the service starts and answers
   Feature/ProductApiTest.php                     # generated: HTTP tests
   TestCase.php
   Unit/ProductRulesTest.php                      # generated: validation rules
 ```
 
-The product files are the reference CRUD API that every PSO runtime generates, so a new service answers real requests on day one ([database](backends/laravel/database.md) walks through it). `--template empty` leaves them out for a service that starts from nothing.
+The product files are the reference CRUD API that every PSO runtime generates, so a new service answers real requests on day one ([database](backends/laravel/database.md) walks through it). `--template empty` leaves them out for a service that starts from nothing: `routes/api.php` then holds no routes, and `pso test` runs `HealthTest.php`.
 
 ## Where your code goes
 
@@ -13567,8 +13599,7 @@ The orchestrator forwards a request for `/billing/...` to the service without to
 
 ## Limits and common mistakes
 
-- **No `pso.infra.json`, no prefix.** Without an infrastructure contract, `pso dev` gives the service only `PORT`, `HOST` and the development identity. `PSO_SERVICE_PREFIX` is not set, so the routes answer at `/products` instead of `/billing/products`. Run `pso infra:init` and `pso infra:apply` (the environment file then supplies the prefix and the database), or set the variables in `services/billing/.env` ([configuration](backends/laravel/configuration.md#development-values)).
-- **`--template empty` leftovers.** In this version the empty template still leaves the product routes in `routes/api.php` and `tests/Unit/ProductRulesTest.php`, which refer to the removed product classes. Delete both before the first build.
+- **No `pso.infra.json`, no database.** Without an infrastructure contract, `pso dev` gives the service `PORT`, `HOST`, its name and prefix from the workspace and the development identity, but no `PSO_DB_*`; it says so when the service starts. Run `pso infra:init` and `pso infra:apply` and start with `--with-dependencies`, or set the variables in `services/billing/.env` ([configuration](backends/laravel/configuration.md#development-values)).
 - **`artisan serve` in a container.** It is a single-process development server without TLS. Images use `pso:serve`.
 - **Business logic in controllers.** Keep controllers thin and put rules in `app/Services`, as the reference CRUD does. Tests of the rules then need no HTTP.
 - Other PHP frameworks (Symfony, Slim) are not generated. See [what is not supported](microservices/runtimes.md#limits-and-what-is-not-supported).
@@ -13651,13 +13682,11 @@ Every request except the probes writes one access-log line (`method`, `path`, `s
 
 ### Development values
 
-`pso dev` assembles each service's environment from, lowest priority first: `<workspace>/.env.development`, `services/billing/.env`, `services/billing/.env.development`, the environment `pso dev` runs in, and finally `PORT`, `HOST` and `PSO_SERVICE` from the workspace file. With an infrastructure contract (`pso.infra.json`), the file `.infra/env/<env>/billing.env` written by `pso infra:apply` also supplies `PSO_SERVICE_NAME`, `PSO_SERVICE_PREFIX` and `PSO_DB_*`. `pso dev:env --service billing` lists every variable and where it comes from, without values.
+`pso dev` assembles each service's environment from, lowest priority first: `<workspace>/.env.development`, `services/billing/.env`, `services/billing/.env.development`, the environment `pso dev` runs in, and finally `PORT`, `HOST`, `PSO_SERVICE`, `PSO_SERVICE_NAME` and `PSO_SERVICE_PREFIX` from the workspace file (a `.env` file cannot replace these). With an infrastructure contract (`pso.infra.json`), the file `.infra/env/<env>/billing.env` written by `pso infra:apply` also supplies `PSO_DB_*`. `pso dev:env --service billing` lists every variable and where it comes from, without values.
 
-Without an infrastructure contract, give the service the values the containers would get:
+Without an infrastructure contract, give the service the database settings the containers would get:
 
 ```dotenv title="services/billing/.env"
-PSO_SERVICE_NAME=billing
-PSO_SERVICE_PREFIX=/billing
 LOG_CHANNEL=pso
 PSO_LOG_FORMAT=text
 PSO_DB_HOST=127.0.0.1
@@ -13740,11 +13769,10 @@ The kit adds a third one from inside the package, `create_pso_outbox_table`, whi
 
 **Who runs them.** The production image runs `php artisan migrate --force` before it starts the server. Laravel migrations are idempotent, and the image applies only what is missing. In development nothing runs them for you: run `php artisan migrate` in `services/billing` once the database is up, and again after you add a migration.
 
-**Adding one.** Use Laravel's own generator, then write the schema:
+**Adding one.** `pso make:migration` writes an empty migration with Laravel's file name (`database/migrations/<yyyy_mm_dd_hhmmss>_<name>.php`); then write the schema. It needs no PHP on the machine. `--dry-run` shows the file without writing it. With PHP installed, `php artisan make:migration create_invoices_table` in `services/billing` does the same:
 
 ```bash
-cd services/billing
-php artisan make:migration create_invoices_table
+pso make:migration create-invoices-table --service billing
 ```
 
 ```php title="database/migrations/2026_12_20_093000_create_invoices_table.php"
@@ -13774,7 +13802,7 @@ return new class () extends Migration {
 };
 ```
 
-`pso make:entity invoice --service billing` writes the matching Eloquent model in `app/Models/Invoice.php` (UUID keys, `$fillable` to complete). In this version `pso make:migration` does not produce a Laravel migration: it writes a Flyway SQL file under `src/main/resources/db/migration/`, which Laravel never reads. Use `php artisan make:migration` for Laravel services.
+`pso make:entity invoice --service billing` writes the matching Eloquent model in `app/Models/Invoice.php` (UUID keys, `$fillable` to complete).
 
 ## The development database
 
@@ -13840,7 +13868,6 @@ The design choices are worth keeping when you add your own resources:
 | `/health/ready` is `503` with `database` `DOWN` | PostgreSQL is not running or `PSO_DB_*` points elsewhere; start it with `--with-dependencies` |
 | `relation "products" does not exist` (a `500` problem) | migrations were not run in development: `php artisan migrate` |
 | a migration was edited and nothing changed | applied migrations never run again; add a new one |
-| a `.sql` file appeared under `src/main/resources` | `pso make:migration` was used on a Laravel service; delete it and use `php artisan make:migration` |
 | `PSO_DB_PASSWORD` in a compose file | secrets belong in mounted files (`PSO_SECRET_FILES`); see [secrets](security/secrets.md) |
 
 ---
@@ -13951,7 +13978,7 @@ X-Correlation-ID: 3f6c2a1e-8d4b-4c5e-9a7f-1b2c3d4e5f60
 | a scope or role is missing | `403 forbidden` |
 | a Form Request fails | `400 validation_failed` with `errors: [{field, message}]`, never the rejected values |
 | a JSON body that is not JSON | `400 invalid_json` |
-| `ModelNotFoundException`, an unknown path | `404 not_found` |
+| `ModelNotFoundException`, an unknown path with a valid token | `404 not_found` (without a token, `401` comes first) |
 | `PostTooLargeException`, a `Content-Length` over the limit | `413 payload_too_large` |
 | a failed call to another service | the `upstream_*` problem of the [HTTP client](backends/laravel/http-client.md#errors) |
 | anything else | `500 internal_error`, no internal details |
@@ -14038,21 +14065,17 @@ The destination is configured in the environment of the **calling** service:
 | `PSO_UPSTREAM_<NAME>_TLS_CA_FILE` | system trust | the authority that issued the service's certificate |
 | `PSO_UPSTREAM_<NAME>_TLS_CERT_FILE`, `_TLS_KEY_FILE` | none | this service's client certificate, for mutual TLS |
 
-A malformed value stops the start, like every other setting ([configuration](backends/laravel/configuration.md)). The infrastructure engine writes these variables for the orchestrator only. For a service that calls another service, declare them under the service's `environment` in `pso.infra.json`. In the generated containers the environment's authority is mounted at `/run/pso/tls/ca.crt`:
+A malformed value stops the start, like every other setting ([configuration](backends/laravel/configuration.md)). In a container, declare the services this one calls in `pso.infra.json`. The infrastructure engine then writes `PSO_UPSTREAM_CATALOG`, `_PREFIX`, `_TLS=true` and `_TLS_CA_FILE` (the environment's authority, mounted at `/run/pso/tls/ca.crt`) into the service's container, plus `_TLS_CERT_FILE` and `_TLS_KEY_FILE` with a client certificate of its own (`billing-client`) when the target requires mutual TLS:
 
 ```json title="pso.infra.json (excerpt)"
 {
   "services": {
-    "billing": {
-      "environment": {
-        "PSO_UPSTREAM_CATALOG": "catalog:8083",
-        "PSO_UPSTREAM_CATALOG_PREFIX": "/catalog",
-        "PSO_UPSTREAM_CATALOG_TLS_CA_FILE": "/run/pso/tls/ca.crt"
-      }
-    }
+    "billing": { "calls": ["catalog"] }
   }
 }
 ```
+
+`pso infra:plan` refuses a name that is not a service of the workspace, the service itself, or the orchestrator (`PSO_INFRA_CALLS`). The address, prefix and TLS variables stay reserved in `environment`. How the service calls the upstream stays yours: `PSO_UPSTREAM_CATALOG_AUTH`, `_AUTH_SCOPE`, `_AUTH_AUDIENCE`, `_AUTH_RESOURCE`, `_RETRY_*` and `_CIRCUIT_*` may be set there.
 
 For a local `pso dev` session, where services speak plain HTTP on loopback, `services/billing/.env` can say `PSO_UPSTREAM_CATALOG=127.0.0.1:8083`, `PSO_UPSTREAM_CATALOG_PREFIX=/catalog` and `PSO_UPSTREAM_CATALOG_TLS=false`.
 
@@ -14432,6 +14455,7 @@ The important design choice is that tests exercise the **real** security code. `
 
 ```tree title="services/billing/tests"
 TestCase.php                    # generated: Laravel's base test case
+Feature/HealthTest.php          # generated, every template: the service starts and answers
 Feature/ProductApiTest.php      # generated: CRUD, security and validation over HTTP
 Unit/ProductRulesTest.php       # generated: ProductRequest's rules with Laravel's validator
 ```
@@ -14644,11 +14668,13 @@ billing/
     env.py  # generated: Alembic on the PSO database settings
     script.py.mako  # generated
     versions/
-      0001_create_products.py  # generated: products and the pso_outbox table
+      0001_create_pso_outbox.py  # generated: the pso_outbox table (every template)
+      0002_create_products.py  # generated: the products table
   dispatch/
     billing.events.json  # generated: the Dispatch event contracts, empty at first
   tests/
     conftest.py  # generated: environment, test identity provider, SQLite session
+    test_health.py  # generated: the service starts and answers through the PSO pipeline
     test_products.py  # generated: the API through the real pipeline
     test_product_schema.py  # generated: unit tests of the request rules
   .pso/
@@ -14737,17 +14763,17 @@ The service owns its endpoints under its prefix and checks every token itself. T
 
 ```text evidence="expected"
 [pso] billing: development identity: PSO_JWT_ALGORITHMS, PSO_JWT_AUDIENCE, PSO_JWT_ISSUER, PSO_JWT_JWKS_URI
+[pso] billing: no database configured (PSO_DB_HOST is not set): its data endpoints fail until one is. Start the workspace's PostgreSQL with `pso dev --with-dependencies`, or set PSO_DB_HOST, PSO_DB_PORT, PSO_DB_NAME, PSO_DB_USER and PSO_DB_PASSWORD in the service's .env
 [billing] INFO:     Uvicorn running on http://0.0.0.0:8081 (Press CTRL+C to quit)
-[billing] {"ts": "...", "level": "info", "logger": "pso", "message": "service started", "service": "billing", "prefix": "/", "tls": false, "dispatch": "disabled"}
+[billing] {"ts": "...", "level": "info", "logger": "pso", "message": "service started", "service": "billing", "prefix": "/billing", "tls": false, "dispatch": "disabled"}
 Ready:
   billing            http://127.0.0.1:8081      READY/UP
 ```
 
 ## Limits and what goes wrong
 
-- **`--template empty` does not produce a runnable service in this version.** The template still imports the products router and schema that the empty variant leaves out, so `pso test` reports `PSO_TEST_COMPILATION_FAILED`. Keep the CRUD template and delete what you do not need.
-- **No database at level 0.** Without `pso.infra.json`, `pso dev` gives the service no `PSO_DB_*` settings, so every products request answers `500` and the log names `pso_sessions`. Use `--with-dependencies` ([Database](backends/fastapi/database.md)).
-- **No prefix at level 0.** The log line above shows `"prefix": "/"`: without `pso.infra.json`, `pso dev` does not set `PSO_SERVICE_PREFIX`, so routes answer at `/products` instead of `/billing/products`. Set `PSO_SERVICE_PREFIX=/billing` in `services/billing/.env` to match the workspace declaration.
+- **`--template empty`** leaves out the product router, schema, model, service, the `0002` revision and their tests; `app/main.py` and `migrations/env.py` do not mention them. The service starts, keeps the `pso_outbox` revision, and `pso test` runs `test_health.py`.
+- **No database at level 0.** Without `pso.infra.json`, `pso dev` gives the service no `PSO_DB_*` settings (it says so at start, as above), so every products request answers `500` and the log names `pso_sessions`. Use `--with-dependencies` ([Database](backends/fastapi/database.md)). The name and the prefix come from the workspace in every mode.
 - A route without `require(...)`, `principal` or `public` stops the application at start-up. This is deliberate ([Security](backends/fastapi/security.md)).
 - What no runtime of this version generates is listed in [Runtimes: limits](microservices/runtimes.md#limits-and-what-is-not-supported).
 
@@ -14837,8 +14863,8 @@ Each group has its own page with its variables:
 
 | Situation | Source |
 |---|---|
-| `pso dev`, workspace without `pso.infra.json` | `services/billing/.env`, `.env.<PSO_ENV>`, the workspace's `.env.<PSO_ENV>`, then the shell; the development identity adds `PSO_JWT_*` |
-| `pso dev --with-dependencies` | the same, then `.infra/env/<env>/billing.env` fills what is still unset (`PSO_DB_*`, `PSO_SERVICE_PREFIX`, identity) |
+| `pso dev`, workspace without `pso.infra.json` | `services/billing/.env`, `.env.<PSO_ENV>`, the workspace's `.env.<PSO_ENV>`, then the shell; the workspace sets `PORT`, `HOST`, `PSO_SERVICE_NAME` and `PSO_SERVICE_PREFIX` (a file cannot replace them); the development identity adds `PSO_JWT_*` |
+| `pso dev --with-dependencies` | the same, then `.infra/env/<env>/billing.env` fills what is still unset (`PSO_DB_*`, identity) |
 | containers (`pso docker:up`, deployments) | the environment the infrastructure engine renders, secrets as mounted files |
 
 `pso dev:env --service billing` prints every variable the process receives with its source, never a value. Use it before you read code when a setting does not seem to apply.
@@ -14870,7 +14896,7 @@ Because this module imports `pso` from `app.main`, include it at the end of `app
 | Symptom | Cause and fix |
 |---|---|
 | `invalid PSO configuration:` at start-up | read every line: each names the variable to fix |
-| routes answer without the prefix | `PSO_SERVICE_PREFIX` is not set for this process (for example `pso dev` without `pso.infra.json`); set it in `services/billing/.env` |
+| routes answer without the prefix | the process was started outside PSO without `PSO_SERVICE_PREFIX`; `pso dev` sets it from the workspace |
 | a value in a project `.env` is ignored in a container | the files are a development mechanism; containers get their variables from the platform |
 | `413` for a normal request | the body is over `PSO_HTTP_MAX_BODY_BYTES`; raise it deliberately, per service |
 
@@ -14939,21 +14965,24 @@ The layers have one job each. `app/routers/products.py` declares access and HTTP
 
 ## Migrations
 
-Alembic owns the schema. `migrations/env.py` connects with the same `PSO_DB_*` settings as the application, and the first revision creates the `products` table and PSO's `pso_outbox` table (from `pso.outbox.TABLE_SQL`), so the [transactional outbox](backends/fastapi/dispatch.md#the-transactional-outbox) works without a further step. The CHECK constraints and the `lower(name)` index are PostgreSQL DDL, which is why they live in the migration and not in the model.
+Alembic owns the schema. `migrations/env.py` connects with the same `PSO_DB_*` settings as the application. The first revision, `0001_create_pso_outbox.py`, creates PSO's `pso_outbox` table (from `pso.outbox.TABLE_SQL`) in every template, so the [transactional outbox](backends/fastapi/dispatch.md#the-transactional-outbox) works without a further step. The second, `0002_create_products.py`, creates the `products` table of the reference CRUD (not generated with `--template empty`). The CHECK constraints and the `lower(name)` index are PostgreSQL DDL, which is why they live in the migration and not in the model.
 
-To add a table, write the model and a new revision. Create the revision with Alembic itself:
+To add a table, write the model and a new revision. `pso make:migration` creates the revision with Alembic, with `uv` on your machine or in the pinned image:
+
+```bash
+pso make:migration create-invoices --service billing
+```
+
+It runs `uv run alembic revision -m "create invoices" --rev-id=<yyyymmddhhmmss>` in `services/billing` and reports the new file under `migrations/versions/`. The revision is empty (not `--autogenerate`): you write the schema. `--dry-run` prints the command and writes nothing. To choose the revision id yourself, run Alembic directly:
 
 ```bash
 cd services/billing
-uv run alembic revision -m "create invoices" --rev-id 0002
+uv run alembic revision -m "create invoices" --rev-id 0003
 ```
-
-> [!WARNING]
-> Do not use `pso make:migration` for a FastAPI service in this version: it writes a Flyway SQL file under `src/main/resources/db/migration/`, which Alembic never reads.
 
 Fill in the generated file. A revision is append-only: once applied anywhere, it is never edited; the next change is the next revision.
 
-```python title="migrations/versions/0002_create_invoices.py (completed by you)"
+```python title="migrations/versions/0003_create_invoices.py (completed by you)"
 def upgrade() -> None:
     op.create_table(
         "invoices",
@@ -14983,7 +15012,7 @@ from app.db import Base
 
 
 class Invoice(Base):
-    """The table comes from migrations/versions/0002_create_invoices.py."""
+    """The table comes from migrations/versions/0003_create_invoices.py."""
 
     __tablename__ = "invoices"
 
@@ -14997,11 +15026,11 @@ class Invoice(Base):
 Review the SQL before it reaches a database. Offline mode needs no server, only `PSO_DB_USER` so the settings describe a database:
 
 ```bash
-PSO_DB_USER=billing uv run alembic upgrade 0001:0002 --sql
+PSO_DB_USER=billing uv run alembic upgrade 0002:0003 --sql
 ```
 
 ```text evidence="expected"
--- Running upgrade 0001 -> 0002
+-- Running upgrade 0002 -> 0003
 
 CREATE TABLE invoices (
     id UUID NOT NULL,
@@ -15261,7 +15290,19 @@ The client knows only the services declared in its environment. For a service na
 | `PSO_UPSTREAM_ORDERS_TLS_CERT_FILE` / `_TLS_KEY_FILE` | none | this service's client certificate, for an upstream that requires mutual TLS |
 | `PSO_UPSTREAM_ORDERS_PREFIX` | none | the upstream's endpoint prefix, prepended to every path (`/orders`) |
 
-A name that is not declared fails before any network I/O with `502` `PSO_UPSTREAM_UNKNOWN_SERVICE`. For a local process, put the declaration in `services/billing/.env`. In this version the infrastructure engine writes `PSO_UPSTREAM_*` variables for the orchestrator only, and `pso.infra.json` refuses them in a service's `environment` (they are managed names), so a container deployment where one FastAPI service calls another must supply them from its platform.
+A name that is not declared fails before any network I/O with `502` `PSO_UPSTREAM_UNKNOWN_SERVICE`. For a local process, put the declaration in `services/billing/.env`.
+
+In a container, declare the services this one calls in `pso.infra.json`. The infrastructure engine then writes `PSO_UPSTREAM_ORDERS`, `_PREFIX`, `_TLS=true` and `_TLS_CA_FILE` into the service's container, plus `_TLS_CERT_FILE` and `_TLS_KEY_FILE` with a client certificate of its own (`billing-client`) when the target requires mutual TLS:
+
+```json title="pso.infra.json (excerpt)"
+{
+  "services": {
+    "billing": { "calls": ["orders"] }
+  }
+}
+```
+
+`pso infra:plan` refuses a name that is not a service of the workspace, the service itself, or the orchestrator (`PSO_INFRA_CALLS`). The address, prefix and TLS variables stay reserved in `environment`. How the service calls the upstream stays yours: `PSO_UPSTREAM_ORDERS_AUTH`, `_AUTH_SCOPE`, `_AUTH_AUDIENCE`, `_AUTH_RESOURCE`, `_RETRY_*` and `_CIRCUIT_*` may be set there.
 
 ## Call with the service client
 
@@ -15668,6 +15709,7 @@ pythonpath = ["."]
 | File | What it tests |
 |---|---|
 | `tests/conftest.py` | no test: sets the PSO environment, creates a test identity provider and a `client` fixture on SQLite |
+| `tests/test_health.py` | every template: `/health/live` answers, and an anonymous request is refused with a `401` problem |
 | `tests/test_products.py` | the products API through the whole pipeline: security, validation, problems, the CRUD lifecycle |
 | `tests/test_product_schema.py` | the request rules of `ProductRequest`, without HTTP or a database |
 
@@ -15802,6 +15844,7 @@ Runtime:  FastAPI (pytest)
 Category: Unit
 Runner:   pytest
 
+PASS  tests.test_health              2/2
 PASS  tests.test_product_problems    1/1
 PASS  tests.test_product_schema      6/6
 PASS  tests.test_products            2/2
@@ -15918,9 +15961,12 @@ products/                # the reference CRUD: one Django application
     __init__.py
     test_api.py
     test_rules.py
+tests/
+  __init__.py
+  test_health.py         # the service starts and answers through the PSO pipeline
 ```
 
-`products/` is the reference Product CRUD: the same API, scopes and problems as every other runtime ([database](backends/django/database.md) walks through it). It is a working example to copy or delete.
+`products/` is the reference Product CRUD: the same API, scopes and problems as every other runtime ([database](backends/django/database.md) walks through it). It is a working example to copy or delete. `--template empty` leaves it out: `settings.py`, `urls.py` and the `Dockerfile` then do not mention it, and `pso test` runs `tests/test_health.py`.
 
 ## Where your code goes
 
@@ -15947,7 +15993,7 @@ The generators write files only. After `pso make:app`, add the application to `I
 
 `pso dev` starts the service with Django's development server (`python manage.py runserver 0.0.0.0:<port>`, with reload), after `uv sync --locked`. Without an installed `uv` it runs the same command in the toolchain image, publishes the port on `127.0.0.1` only, and rewrites `localhost` in the PSO variables to the Docker host.
 
-Two settings have no default and must reach the process: `PSO_SERVICE_NAME` (the start-up fails without it) and a PostgreSQL database (`/health/ready`, which `pso dev` waits for, answers `503` until the database answers). A workspace with an infrastructure contract (`pso infra:init`) provides both:
+Two settings have no default and must reach the process: `PSO_SERVICE_NAME` (the start-up fails without it) and a PostgreSQL database (`/health/ready`, which `pso dev` waits for, answers `503` until the database answers). `pso dev` always passes the name and the prefix from `pso.workspace.json`. The database comes from a workspace with an infrastructure contract (`pso infra:init`):
 
 ```bash
 pso infra:init
@@ -15955,11 +16001,9 @@ pso infra:apply
 pso dev --service billing --with-dependencies   # billing-db in Docker, then billing
 ```
 
-In a workspace without `pso.infra.json`, give them in the service's own `services/billing/.env`, which `pso dev` reads ([environment files](devops/environment-configuration.md)):
+In a workspace without `pso.infra.json`, `pso dev` says at start that no database is configured. Give it in the service's own `services/billing/.env`, which `pso dev` reads ([environment files](devops/environment-configuration.md)):
 
 ```ini title="services/billing/.env (yours: add .env to .gitignore)"
-PSO_SERVICE_NAME=billing
-PSO_SERVICE_PREFIX=/billing
 PSO_DB_HOST=127.0.0.1
 PSO_DB_USER=billing
 PSO_DB_PASSWORD=change-me
@@ -15982,15 +16026,13 @@ The orchestrator routes `/billing/**` to the service under its declared prefix a
 
 ## Common mistakes
 
-- Starting the service without `PSO_SERVICE_NAME`: start-up stops with `PSO_SERVICE_NAME must be the kebab-case service name`.
+- Starting the service outside PSO (a bare `manage.py` command) without `PSO_SERVICE_NAME`: start-up stops with `PSO_SERVICE_NAME must be the kebab-case service name`. `pso dev` and `pso make:migration` set it.
 - Adding an application or `clients/` and forgetting the `Dockerfile`: tests pass locally, and the image fails with `ModuleNotFoundError`.
 - Moving `PsoMiddleware` from the first position of `MIDDLEWARE`, or replacing the DRF defaults: Django's system checks stop the service (`pso.E001` to `pso.E004`, see [security](backends/django/security.md#the-system-checks)).
 
 ## Limits
 
-- `pso create service <name> --runtime django --template empty` writes a project whose `settings.py`, `urls.py` and `Dockerfile` still name the `products` application it leaves out, so `pso build` fails with `No module named 'products'`. Create the service with the CRUD and delete `products/` together with those three references instead.
 - With more than one application, `pso make:controller`, `make:dto`, `make:service` and `make:dispatch-handler` cannot choose one (they refuse `--app`); `make:entity` and `make:middleware` accept `--app <name>`.
-- `pso make:migration` writes a Flyway file for a Django service; use `manage.py makemigrations` ([database](backends/django/database.md#add-a-migration)).
 - What PSO does not generate for any runtime is listed in [Backend runtimes](microservices/runtimes.md#limits-and-what-is-not-supported).
 
 ---
@@ -16123,7 +16165,7 @@ The values for each environment come from the platform, not from files in the pr
 
 | Symptom | Cause and fix |
 |---|---|
-| `ConfigurationError: ... PSO_SERVICE_NAME must be the kebab-case service name` | the variable is missing; `pso dev` does not set it for Django in a workspace without `pso.infra.json`: put it in `services/<name>/.env` |
+| `ConfigurationError: ... PSO_SERVICE_NAME must be the kebab-case service name` | the process was started outside PSO (a bare `manage.py` command) without the variable; `pso dev`, `pso test` and `pso make:migration` set it, otherwise export it or put it in `services/<name>/.env` |
 | `PSO_SERVICE_PREFIX: invalid prefix 'C:/Program Files/Git/billing'` | Git Bash on Windows rewrote `/billing` into a path; run with `MSYS_NO_PATHCONV=1` or set the variable in PowerShell |
 | every route answers `404` behind the orchestrator | `PSO_SERVICE_PREFIX` is not set, so the API is at the root |
 | `400 Bad Request` from Django for every request | the `Host` header is not in `DJANGO_ALLOWED_HOSTS` |
@@ -16151,7 +16193,7 @@ A Django service persists with the Django ORM on PostgreSQL (driver `psycopg` 3)
 |---|---|
 | `pso create service billing --runtime django` | the CRUD and a declared PostgreSQL database |
 | `pso create service billing --runtime django --db none` | refused: the reference CRUD persists its data |
-| `pso create service billing --runtime django --template empty --db postgres` | no CRUD, a declared database (see the `--template empty` limit in the [overview](backends/django/overview.md#limits)) |
+| `pso create service billing --runtime django --template empty --db postgres` | no CRUD, a declared database; the first model you add gets its migration from `pso make:migration` |
 
 ## The connection
 
@@ -16199,10 +16241,16 @@ This creates the `products` table and `pso_outbox`, the table of the transaction
 Change a model, then let Django write the migration:
 
 ```bash
-uv run python manage.py makemigrations products --name add_product_notes
+pso make:migration add-product-notes --service billing
 ```
 
-Migrations are append-only: never edit one that has been applied anywhere; add the next one. `makemigrations` imports the settings, so it needs `PSO_SERVICE_NAME` like every management command; Django also compares the migration history with the database and only warns when it cannot reach it. `pso make:migration` does not produce a Django migration today (it writes a Flyway file); use `makemigrations`.
+It runs `uv run python manage.py makemigrations --name add_product_notes` in the service, with `uv` on your machine or in the pinned image, and passes `PSO_SERVICE_NAME` and `PSO_SERVICE_PREFIX` itself. It reports the files Django wrote, for example `products/migrations/0002_add_product_notes.py`, or prints `No changes detected` when no model changed. `--dry-run` prints the command and writes nothing. Run by hand, `makemigrations` imports the settings, so it needs `PSO_SERVICE_NAME` like every management command:
+
+```bash
+PSO_SERVICE_NAME=billing uv run python manage.py makemigrations products --name add_product_notes
+```
+
+Migrations are append-only: never edit one that has been applied anywhere; add the next one. Django compares the migration history with the database and only warns when it cannot reach it.
 
 ## The reference CRUD
 
@@ -16527,7 +16575,19 @@ PSO_UPSTREAM_ORDERS_TLS_CA_FILE=/run/pso/tls/ca.crt
 
 The settings are validated at start-up with the rest of the PSO environment. A value that is not `host:port`, or a `_RETRY_*` variable for an upstream that is not declared, stops the service with a message naming the variable.
 
-In development, put the variables in `services/<name>/.env`. The generated container topology writes `PSO_UPSTREAM_*` for the orchestrator only, and `pso.infra.json` refuses them in a service's `environment` (`PSO_INFRA_ENV_RESERVED`), so a service that calls another one gets them from the platform it is deployed on.
+In development, put the variables in `services/<name>/.env`.
+
+In a container, declare the services this one calls in `pso.infra.json`. The infrastructure engine then writes `PSO_UPSTREAM_<NAME>`, `_PREFIX`, `_TLS=true` and `_TLS_CA_FILE` into the service's container, plus `_TLS_CERT_FILE` and `_TLS_KEY_FILE` with a client certificate of its own (`billing-client`) when the target requires mutual TLS:
+
+```json title="pso.infra.json (excerpt)"
+{
+  "services": {
+    "billing": { "calls": ["catalog"] }
+  }
+}
+```
+
+`pso infra:plan` refuses a name that is not a service of the workspace, the service itself, or the orchestrator (`PSO_INFRA_CALLS`). The address, prefix and TLS variables stay reserved in `environment` (`PSO_INFRA_ENV_RESERVED`). How the service calls the upstream stays yours: `_AUTH`, `_AUTH_SCOPE`, `_AUTH_AUDIENCE`, `_AUTH_RESOURCE`, `_RETRY_*` and `_CIRCUIT_*` may be set there.
 
 ## Generate a typed client
 
@@ -16969,7 +17029,7 @@ PSO_CONFIGURE_LOGGING = False
 
 The tests run the production settings with three changes: a fixed PSO environment, an in-memory SQLite database and Django's own logging. Middleware, DRF defaults, the exception handler and the system checks are the real ones, so a test sees the same `401`, `403` and problem bodies as a client. The JWKS address `https://idp.test/jwks` is never fetched: the test identity provider replaces the key source.
 
-The generated `products/tests/test_api.py` runs the CRUD through the whole pipeline, and `products/tests/test_rules.py` checks the serializer and paging rules without a database.
+The generated `products/tests/test_api.py` runs the CRUD through the whole pipeline, and `products/tests/test_rules.py` checks the serializer and paging rules without a database. `tests/test_health.py`, generated by every template (also `--template empty`), checks that the service starts and that an anonymous request is refused with a `401` problem.
 
 ## Run them
 
@@ -16995,10 +17055,11 @@ PASS  products.tests.test_events           2/2
 PASS  products.tests.test_handlers         2/2
 PASS  products.tests.test_order_summary    2/2
 PASS  products.tests.test_rules           10/10
+PASS  tests.test_health                    2/2
 
 Results:
-  Total:        23
-  Passed:       23
+  Total:        25
+  Passed:       25
 ...
 Status:   PASSED
 ```
@@ -22856,7 +22917,7 @@ This is the contract of the reference workspace (`support/fixtures/pso-reference
 | `identity.users` | development users (`username`, `scopes`): their passwords are generated secrets, never written here | - |
 | `api.host` | host label of the API (the orchestrator through the edge) | `api` |
 | `frontends.<fei>` | `host` label, `basePath` (`/admin/`), runtime sign-in `auth` (`oidc`, `dev-token`, `none`), OIDC `clientId` | `<fei without fei->`, `/`, `oidc` when an identity provider exists, the FEI name |
-| `services.<name>` | `mtls: true` (the orchestrator must present a client certificate), `resources` (`memory`, `cpus`), `secrets` (declared secret names mounted as files) | - |
+| `services.<name>` | `mtls: true` (callers must present a client certificate), `calls` (the services this one calls directly, see below), `resources` (`memory`, `cpus`), `secrets` (declared secret names mounted as files) | - |
 | `services.<name>.environment` | the application's own variables for that service: a plain value, or `secret://<declared secret>` (mounted as a file in a container, resolved by `pso dev` for a process; never written in a generated file) | - |
 | `services.<name>.authentication` | `infrastructure` (the service validates tokens of the environment's identity provider, configured by PSO) or `application` (the application configures token validation itself; PSO gives this service no `PSO_JWT_*` setting) | `infrastructure` |
 | `services.<name>.volumes` | persistent named volumes: `{ "uploads": "/var/lib/app/uploads" }` becomes the volume `<service>-uploads`, kept by `pso docker:down` | - |
@@ -22868,6 +22929,23 @@ This is the contract of the reference workspace (`support/fixtures/pso-reference
 | `environments.<name>.redis` | `provider`: `container` (PSO runs it), `external` (the address is the supplied secret `redis-url`) or `none`; `port`: loopback port of the dependencies stack for `pso dev` | `container`, `6379` |
 | `secrets.<name>` | declared application secrets: `description`, `generate: "random"` (development only) | - |
 | `docker` | Compose `project` name, `logs` (`maxSize`, `maxFile`), default `resources`, `images` (`nginx` for the shells and the pso-dev key server, `postgres`, `keycloak`, `redis`; the edge always runs the framework's own image) | `<workspace>-<env>`, `10m`/3 |
+
+### Calls between services
+
+The orchestrator receives every service as an upstream. A service that calls another one directly, without going through the orchestrator, names it in `calls`:
+
+```json
+{
+  "services": {
+    "orders": { "calls": ["catalog"], "environment": { "PSO_UPSTREAM_CATALOG_AUTH": "client-credentials" } },
+    "catalog": { "mtls": true }
+  }
+}
+```
+
+The `orders` container then receives the same upstream variables as the orchestrator: `PSO_UPSTREAM_CATALOG` (`catalog:<port>` on the private network), `PSO_UPSTREAM_CATALOG_PREFIX`, `PSO_UPSTREAM_CATALOG_TLS=true` and `PSO_UPSTREAM_CATALOG_TLS_CA_FILE`. When the target requires mutual TLS, PSO issues the caller its own client certificate (`orders-client`, never the orchestrator's) and sets `PSO_UPSTREAM_CATALOG_TLS_CERT_FILE` and `_TLS_KEY_FILE`. The ASP.NET Core, Laravel, FastAPI and Django kits read these variables; a Spring service declares its destinations in `application.yml` (`pso.http.services`).
+
+The address, prefix and TLS variables stay PSO's. How the application calls the service is its own: `PSO_UPSTREAM_<NAME>_AUTH`, `_AUTH_SCOPE`, `_AUTH_AUDIENCE`, `_AUTH_RESOURCE`, `_RETRY_*` and `_CIRCUIT_*` may be set in `environment`. A name in `calls` that the workspace does not declare, the service itself or the orchestrator is refused (`PSO_INFRA_CALLS`).
 
 ### Redis, application settings and authentication
 
@@ -22898,8 +22976,9 @@ They are errors, not warnings, because each one would produce an environment tha
 - `PSO_INFRA_IDENTITY_DEV`: the `pso-dev` identity cannot serve a production environment. `PSO_INFRA_DEV_TOKEN_PRODUCTION`: `dev-token` sign-in is refused in production.
 - `PSO_INFRA_HOST_CONFLICT`: two shells on one host with overlapping base paths (a shell at `/` would swallow `/admin/`), or a shell on the API's or the identity provider's host.
 - `PSO_INFRA_UNKNOWN_SERVICE`, `PSO_INFRA_UNKNOWN_FRONTEND`, `PSO_INFRA_UNKNOWN_SECRET`: the contract names something the workspace does not declare.
+- `PSO_INFRA_CALLS`: `calls` names a service the workspace does not declare, the service itself, or the orchestrator; or the orchestrator declares `calls` (it already receives every service).
 - `PSO_INFRA_RESERVED_NAME`: a service named `edge`, `idp`, `redis`, `*-db` or `*-client` would collide with the generated topology.
-- `PSO_INFRA_ENV_RESERVED`: `environment` (or `redis.clients`) names a variable PSO manages (`PORT`, `HOST`, `PSO_UPSTREAM_*`, `PSO_HTTP_TLS_*`, `SERVER_SSL_*`, `DB_URL`, `SPRING_CONFIG_IMPORT`, `PSO_SECRET_FILES`, ...), or an identity setting (`PSO_JWT_*`) of a service whose authentication is the infrastructure's. A typo in the contract can never switch TLS off or replace the identity provider.
+- `PSO_INFRA_ENV_RESERVED`: `environment` (or `redis.clients`) names a variable PSO manages (`PORT`, `HOST`, the address, prefix and TLS variables of `PSO_UPSTREAM_*`, `PSO_HTTP_TLS_*`, `SERVER_SSL_*`, `DB_URL`, `SPRING_CONFIG_IMPORT`, `PSO_SECRET_FILES`, ...), or an identity setting (`PSO_JWT_*`) of a service whose authentication is the infrastructure's. A typo in the contract can never switch TLS off or replace the identity provider.
 - `PSO_INFRA_SECRET_IN_CONTRACT` also covers `environment`: a variable named like a credential (`*_PASSWORD`, `*_SECRET`, `*_TOKEN`, `*_API_KEY`, ...) with a plain value, a private key, a JWT or a URL with credentials. Declare a secret and write `secret://<name>`.
 - `PSO_INFRA_REPLICAS`: several replicas in an environment that publishes every service on its own host port.
 
@@ -23988,7 +24067,7 @@ Start with [the CLI workflow](cli/workflow.md) to see which commands write files
 | [`pso make:listener`](cli/make-listener.md) | Generate a LOCAL Spring @EventListener for the application event of the same name (same process). For an event from another service use make:dispatch-handler |
 | [`pso make:mapper`](cli/make-mapper.md) | Generate a mapper. Orchestrator (modular): a mapping function in modules/<module>/mappers/; Spring: a mapper component (layered: application/mapper) |
 | [`pso make:middleware`](cli/make-middleware.md) | Generate a middleware in src/.app/middlewares/ (orchestrator; 0.1: src/middlewares/). It runs only for the routes that name it in ROUTES.pso.ts |
-| [`pso make:migration`](cli/make-migration.md) | Create the next Flyway migration (V<n>__<name>.sql) in a PostgreSQL-backed service |
+| [`pso make:migration`](cli/make-migration.md) | Create the next database migration of a PostgreSQL-backed service, with its runtime's own tool: Flyway (V<n>__<name>.sql) for Spring Boot, a Laravel migration, `dotnet ef migrations add`, an Alembic revision or `manage.py makemigrations` |
 | [`pso make:module`](cli/make-module.md) | Create an HTTP module: MODULE.pso.ts + an empty ROUTES.pso.ts (no endpoint is exposed yet) |
 | [`pso make:notifier`](cli/make-notifier.md) | Generate a typed Spring publisher for a channel event (a record and a service on PsoChannelPublisher; --durable stores the event in the transactional outbox) |
 | [`pso make:port`](cli/make-port.md) | Generate a port interface (Spring, 0.1 hexagonal layout only: ports/; the layered structure has no ports) |
@@ -30105,19 +30184,19 @@ pso make:middleware correlation --service gateway
 
 # pso make:migration
 
-> Create the next Flyway migration (V<n>__<name>.sql) in a PostgreSQL-backed service
+> Create the next database migration of a PostgreSQL-backed service, with its runtime's own tool: Flyway (V<n>__<name>.sql) for Spring Boot, a Laravel migration, `dotnet ef migrations add`, an Alembic revision or `manage.py makemigrations`
 
-Create the next Flyway migration (V<n>__<name>.sql) in a PostgreSQL-backed service.
+Create the next database migration of a PostgreSQL-backed service, with its runtime's own tool: Flyway (V<n>__<name>.sql) for Spring Boot, a Laravel migration, `dotnet ef migrations add`, an Alembic revision or `manage.py makemigrations`.
 
 ## Usage
 
 ```text
-pso make:migration <name> --service <name> [--dry-run] [--json]
+pso make:migration <name> --service <name> [--toolchain auto|native|docker] [--dry-run] [--json]
 ```
 
 ## Flags
 
-`--service`, `--dry-run`, `--json`.
+`--service`, `--toolchain`, `--dry-run`, `--json`.
 
 ## Examples
 
@@ -38653,9 +38732,11 @@ Read by the generated `docker-compose.yml`, from `.env` next to it (not by the a
 | `<project>/.env` | that project only |
 | `<project>/.env.<environment>` | that project, that environment |
 | the environment `pso dev` runs in | explicit: it always wins over files |
-| `PORT`, `HOST`, `PSO_WORKSPACE`, `PSO_SERVICE` | set by `pso dev` from `pso.workspace.json`; a file cannot change them |
+| `PORT`, `HOST`, `PSO_WORKSPACE`, `PSO_SERVICE`; for ASP.NET Core, Laravel, FastAPI and Django also `PSO_SERVICE_NAME` and `PSO_SERVICE_PREFIX` | set by `pso dev` from `pso.workspace.json`; a file cannot change them |
 
-`<environment>` is `PSO_ENV` (default `development`). `<workspace>/.env` is **not** read: that file belongs to Docker Compose. For `production` no file is read at all. Details and examples: [environment configuration](devops/environment-configuration.md).
+`<environment>` is `PSO_ENV` (default `development`). `<workspace>/.env` is **not** read: that file belongs to Docker Compose. For `production` no file is read at all.
+
+`pso dev` starts no database for an ASP.NET Core, Laravel, FastAPI or Django service: when the service declares one and `PSO_DB_HOST` is not set, it says so and names the two ways to provide it (`pso dev --with-dependencies`, or `PSO_DB_HOST`, `PSO_DB_PORT`, `PSO_DB_NAME`, `PSO_DB_USER` and `PSO_DB_PASSWORD` in the service's `.env`). Those runtimes' variables are listed in their [configuration pages](backends/dotnet/configuration.md). Details and examples: [environment configuration](devops/environment-configuration.md).
 
 ## Preferred names and compatibility aliases
 

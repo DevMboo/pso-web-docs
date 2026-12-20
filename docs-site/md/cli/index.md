@@ -157,7 +157,7 @@ Start with [the CLI workflow](cli/workflow.md) to see which commands write files
 | [`pso make:listener`](cli/make-listener.md) | Generate a LOCAL Spring @EventListener for the application event of the same name (same process). For an event from another service use make:dispatch-handler |
 | [`pso make:mapper`](cli/make-mapper.md) | Generate a mapper. Orchestrator (modular): a mapping function in modules/<module>/mappers/; Spring: a mapper component (layered: application/mapper) |
 | [`pso make:middleware`](cli/make-middleware.md) | Generate a middleware in src/.app/middlewares/ (orchestrator; 0.1: src/middlewares/). It runs only for the routes that name it in ROUTES.pso.ts |
-| [`pso make:migration`](cli/make-migration.md) | Create the next Flyway migration (V<n>__<name>.sql) in a PostgreSQL-backed service |
+| [`pso make:migration`](cli/make-migration.md) | Create the next database migration of a PostgreSQL-backed service, with its runtime's own tool: Flyway (V<n>__<name>.sql) for Spring Boot, a Laravel migration, `dotnet ef migrations add`, an Alembic revision or `manage.py makemigrations` |
 | [`pso make:module`](cli/make-module.md) | Create an HTTP module: MODULE.pso.ts + an empty ROUTES.pso.ts (no endpoint is exposed yet) |
 | [`pso make:notifier`](cli/make-notifier.md) | Generate a typed Spring publisher for a channel event (a record and a service on PsoChannelPublisher; --durable stores the event in the transactional outbox) |
 | [`pso make:port`](cli/make-port.md) | Generate a port interface (Spring, 0.1 hexagonal layout only: ports/; the layered structure has no ports) |
