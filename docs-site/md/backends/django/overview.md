@@ -111,7 +111,7 @@ pso infra:apply
 pso dev --service billing --with-dependencies   # billing-db in Docker, then billing
 ```
 
-In a workspace without `pso.infra.json`, `pso dev` says at start that no database is configured. Give it in the service's own `services/billing/.env`, which `pso dev` reads ([environment files](devops/environment-configuration.md)):
+In a workspace without `pso.infra.json`, `pso dev` says at start that no database is configured. Give it in the service's own `services/billing/.env`, which `pso dev` reads ([environment files](operations/local/environment-configuration.md)):
 
 ```ini title="services/billing/.env (yours: add .env to .gitignore)"
 PSO_DB_HOST=127.0.0.1
@@ -125,7 +125,7 @@ The container image is the production path. `pso docker:build` copies the PSO wh
 
 ## How it fits the workspace
 
-The orchestrator routes `/billing/**` to the service under its declared prefix and forwards the caller's token on guarded routes. The service validates that token again: the orchestrator's check is an early filter, not the service's security ([security integration](microservices/security-integration.md)). Other services reach it by name through `PSO_UPSTREAM_BILLING`, and it reaches them the same way ([HTTP client](backends/django/http-client.md)).
+The orchestrator routes `/billing/**` to the service under its declared prefix and forwards the caller's token on guarded routes. The service validates that token again: the orchestrator's check is an early filter, not the service's security ([security integration](backends/security-integration.md)). Other services reach it by name through `PSO_UPSTREAM_BILLING`, and it reaches them the same way ([HTTP client](backends/django/http-client.md)).
 
 | Command | What it runs for a Django service |
 |---|---|
@@ -143,4 +143,4 @@ The orchestrator routes `/billing/**` to the service under its declared prefix a
 ## Limits
 
 - With more than one application, `pso make:controller`, `make:dto`, `make:service` and `make:dispatch-handler` cannot choose one (they refuse `--app`); `make:entity` and `make:middleware` accept `--app <name>`.
-- What PSO does not generate for any runtime is listed in [Backend runtimes](microservices/runtimes.md#limits-and-what-is-not-supported).
+- What PSO does not generate for any runtime is listed in [Backend runtimes](backends/runtimes.md#limits-and-what-is-not-supported).

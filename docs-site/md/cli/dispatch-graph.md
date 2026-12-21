@@ -31,4 +31,4 @@ pso dispatch:graph --mermaid
 
 ## See also
 
-- [dispatch/visualization](dispatch/visualization.md)
+- [dispatch/operate/visualization](dispatch/operate/visualization.md)

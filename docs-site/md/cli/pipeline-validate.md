@@ -36,4 +36,4 @@ pso pipeline:validate production --json
 
 ## See also
 
-- [cloud/deployment-declarations](cloud/deployment-declarations.md)
+- [operations/servers/deployment-declarations](operations/servers/deployment-declarations.md)

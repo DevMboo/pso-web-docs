@@ -4,7 +4,7 @@
 
 The orchestrator is the single public entry point of a workspace. It validates tokens, applies route policy and forwards to services. It holds **no domain logic**; that belongs in the microservices.
 
-New projects use the [official modular structure](architecture/typescript-orchestrator.md). Existing 0.1 projects keep their `src/routes/` layout; [structure inspection](architecture/structure-migration.md) plans a migration without moving files.
+New projects use the [official modular structure](concepts/structure/typescript-orchestrator.md). Existing 0.1 projects keep their `src/routes/` layout; [structure inspection](concepts/structure/structure-migration.md) plans a migration without moving files.
 
 ```tree title="The orchestrator source layout"
 gateway/
@@ -41,12 +41,12 @@ gateway/
 | protecting itself and the services | body, header and connection limits, rate limiting, request timeouts |
 | forwarding | `Upstream.forward` or `UpstreamClient` to a declared service, with header hygiene and caller credentials only when requested |
 | answering consistently | RFC 9457 problems with stable codes and a correlation id |
-| being observable | logs, metrics, traces ([logging](devops/logging.md), [observability](devops/observability.md)) |
-| validating the bodies it owns | `@Body(Dto)` ([DTO validation](orchestrator/dto-validation.md)) |
+| being observable | logs, metrics, traces ([logging](operations/observability/logging.md), [observability](operations/observability/observability.md)) |
+| validating the bodies it owns | `@Body(Dto)` ([DTO validation](orchestrator/requests/dto-validation.md)) |
 
 ## What it is not responsible for
 
-Business rules, persistence, and anything that must survive a restart. If you find yourself adding a database to the orchestrator, the logic probably belongs in a service ([controller or service?](decisions/controller-or-service.md)). This is also why it has no transactional outbox ([why](decisions/why-no-typescript-outbox.md)).
+Business rules, persistence, and anything that must survive a restart. If you find yourself adding a database to the orchestrator, the logic probably belongs in a service ([controller or service?](concepts/choices/controller-or-service.md)). This is also why it has no transactional outbox ([why](concepts/why/why-no-typescript-outbox.md)).
 
 ## Key properties
 
@@ -54,7 +54,7 @@ Business rules, persistence, and anything that must survive a restart. If you fi
 - **Declared exposure.** Only routes declared in `ROUTES.pso.ts` of a valid module exist ([Routing](orchestrator/routes.md)).
 - **Framework-owned runtime.** `@pso/http` provides decorators, `defineRoutes`, dependency injection, the HTTP server, the proxy, rate limiting and logging. `@pso/core` provides `defineModule`, validation and discovery.
 - **Declared upstreams.** Services come from `pso.workspace.json` in development and from `PSO_UPSTREAM_<NAME>=host:port` in production; there is no port scanning.
-- **Secure service connections.** The infrastructure engine configures TLS and optional mutual TLS from declarations; the orchestrator and Spring services check identity and access independently ([security and certificates](infrastructure/security-and-certificates.md)).
+- **Secure service connections.** The infrastructure engine configures TLS and optional mutual TLS from declarations; the orchestrator and Spring services check identity and access independently ([security and certificates](operations/engine/security-and-certificates.md)).
 - **Stateless.** Any instance can serve any request, which is what lets you run several behind a load balancer.
 
 **HTTP request lifecycle.** The order in which the PSO orchestrator runtime handles a request, as implemented in @pso/http.
@@ -76,15 +76,15 @@ Business rules, persistence, and anything that must survive a restart. If you fi
 [forward] controller action -> Spring service | token checked again
 ```
 
-Every stage that can refuse a request has its own status and code; see [Request and response lifecycle](orchestrator/request-lifecycle.md) for the table, with real examples of `401`, `403`, `404` and `503`.
+Every stage that can refuse a request has its own status and code; see [Request and response lifecycle](orchestrator/requests/request-lifecycle.md) for the table, with real examples of `401`, `403`, `404` and `503`.
 
 ## Deploying and scaling
 
 | Concern | Guidance |
 |---|---|
 | instances | run as many as you need; no sticky sessions are required |
-| rate limiting | the default budget is per instance; use the Redis provider when instances must share one ([decision](decisions/local-or-distributed-rate-limit.md)) |
-| upstream addresses | `PSO_UPSTREAM_<NAME>=host:port`; in production a remote upstream needs TLS unless explicitly marked `allowPlaintext` ([service identity](security/service-identity.md)) |
+| rate limiting | the default budget is per instance; use the Redis provider when instances must share one ([decision](concepts/choices/local-or-distributed-rate-limit.md)) |
+| upstream addresses | `PSO_UPSTREAM_<NAME>=host:port`; in production a remote upstream needs TLS unless explicitly marked `allowPlaintext` ([service identity](security/transport/service-identity.md)) |
 | configuration | environment variables and `pso.config.<env>.json` ([configuration](concepts/configuration.md)) |
 | health | `GET /health/live` and `GET /health/ready` (public) |
 | shutdown | on `SIGTERM` it stops background work and closes connections; take it out of rotation first ([lifecycle](concepts/runtime-lifecycle.md)) |

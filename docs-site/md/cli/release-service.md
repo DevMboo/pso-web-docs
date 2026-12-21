@@ -31,4 +31,4 @@ pso release:service production restart catalog --yes
 
 ## See also
 
-- [cloud/deploy-a-release](cloud/deploy-a-release.md)
+- [operations/servers/deploy-a-release](operations/servers/deploy-a-release.md)

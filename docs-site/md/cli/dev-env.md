@@ -58,5 +58,5 @@ gateway   (infrastructure environment "local": .infra/env/local/gateway.env)
 
 ## See also
 
-- [devops/development-environment](devops/development-environment.md)
-- [infrastructure/contract](infrastructure/contract.md)
+- [operations/local/development-environment](operations/local/development-environment.md)
+- [operations/engine/contract](operations/engine/contract.md)

@@ -11,7 +11,7 @@
 
 There are three ways to extend PSO, from the lightest to the heaviest:
 
-- **Application code** extends the runtime through guards, middleware, filters, providers and DTO validators ([guards](orchestrator/guards.md), [middleware and filters](orchestrator/middleware-and-filters.md), [DTO validation](orchestrator/dto-validation.md)). No framework change.
+- **Application code** extends the runtime through guards, middleware, filters, providers and DTO validators ([guards](orchestrator/requests/guards.md), [middleware and filters](orchestrator/requests/middleware-and-filters.md), [DTO validation](orchestrator/requests/dto-validation.md)). No framework change.
 - **A plugin** adds generators, validation rules and commands to one workspace, as data: a folder with a `pso-plugin.json` manifest, registered with `pso plugin:add`. No framework change either.
 - **A framework change** adds resource kinds, built-in commands and documentation pages to PSO's own sources (the last part of this page).
 
@@ -27,7 +27,7 @@ A plugin is a folder: a directory of the workspace (`plugins/audit`) or an npm p
 
 Most plugins need no code: a generator is a template folder and a rule is a pattern.
 
-**What PSO never does with a plugin.** Discovery, `pso validate`, `pso doctor`, `pso plugin:list`, Studio and `pso ai:context` read the manifest and hash the plugin's files; they never import, require or run any of them ([why discovery does not execute code](decisions/why-no-code-execution-in-discovery.md)). Nothing is downloaded: an npm plugin is installed by you, with npm, before it is registered. A plugin cannot replace or shadow a built-in command, and it cannot take a built-in command family as its name (a plugin named `deploy` or `make` is refused).
+**What PSO never does with a plugin.** Discovery, `pso validate`, `pso doctor`, `pso plugin:list`, Studio and `pso ai:context` read the manifest and hash the plugin's files; they never import, require or run any of them ([why discovery does not execute code](concepts/why/why-no-code-execution-in-discovery.md)). Nothing is downloaded: an npm plugin is installed by you, with npm, before it is registered. A plugin cannot replace or shadow a built-in command, and it cannot take a built-in command family as its name (a plugin named `deploy` or `make` is refused).
 
 ### A complete plugin
 
@@ -320,7 +320,7 @@ A `KindSpec` says which suffix identifies a kind, which directory owns it and ho
 
 ## Next steps
 
-- [Why discovery does not execute application code](decisions/why-no-code-execution-in-discovery.md)
+- [Why discovery does not execute application code](concepts/why/why-no-code-execution-in-discovery.md)
 - [Structural discovery](concepts/structural-discovery.md)
-- [Guards](orchestrator/guards.md)
-- [Architecture decisions](decisions/why-cli-manages-infrastructure.md)
+- [Guards](orchestrator/requests/guards.md)
+- [Architecture decisions](concepts/why/why-cli-manages-infrastructure.md)

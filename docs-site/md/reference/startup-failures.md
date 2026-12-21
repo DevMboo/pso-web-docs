@@ -16,7 +16,7 @@ PSO_LOG_FORMAT=json node dist/main.js
 {"ts":"2026-11-08T16:54:40.066Z","level":"info","msg":"orchestrator listening","component":"http","host":"127.0.0.1","port":3100,"routes":3,"modules":1}
 ```
 
-(The port was 3100 in the run. Logs are JSON because `PSO_LOG_FORMAT=json` was set; in a terminal you see the pretty, coloured form of the same events: [logging](devops/logging.md).)
+(The port was 3100 in the run. Logs are JSON because `PSO_LOG_FORMAT=json` was set; in a terminal you see the pretty, coloured form of the same events: [logging](operations/observability/logging.md).)
 
 ## How to read a start-up failure
 
@@ -61,7 +61,7 @@ Reproduced in [Validation errors, one by one](reference/diagnostics-catalog.md) 
 {"ts":"2026-11-08T16:54:40.940Z","level":"error","msg":"startup failed","error":"security initialization failed; the application did not start and no route is active","diagnostics":["PSO_SEC_JWKS_INSECURE"]}
 ```
 
-**Why.** Whoever can alter that response chooses which keys your service trusts. **Fix.** Use `https`. Plain `http` is accepted only for loopback in development (the CRUD tutorial serves `keys/jwks.json` on `127.0.0.1`: [Build a CRUD API](architecture/manual-crud-0-1.md#12-give-both-services-a-way-to-verify-tokens)).
+**Why.** Whoever can alter that response chooses which keys your service trusts. **Fix.** Use `https`. Plain `http` is accepted only for loopback in development (the CRUD tutorial serves `keys/jwks.json` on `127.0.0.1`: [Build a CRUD API](concepts/structure/manual-crud-0-1.md#12-give-both-services-a-way-to-verify-tokens)).
 
 ## 5. Production and a remote plaintext upstream
 
@@ -71,7 +71,7 @@ Reproduced in [Validation errors, one by one](reference/diagnostics-catalog.md) 
 {"ts":"2026-11-08T16:54:40.273Z","level":"error","msg":"startup failed","error":"invalid upstream security configuration:\n - catalog: production requires TLS to non-loopback upstreams (set the TLS settings, or allowPlaintext: true to accept the risk explicitly); catalog.internal is reached over plain HTTP: set PSO_UPSTREAM_CATALOG_TLS=true (with PSO_UPSTREAM_CATALOG_TLS_CA_FILE for a private CA), or, for this upstream only, PSO_UPSTREAM_CATALOG_ALLOW_PLAINTEXT=true\nnothing was started","diagnostics":[]}
 ```
 
-**Fix.** Configure TLS for the upstream ([service identity and mTLS](security/service-identity.md)). `allowPlaintext: true` exists for networks where something else (a service mesh, for example) encrypts the hop; setting it only to silence this error trades a visible failure for an invisible exposure. In development the same address starts, because the rule is for production.
+**Fix.** Configure TLS for the upstream ([service identity and mTLS](security/transport/service-identity.md)). `allowPlaintext: true` exists for networks where something else (a service mesh, for example) encrypts the hop; setting it only to silence this error trades a visible failure for an invisible exposure. In development the same address starts, because the rule is for production.
 
 ## 6. A value out of range (`PSO_CONFIG_INVALID_VALUE`)
 
@@ -148,12 +148,12 @@ The same release happens for every start-up failure after something was acquired
 
 - Starting the process, seeing no output in the browser, and not reading the log: a refusal prints one line and exits.
 - Setting `allowPlaintext` or lowering a limit to make the error go away.
-- Putting secrets in `pso.config.json`: use environment references ([secrets](security/secrets.md)).
+- Putting secrets in `pso.config.json`: use environment references ([secrets](security/transport/secrets.md)).
 - Trusting that a typo in a setting name will be reported at start-up. It will not.
 
 ## Next steps
 
 - [Validation errors, one by one](reference/diagnostics-catalog.md)
 - [Security configuration](security/security-configuration.md)
-- [TLS and mutual TLS](security/tls-and-mtls.md)
+- [TLS and mutual TLS](security/transport/tls-and-mtls.md)
 - [Configuration resolution](concepts/configuration.md)

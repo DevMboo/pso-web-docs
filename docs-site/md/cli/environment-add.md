@@ -35,4 +35,4 @@ pso environment:add staging --connection stg --repo https://git.example.com/shop
 
 ## See also
 
-- [cloud/environments](cloud/environments.md)
+- [operations/servers/environments](operations/servers/environments.md)

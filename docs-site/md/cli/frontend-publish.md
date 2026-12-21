@@ -46,4 +46,4 @@ mei-customers 0.2.0 is active (previous: 0.1.0; signed by release-1)
 
 ## See also
 
-- [frontend/releases](frontend/releases.md)
+- [frontend/ship/releases](frontend/ship/releases.md)

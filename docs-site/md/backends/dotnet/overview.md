@@ -86,7 +86,7 @@ tests/Billing.Tests/
   ProductsApiTests.cs            # the API through the real pipeline, on SQLite
 ```
 
-The `src/Billing` project is a working reference CRUD for products. It exposes the same API as the Spring Boot, Laravel, FastAPI and Django templates, with the same scopes and the same problem responses. [Backend runtimes](microservices/runtimes.md#the-same-endpoint-in-each-runtime) compares it with the other runtimes, and [Database](backends/dotnet/database.md) walks through its layers. `--template empty` leaves the product files and `Data/Migrations/` out, and the shared files (`Program.cs`, the `DbContext`) do not mention products: the service builds and `pso test` runs `HealthTests.cs`.
+The `src/Billing` project is a working reference CRUD for products. It exposes the same API as the Spring Boot, Laravel, FastAPI and Django templates, with the same scopes and the same problem responses. [Backend runtimes](backends/runtimes.md#the-same-endpoint-in-each-runtime) compares it with the other runtimes, and [Database](backends/dotnet/database.md) walks through its layers. `--template empty` leaves the product files and `Data/Migrations/` out, and the shared files (`Program.cs`, the `DbContext`) do not mention products: the service builds and `pso test` runs `HealthTests.cs`.
 
 ## Program.cs
 
@@ -155,9 +155,9 @@ pso test --service billing         # dotnet test (xUnit v3), reported in the PSO
 pso dev --docker --service billing # the service in its container, with its database
 ```
 
-Each command uses the installed .NET SDK when it is 10.0.100 or later, and otherwise the pinned image `mcr.microsoft.com/dotnet/sdk:10.0.404-noble`. PSO never installs .NET. `pso doctor` shows which one this machine will use ([tools](microservices/runtimes.md#tools-installed-or-the-pinned-toolchain-image)).
+Each command uses the installed .NET SDK when it is 10.0.100 or later, and otherwise the pinned image `mcr.microsoft.com/dotnet/sdk:10.0.404-noble`. PSO never installs .NET. `pso doctor` shows which one this machine will use ([tools](backends/runtimes.md#tools-installed-or-the-pinned-toolchain-image)).
 
-`pso dev --docker` builds the image from the generated `Dockerfile` and starts the service next to its PostgreSQL. It runs over TLS, with the certificates and environment the infrastructure engine wrote for the local environment. Run `pso infra:init` and `pso infra:apply` once first ([development environment](devops/development-environment.md)). The image runs as the non-root user of the official .NET image. `pso docker:build` and `pso docker:up` are the same steps without following the logs.
+`pso dev --docker` builds the image from the generated `Dockerfile` and starts the service next to its PostgreSQL. It runs over TLS, with the certificates and environment the infrastructure engine wrote for the local environment. Run `pso infra:init` and `pso infra:apply` once first ([development environment](operations/local/development-environment.md)). The image runs as the non-root user of the official .NET image. `pso docker:build` and `pso docker:up` are the same steps without following the logs.
 
 Without `--docker`, `pso dev` starts the service as a local process with `dotnet watch run --project src/Billing --non-interactive`, so code changes reload. Keep these points in mind:
 
@@ -166,7 +166,7 @@ Without `--docker`, `pso dev` starts the service as a local process with `dotnet
 
 ## How it fits the workspace
 
-The orchestrator reaches the service at its port and prefix, both recorded in `pso.workspace.json`. It forwards a request with the caller's verified token, and the service checks the token again ([security integration](microservices/security-integration.md)). The service validates tokens itself and doesn't trust the network.
+The orchestrator reaches the service at its port and prefix, both recorded in `pso.workspace.json`. It forwards a request with the caller's verified token, and the service checks the token again ([security integration](backends/security-integration.md)). The service validates tokens itself and doesn't trust the network.
 
 The service also takes part in the shared tooling. `pso validate` and `pso dispatch:validate` read its `dispatch/*.events.json`. `pso make:client` reads the contracts of the services it calls. `pso infra:apply` writes its certificates, secrets and environment files. `pso test` runs its tests next to every other project's.
 
@@ -194,7 +194,7 @@ A service-specific development command replaces the generated one, and `pso dev`
 
 ## What is not supported
 
-PSO generates no other .NET project shapes: no Razor Pages, Blazor, gRPC or worker-only template. The generated project is a single web API. You can add projects to the solution yourself. Other limits shared by every runtime are listed in [Backend runtimes](microservices/runtimes.md#limits-and-what-is-not-supported).
+PSO generates no other .NET project shapes: no Razor Pages, Blazor, gRPC or worker-only template. The generated project is a single web API. You can add projects to the solution yourself. Other limits shared by every runtime are listed in [Backend runtimes](backends/runtimes.md#limits-and-what-is-not-supported).
 
 ## Next steps
 

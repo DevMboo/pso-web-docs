@@ -40,7 +40,7 @@ Production builds must use an immutable version: set `pso.version` to a release,
 
 ## Containers
 
-`docker:init` builds a Spring service inside a Docker build, where your local `~/.m2` is not visible. Use `pso docker:init --vendor` to copy the matching artifacts into the service for its image build, or provide a Maven repository the build can reach. Container builds with vendored artifacts are covered by the [Docker workflow](devops/docker.md); the PSO artifacts are not on Maven Central.
+`docker:init` builds a Spring service inside a Docker build, where your local `~/.m2` is not visible. Use `pso docker:init --vendor` to copy the matching artifacts into the service for its image build, or provide a Maven repository the build can reach. Container builds with vendored artifacts are covered by the [Docker workflow](operations/containers/docker.md); the PSO artifacts are not on Maven Central.
 
 ## Common mistakes
 
@@ -51,4 +51,4 @@ Production builds must use an immutable version: set `pso.version` to a release,
 ## Next steps
 
 - [Maven dependencies](backends/spring/maven-dependencies.md)
-- [Build and deploy](devops/build-and-deploy.md)
+- [Build and deploy](operations/containers/build-and-deploy.md)

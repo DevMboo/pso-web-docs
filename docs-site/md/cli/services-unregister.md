@@ -31,4 +31,4 @@ pso services:unregister catalog
 
 ## See also
 
-- [microservices/service-registration](microservices/service-registration.md)
+- [backends/service-registration](backends/service-registration.md)

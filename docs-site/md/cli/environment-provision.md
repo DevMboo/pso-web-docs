@@ -30,4 +30,4 @@ pso environment:provision production --yes
 
 ## See also
 
-- [cloud/nginx-and-existing-infrastructure](cloud/nginx-and-existing-infrastructure.md)
+- [operations/servers/nginx-and-existing-infrastructure](operations/servers/nginx-and-existing-infrastructure.md)

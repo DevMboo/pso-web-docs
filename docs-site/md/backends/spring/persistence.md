@@ -40,7 +40,7 @@ and the history is queryable (`SELECT version, description, success FROM flyway_
 
 ## Services created before 2026-11-14: the `outbox_event` table
 
-Earlier versions of the PostgreSQL service template shipped a first migration, `V1__outbox.sql`, that created a table named `outbox_event`. Nothing in PSO reads or writes it: the transactional outbox of PSO Dispatch is the `pso_outbox` table that `pso dispatch:outbox` adds ([Outbox](dispatch/outbox.md)). New services no longer get that migration, so a generated service contains only tables you or a PSO command asked for.
+Earlier versions of the PostgreSQL service template shipped a first migration, `V1__outbox.sql`, that created a table named `outbox_event`. Nothing in PSO reads or writes it: the transactional outbox of PSO Dispatch is the `pso_outbox` table that `pso dispatch:outbox` adds ([Outbox](dispatch/operate/outbox.md)). New services no longer get that migration, so a generated service contains only tables you or a PSO command asked for.
 
 In a service that already has it:
 
@@ -64,7 +64,7 @@ DROP TABLE outbox_event;
 | H2 for quick local work | `pso database:enable h2` (local profile only; refused in staging/prod) |
 | a database while developing, with nothing installed | `pso dev`: the embedded development PostgreSQL, when the service receives no `DB_URL` |
 | run against your own PostgreSQL locally | start one (the CRUD page shows a Docker command), set `DB_URL`, `DB_USER`, `DB_PASSWORD` |
-| events with your data in one transaction | `pso dispatch:outbox` ([decision](decisions/outbox-or-direct-publish.md)) |
+| events with your data in one transaction | `pso dispatch:outbox` ([decision](concepts/choices/outbox-or-direct-publish.md)) |
 
 ## Common mistakes
 
@@ -87,5 +87,5 @@ DROP TABLE outbox_event;
 ## Next steps
 
 - [PostgreSQL CRUD](backends/spring/postgresql-crud.md)
-- [JPA or JDBC?](decisions/jpa-or-jdbc.md)
+- [JPA or JDBC?](concepts/choices/jpa-or-jdbc.md)
 - [Database selection and H2](backends/spring/database-and-h2.md)

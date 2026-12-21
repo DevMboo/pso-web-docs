@@ -149,4 +149,4 @@ Recovery is always the same: fix the file, run `pso validate`, read the first di
 
 - [First orchestrator](getting-started/first-orchestrator.md)
 - [First microservice](getting-started/first-microservice.md)
-- [Service registration](microservices/service-registration.md)
+- [Service registration](backends/service-registration.md)

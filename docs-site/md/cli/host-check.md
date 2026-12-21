@@ -46,4 +46,4 @@ OK: staging-host can run "staging"
 
 ## See also
 
-- [infrastructure/remote-hosts](infrastructure/remote-hosts.md)
+- [operations/servers/remote-hosts](operations/servers/remote-hosts.md)

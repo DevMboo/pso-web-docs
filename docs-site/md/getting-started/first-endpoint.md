@@ -34,7 +34,7 @@ GET     /customers               customer.findAll        -> catalog        guard
 
 `routes:list` also shows the six routes of the reference `products` module the two projects were created with. `make:resource` is the
 smallest way to expose a service endpoint: a **forwarding** route, a Spring controller and a mirrored contract (both copies are
-checked for drift). For a complete, database-backed resource use `pso make:crud` ([Generators](architecture/generators.md)).
+checked for drift). For a complete, database-backed resource use `pso make:crud` ([Generators](concepts/structure/generators.md)).
 
 ## 3. The generated code
 
@@ -205,7 +205,7 @@ Read it from the top: a `WARN` line says **why** a request was refused (`reason=
 3. `CustomerController.findAll` ran and called `Upstream.forward(req, res, "catalog")`.
 4. `catalog` is declared in the workspace at its declared port, but nothing answered: the connection was refused, so the framework answered `503` with the stable code `PSO_UPSTREAM_UNAVAILABLE`.
 
-For the full order of stages see [Request and response lifecycle](orchestrator/request-lifecycle.md).
+For the full order of stages see [Request and response lifecycle](orchestrator/requests/request-lifecycle.md).
 
 ## 7. Variations
 
@@ -213,7 +213,7 @@ For the full order of stages see [Request and response lifecycle](orchestrator/r
 |---|---|
 | a public read endpoint | `pso make:route reports summary --method GET --path /summary --public --service gateway` (public is allowed for `GET` only) |
 | a write endpoint | add `--method POST` and a separate scope such as `customers:write`; never reuse a read scope |
-| the gateway to answer by itself | use a route without `--upstream`; add [DTO validation](orchestrator/dto-validation.md) for the body |
+| the gateway to answer by itself | use a route without `--upstream`; add [DTO validation](orchestrator/requests/dto-validation.md) for the body |
 | to call a different service | change `--service`/`metadata.service`; it must be a declared service |
 
 ## 8. Common mistakes
@@ -238,6 +238,6 @@ The validation rows are reproduced in [Validation errors, one by one](reference/
 
 ## Next steps
 
-- [Validate request bodies](orchestrator/dto-validation.md)
-- [Request and response lifecycle](orchestrator/request-lifecycle.md)
+- [Validate request bodies](orchestrator/requests/dto-validation.md)
+- [Request and response lifecycle](orchestrator/requests/request-lifecycle.md)
 - [Build a CRUD API](tutorials/crud-api.md)

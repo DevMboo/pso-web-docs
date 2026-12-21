@@ -17,7 +17,7 @@ The steps, in the order the framework performs and logs them (security and telem
 
 1. Reads the effective configuration (variables, `PSO_CFG_*`, `pso.config*.json`), including logging and HTTP limits. An invalid value stops start-up.
 2. Loads the named guards, middleware, filters and interceptors from the compiled app directory (`.app/guards/`, `.app/middlewares/`, `.app/filters/`, `.app/interceptors/`), including module-local ones (`modules/<module>/guards/`).
-3. Loads every `modules/<module>/MODULE.pso.js` and its `routes/ROUTES.pso.js`. Controller files (`modules/<module>/controllers/`) are reached only through a module's `controllers`; an undeclared controller is never loaded. A 0.1 project keeps `routes/<module>/` ([compatibility](architecture/structure-migration.md)).
+3. Loads every `modules/<module>/MODULE.pso.js` and its `routes/ROUTES.pso.js`. Controller files (`modules/<module>/controllers/`) are reached only through a module's `controllers`; an undeclared controller is never loaded. A 0.1 project keeps `routes/<module>/` ([compatibility](concepts/structure/structure-migration.md)).
 4. Builds the neutral model and runs the **same validator** as `pso validate`. Any error aborts start-up with a `StartupError` and nothing listens.
 5. Initialises security (JWT keys, JWKS); a configuration problem stops start-up.
 6. Constructs providers and controllers through the dependency container, and registers the business validators of DTOs.
@@ -74,11 +74,11 @@ The process exits with code 1 and nothing listens. Typical causes and the codes 
 | `PSO_WORKSPACE` | workspace file next to the project | upstream registry in development |
 | `PSO_UPSTREAM_<NAME>` | none | `host:port` of an upstream in production |
 | `MAX_BODY_BYTES` | 1048576 | JSON body limit (also the limit for the ordinary fields of a multipart form) |
-| `MAX_UPLOAD_BYTES` | 10485760 | whole multipart request ([file uploads](orchestrator/file-uploads.md)) |
+| `MAX_UPLOAD_BYTES` | 10485760 | whole multipart request ([file uploads](orchestrator/requests/file-uploads.md)) |
 | `UPSTREAM_TIMEOUT_MS` | 5000 | upstream timeout |
 | `RATE_LIMIT_PER_MINUTE` | 600 | per-client limit |
 | `MAX_CONNECTIONS` | 1000 | connection limit |
-| `PSO_LOG_LEVEL`, `PSO_LOG_FORMAT`, `PSO_LOG_COLOR` | `info`, terminal-dependent, `auto` | logging ([guide](devops/logging.md)) |
+| `PSO_LOG_LEVEL`, `PSO_LOG_FORMAT`, `PSO_LOG_COLOR` | `info`, terminal-dependent, `auto` | logging ([guide](operations/observability/logging.md)) |
 | `PSO_JWT_*` | none | JWT guard settings, see [Authentication](security/authentication.md) |
 
 The complete list, with the canonical configuration key behind each, is the [variables reference](reference/environment-variables.md).
@@ -92,9 +92,9 @@ The complete list, with the canonical configuration key behind each, is the [var
 ## Common mistakes
 
 - Passing the `src` directory as `appDir`: it must be the compiled output (`__dirname` in the compiled `main.js`).
-- Adding routes in `main.ts`: there is no such API; exposure is `ROUTES.pso.ts` ([why](decisions/why-minimal-bootstrap.md)).
+- Adding routes in `main.ts`: there is no such API; exposure is `ROUTES.pso.ts` ([why](concepts/why/why-minimal-bootstrap.md)).
 
 ## Next steps
 
 - [Module](orchestrator/module.md)
-- [Request and response lifecycle](orchestrator/request-lifecycle.md)
+- [Request and response lifecycle](orchestrator/requests/request-lifecycle.md)

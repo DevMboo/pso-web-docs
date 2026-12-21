@@ -32,4 +32,4 @@ pso release:rollback production --to r20260101120000-ab12cd34 --yes
 
 ## See also
 
-- [cloud/rollback-and-recovery](cloud/rollback-and-recovery.md)
+- [operations/servers/rollback-and-recovery](operations/servers/rollback-and-recovery.md)

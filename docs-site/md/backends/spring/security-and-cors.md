@@ -3,7 +3,7 @@
 > YAML-driven JWT validation, authorization rules, CORS and security headers, all deny-by-default.
 
 > [!STATUS]
-> Revocation lists and token introspection are configured under `pso.security.jwt.*` (see [Revocation and introspection](#revocation-and-introspection)). Token exchange and client credentials are listed on [Service identity](security/service-identity.md).
+> Revocation lists and token introspection are configured under `pso.security.jwt.*` (see [Revocation and introspection](#revocation-and-introspection)). Token exchange and client credentials are listed on [Service identity](security/transport/service-identity.md).
 
 `pso-security-spring-boot-starter` configures Spring Security from `pso.security.*`. It uses Spring Security and Nimbus for all token handling: **no custom cryptography**.
 
@@ -124,7 +124,7 @@ HTTP/1.1 401   WWW-Authenticate: Bearer   X-Correlation-ID: bfb268c4-8017-4269-b
 | Symptom | Cause and fix |
 |---|---|
 | a browser call fails with a CORS error | CORS is off by default: enable it with explicit origins (`PSO_CORS_ENABLED`, `PSO_CORS_ORIGINS`); never `*` |
-| `401` from a valid token | issuer/audience/algorithm mismatch ([security integration](microservices/security-integration.md)) |
+| `401` from a valid token | issuer/audience/algorithm mismatch ([security integration](backends/security-integration.md)) |
 | `403` | the scope is not in the token |
 
 ## Common mistakes
@@ -135,5 +135,5 @@ HTTP/1.1 401   WWW-Authenticate: Bearer   X-Correlation-ID: bfb268c4-8017-4269-b
 
 ## Next steps
 
-- [Security integration](microservices/security-integration.md)
+- [Security integration](backends/security-integration.md)
 - [Authentication](security/authentication.md)

@@ -34,4 +34,4 @@ pso make:decorator audited
 
 ## See also
 
-- [architecture/typescript-orchestrator](architecture/typescript-orchestrator.md)
+- [concepts/structure/typescript-orchestrator](concepts/structure/typescript-orchestrator.md)

@@ -54,4 +54,4 @@ guards:   jwt
 ## See also
 
 - [orchestrator/routes](orchestrator/routes.md)
-- [orchestrator/upstream-clients](orchestrator/upstream-clients.md)
+- [orchestrator/connections/upstream-clients](orchestrator/connections/upstream-clients.md)

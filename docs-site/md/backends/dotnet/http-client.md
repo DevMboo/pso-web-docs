@@ -128,7 +128,7 @@ public sealed class InvoiceService(OrdersClient orders)
 }
 ```
 
-Every generated file starts with a `@pso-generated` line holding a digest. Running the command again after the contract changes replaces the files nobody edited. If you edited one, it's a conflict, and nothing is written without `--force`. Copy a file before changing it. The full contract format is in [generated clients](microservices/service-to-service.md#generated-clients).
+Every generated file starts with a `@pso-generated` line holding a digest. Running the command again after the contract changes replaces the files nobody edited. If you edited one, it's a conflict, and nothing is written without `--force`. Copy a file before changing it. The full contract format is in [generated clients](backends/service-to-service.md#generated-clients).
 
 ## Retries and circuit breaker
 
@@ -140,7 +140,7 @@ Every generated file starts with a `@pso-generated` line holding a digest. Runni
 | `PSO_UPSTREAM_ORDERS_CIRCUIT_BREAKER` | `false` | opt-in circuit breaker |
 | `PSO_UPSTREAM_ORDERS_CIRCUIT_FAILURE_THRESHOLD` / `_CIRCUIT_OPEN_MS` / `_CIRCUIT_HALF_OPEN_PROBES` | `5` / `30000` / `1` | when it opens, how long it stays open, the trial calls |
 
-GET, HEAD, OPTIONS, PUT and DELETE are retried after a connection failure, a timeout before an answer, or a `502`, `503` or `504`. A `Retry-After` replaces the computed wait. All attempts share one deadline. While the circuit is open, calls fail at once without network I/O, and your caller gets `503` with `Retry-After`. The state is per process ([retries and circuit breaker](microservices/service-to-service.md#retries-and-circuit-breaker)).
+GET, HEAD, OPTIONS, PUT and DELETE are retried after a connection failure, a timeout before an answer, or a `502`, `503` or `504`. A `Retry-After` replaces the computed wait. All attempts share one deadline. While the circuit is open, calls fail at once without network I/O, and your caller gets `503` with `Retry-After`. The state is per process ([retries and circuit breaker](backends/service-to-service.md#retries-and-circuit-breaker)).
 
 ## Service credentials
 
@@ -154,7 +154,7 @@ PSO_OAUTH_CLIENT_ID=billing
 PSO_OAUTH_CLIENT_SECRET_FILE=/run/secrets/oauth-client-secret
 ```
 
-The service token replaces any bearer you pass, is cached and renewed before it expires, and never travels over plain HTTP between hosts. If no token can be obtained, the call fails with `upstream_unavailable` before anything is sent to the upstream. The other settings (`_AUTH_AUDIENCE`, `_AUTH_RESOURCE`, `PSO_OAUTH_AUTH_METHOD`, `PSO_OAUTH_CA_FILE`, ...) and the security model are described in [service identity](security/service-identity.md#service-credentials-client-credentials-and-token-exchange).
+The service token replaces any bearer you pass, is cached and renewed before it expires, and never travels over plain HTTP between hosts. If no token can be obtained, the call fails with `upstream_unavailable` before anything is sent to the upstream. The other settings (`_AUTH_AUDIENCE`, `_AUTH_RESOURCE`, `PSO_OAUTH_AUTH_METHOD`, `PSO_OAUTH_CA_FILE`, ...) and the security model are described in [service identity](security/transport/service-identity.md#service-credentials-client-credentials-and-token-exchange).
 
 ## Errors
 
@@ -197,4 +197,4 @@ The upstream's own problem body is not copied to your caller. Your caller sees y
 ## Next steps
 
 - [Dispatch](backends/dotnet/dispatch.md): when the caller doesn't need an answer
-- [HTTP or Dispatch?](decisions/http-or-dispatch.md)
+- [HTTP or Dispatch?](concepts/choices/http-or-dispatch.md)

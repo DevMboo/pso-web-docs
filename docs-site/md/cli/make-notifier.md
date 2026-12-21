@@ -35,4 +35,4 @@ pso make:notifier candidate --service recruitment-service --channel "candidate.{
 
 ## See also
 
-- [orchestrator/channels](orchestrator/channels.md)
+- [orchestrator/connections/channels](orchestrator/connections/channels.md)

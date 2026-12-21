@@ -37,5 +37,5 @@ pso channels:enable --service recruitment-service
 
 ## See also
 
-- [orchestrator/channels](orchestrator/channels.md)
+- [orchestrator/connections/channels](orchestrator/connections/channels.md)
 - [dispatch/installation](dispatch/installation.md)

@@ -30,4 +30,4 @@ pso connection:remove prod --yes
 
 ## See also
 
-- [cloud/connect-a-server](cloud/connect-a-server.md)
+- [operations/servers/connect-a-server](operations/servers/connect-a-server.md)

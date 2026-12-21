@@ -36,4 +36,4 @@ pso infra:inspect --env staging --json
 
 ## See also
 
-- [infrastructure/hosts-and-environments](infrastructure/hosts-and-environments.md)
+- [operations/engine/hosts-and-environments](operations/engine/hosts-and-environments.md)

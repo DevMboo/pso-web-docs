@@ -202,7 +202,7 @@ curl.exe --ssl-no-revoke --cacert $CA -H "authorization: Bearer $ANA" -H "conten
 ([why](tutorials/first-application.md#6-call-the-api)); TLS is still verified against the authority. On macOS or Linux use `curl` without it.
 
 `infra:token` obtains a real token for a declared development user from the environment's Keycloak; it is refused for a production
-environment. The answers of a real run of the generated workspace ([all recorded answers](architecture/reference-crud.md#requests-and-answers)):
+environment. The answers of a real run of the generated workspace ([all recorded answers](concepts/structure/reference-crud.md#requests-and-answers)):
 
 ```text evidence="verified"
 GET /products/options                         (no token)
@@ -248,9 +248,9 @@ obtained by Studio's server and never shown.
 | another development user | `pso infra:init --users "ana,bob:products:read,carol:products:write" --force`, then `pso docker:up` |
 | a role instead of a scope | `security: { guard: "jwt", roles: ["admin"] }` |
 | a route without a token | `security: { public: true }`; `pso security:check` reports every public route (`SEC004`) so it stays a decision |
-| your own identity provider | `identity.provider: "external"` in `pso.infra.json` ([the infrastructure contract](infrastructure/contract.md)) |
+| your own identity provider | `identity.provider: "external"` in `pso.infra.json` ([the infrastructure contract](operations/engine/contract.md)) |
 | a custom verifier | a custom guard with an explicit `custom` provider declaration ([authentication](security/authentication.md)) |
-| an orchestrator run as a process, without the infrastructure engine | the `PSO_JWT_*` variables in its `.env` and `pso idp:dev` for tokens ([authentication](security/authentication.md), [keys and PEM](security/keys-and-pem.md)) |
+| an orchestrator run as a process, without the infrastructure engine | the `PSO_JWT_*` variables in its `.env` and `pso idp:dev` for tokens ([authentication](security/authentication.md), [keys and PEM](security/transport/keys-and-pem.md)) |
 
 ## Common mistakes
 

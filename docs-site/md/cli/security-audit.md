@@ -38,4 +38,4 @@ pso security:audit --strict --json
 
 ## See also
 
-- [security/auditing](security/auditing.md)
+- [security/protection/auditing](security/protection/auditing.md)

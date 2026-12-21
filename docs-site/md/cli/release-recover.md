@@ -34,4 +34,4 @@ pso release:recover production --yes
 
 ## See also
 
-- [cloud/rollback-and-recovery](cloud/rollback-and-recovery.md)
+- [operations/servers/rollback-and-recovery](operations/servers/rollback-and-recovery.md)

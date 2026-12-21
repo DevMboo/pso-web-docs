@@ -27,7 +27,7 @@ The command adds the PHP client with an exact version (`predis/predis` 3.8.0 for
 | `PSO_DISPATCH_OUTBOX_ENABLED` | `false` | let `pso:work` relay the `pso_outbox` table |
 | `PSO_DISPATCH_IDEMPOTENCY_STORE` | `redis` with the Redis provider, else `memory` | where processed event ids are remembered; `memory` is refused in production |
 | `PSO_DISPATCH_RETRY_MAX_ATTEMPTS` / `PSO_DISPATCH_RETRY_INITIAL_DELAY_MS` | `3` / `1000` | attempts per message, first back-off |
-| `PSO_DISPATCH_RETRY_MODE` / `PSO_DISPATCH_RETRY_DELAYS` | `inline` / empty | `delayed` hands retries to the broker ([reliability](dispatch/reliability.md)) |
+| `PSO_DISPATCH_RETRY_MODE` / `PSO_DISPATCH_RETRY_DELAYS` | `inline` / empty | `delayed` hands retries to the broker ([reliability](dispatch/operate/reliability.md)) |
 | `PSO_DISPATCH_TRUST_MODE`, `PSO_DISPATCH_SIGNING_KEY`, `PSO_DISPATCH_TRUST_KEY_<SERVICE>` | `off` | publisher signatures; production requires them unless `PSO_DISPATCH_ALLOW_UNAUTHENTICATED=true` |
 
 All of them are checked at boot with the rest of the [configuration](backends/laravel/configuration.md). In containers, a service whose environment sets `PSO_DISPATCH_ENABLED=true` also gets a `billing-worker` container that runs `php artisan pso:work`. Under `pso dev` no worker is started for you: run it in a second terminal from `services/billing`.
@@ -121,7 +121,7 @@ php artisan pso:outbox-replay <event-id>      # or --all, once the cause is fixe
 
 Delivery is **at least once**. A crash between the broker's acknowledgement and the row update publishes the same event id again, which consumers deduplicate.
 
-**Direct publishing.** `app(\Pso\Dispatch\Dispatcher::class)->publish('invoice.issued', $payload)` sends at once and returns a `PublishResult`. Use it only for events that may be lost when the broker is down ([outbox or direct publish?](decisions/outbox-or-direct-publish.md)). With Dispatch disabled, resolving the dispatcher throws `PSO_DISPATCH_DISABLED`.
+**Direct publishing.** `app(\Pso\Dispatch\Dispatcher::class)->publish('invoice.issued', $payload)` sends at once and returns a `PublishResult`. Use it only for events that may be lost when the broker is down ([outbox or direct publish?](concepts/choices/outbox-or-direct-publish.md)). With Dispatch disabled, resolving the dispatcher throws `PSO_DISPATCH_DISABLED`.
 
 ## 5. Consume an event
 

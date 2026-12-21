@@ -49,4 +49,4 @@ pso install:react channels --dir src/lib/pso --skip-install
 
 ## See also
 
-- [orchestrator/channels](orchestrator/channels.md)
+- [orchestrator/connections/channels](orchestrator/connections/channels.md)

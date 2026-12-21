@@ -31,4 +31,4 @@ pso services:list --json
 
 ## See also
 
-- [microservices/service-registration](microservices/service-registration.md)
+- [backends/service-registration](backends/service-registration.md)

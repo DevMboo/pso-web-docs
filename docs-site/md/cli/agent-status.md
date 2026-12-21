@@ -31,4 +31,4 @@ pso agent:status prod --json
 
 ## See also
 
-- [cloud/agent-and-enrollment](cloud/agent-and-enrollment.md)
+- [operations/servers/agent-and-enrollment](operations/servers/agent-and-enrollment.md)

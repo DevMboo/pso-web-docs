@@ -73,7 +73,7 @@ Each group has its own page with its variables:
 | `PSO_UPSTREAM_<NAME>*`, `PSO_OAUTH_*` | [HTTP client](backends/fastapi/http-client.md) |
 | `PSO_DISPATCH_*` | [Dispatch](backends/fastapi/dispatch.md) |
 | `PSO_TLS_CERT_FILE`, `PSO_TLS_KEY_FILE`, `PSO_TLS_CLIENT_CA_FILE`, `PSO_TLS_CLIENT_AUTH` | [Security](backends/fastapi/security.md#inbound-tls-and-mutual-tls) |
-| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `PSO_OTEL_TRACES`, `PSO_OTEL_LOGS` | [Observability](devops/observability.md) |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `PSO_OTEL_TRACES`, `PSO_OTEL_LOGS` | [Observability](operations/observability/observability.md) |
 | `PSO_WORKERS`, `PSO_SHUTDOWN_GRACE_SECONDS` | read by `python -m pso_fastapi.serve` only ([Overview](backends/fastapi/overview.md#running-it)) |
 
 `OTEL_EXPORTER_OTLP_PROTOCOL` must be `http/protobuf` in the Python SDK: gRPC and `http/json` are refused at start-up.
@@ -123,4 +123,4 @@ Because this module imports `pso` from `app.main`, include it at the end of `app
 
 - Reading `os.environ` in application code instead of `pso.settings`.
 - Hard-coding the prefix in route paths.
-- Writing a database password into `.env` files that are committed. Development secrets belong to the infrastructure contract, provisioned with `pso infra:apply` ([Secrets](security/secrets.md)).
+- Writing a database password into `.env` files that are committed. Development secrets belong to the infrastructure contract, provisioned with `pso infra:apply` ([Secrets](security/transport/secrets.md)).

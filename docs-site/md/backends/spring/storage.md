@@ -163,5 +163,5 @@ The caller comes from the Spring Security context (the PSO JWT subject and autho
 
 ## Next steps
 
-- [File uploads and downloads in the orchestrator](orchestrator/file-uploads.md)
+- [File uploads and downloads in the orchestrator](orchestrator/requests/file-uploads.md)
 - [Spring configuration reference](backends/spring/configuration.md) and [request limits](backends/spring/limits.md)

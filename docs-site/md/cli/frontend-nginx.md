@@ -34,5 +34,5 @@ pso frontend:nginx --site /srv/pso/sites/shop --base-path /commerce/
 
 ## See also
 
-- [frontend/releases](frontend/releases.md)
-- [frontend/security](frontend/security.md)
+- [frontend/ship/releases](frontend/ship/releases.md)
+- [frontend/ship/security](frontend/ship/security.md)

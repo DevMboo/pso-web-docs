@@ -48,7 +48,7 @@ pso connection:add prod-k8s --provider kubernetes --context my-cluster --namespa
 ## Failure cases
 
 - Exit code 3 in a non-interactive shell without `--accept-host-key`: the fingerprint must be approved by a person.
-- `No protected credential store is available`: PSO never falls back to plain text; configure one (see cloud/credentials-and-security).
+- `No protected credential store is available`: PSO never falls back to plain text; configure one (see operations/servers/credentials-and-security).
 - Passwords and passphrases are never arguments: use `--password-stdin` / `--passphrase-stdin` or the hidden prompt.
 
 ## Exit codes
@@ -57,5 +57,5 @@ pso connection:add prod-k8s --provider kubernetes --context my-cluster --namespa
 
 ## See also
 
-- [cloud/connect-a-server](cloud/connect-a-server.md)
-- [cloud/kubernetes](cloud/kubernetes.md)
+- [operations/servers/connect-a-server](operations/servers/connect-a-server.md)
+- [operations/servers/kubernetes](operations/servers/kubernetes.md)

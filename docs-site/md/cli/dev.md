@@ -73,4 +73,4 @@ Ready:
 
 ## See also
 
-- [devops/development-environment](devops/development-environment.md)
+- [operations/local/development-environment](operations/local/development-environment.md)

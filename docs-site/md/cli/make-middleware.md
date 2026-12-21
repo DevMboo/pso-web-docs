@@ -31,4 +31,4 @@ pso make:middleware correlation --service gateway
 
 ## See also
 
-- [orchestrator/middleware-and-filters](orchestrator/middleware-and-filters.md)
+- [orchestrator/requests/middleware-and-filters](orchestrator/requests/middleware-and-filters.md)

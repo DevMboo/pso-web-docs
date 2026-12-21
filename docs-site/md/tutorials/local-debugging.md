@@ -216,7 +216,7 @@ gateway-1  | {"ts":"2026-12-20T20:14:10.223Z","level":"warn","msg":"authorizatio
 | `404` | look at `instance` | `/catalog/...` means the service answered (wrong id or path in the service); otherwise the orchestrator has no such route: `pso routes:list` |
 | `409`, `422` | the service | the business rule or validation in the body; the service's log line has the same `correlationId` |
 | `413`, `431` | the edge or the orchestrator | body or header size limit |
-| `502`, `503`, `504` | the orchestrator, about the service | `pso services:health`, then the service's log ([request lifecycle](orchestrator/request-lifecycle.md)) |
+| `502`, `503`, `504` | the orchestrator, about the service | `pso services:health`, then the service's log ([request lifecycle](orchestrator/requests/request-lifecycle.md)) |
 
 ## 4. The code
 

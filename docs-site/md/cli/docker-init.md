@@ -33,4 +33,4 @@ pso docker:init --transport plaintext --force
 
 ## See also
 
-- [devops/docker](devops/docker.md)
+- [operations/containers/docker](operations/containers/docker.md)

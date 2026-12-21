@@ -32,4 +32,4 @@ pso security:keys
 
 ## See also
 
-- [security/keys-and-pem](security/keys-and-pem.md)
+- [security/transport/keys-and-pem](security/transport/keys-and-pem.md)

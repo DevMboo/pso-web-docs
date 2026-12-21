@@ -38,13 +38,13 @@ internet (client)
 |---|---|---|
 | declare which services exist | a workspace file; services are declared, never found by scanning | [First workspace](getting-started/first-workspace.md) |
 | expose an endpoint through the gateway | a route that exists only if `ROUTES.pso.ts` declares it, generated together with the Spring side and a contract | [First endpoint](getting-started/first-endpoint.md) |
-| validate request bodies | `@Body(Dto)` with declarative rules and RFC 9457 errors | [Validate request bodies](orchestrator/dto-validation.md) |
+| validate request bodies | `@Body(Dto)` with declarative rules and RFC 9457 errors | [Validate request bodies](orchestrator/requests/dto-validation.md) |
 | be secure by default | deny by default; JWT checked in the gateway **and** in every service | [Security by default](concepts/security-by-default.md) |
 | run everything locally | `pso dev`: dependency order, health waiting, logs, graceful stop | [Running the environment](getting-started/running.md) |
 | store data | Spring Boot with PostgreSQL and Flyway, a tested CRUD example | [PostgreSQL CRUD](backends/spring/postgresql-crud.md) |
 | exchange events | Dispatch over Redis Streams, RabbitMQ or Kafka, with a transactional outbox | [Event dispatch](dispatch/overview.md) |
-| see what is happening | readable logs, metrics, traces, Studio | [Logging](devops/logging.md), [Observability](devops/observability.md) |
-| ship it | Docker, deployment descriptors, signed packages and an installer | [Build and deploy](devops/build-and-deploy.md), [Distribution](devops/distribution-and-installation.md) |
+| see what is happening | readable logs, metrics, traces, Studio | [Logging](operations/observability/logging.md), [Observability](operations/observability/observability.md) |
+| ship it | Docker, deployment descriptors, signed packages and an installer | [Build and deploy](operations/containers/build-and-deploy.md), [Distribution](operations/releases/distribution-and-installation.md) |
 
 ## What it deliberately does not do
 
@@ -89,8 +89,8 @@ The home page groups the learning path by task. Start with the workspace and one
 1. [Quick start](getting-started/quick-start.md): the whole flow in fifteen commands.
 2. [Path Structure Working](concepts/path-structure-working.md) for the model, then [Routing](orchestrator/routes.md) for the rule that matters most: **an endpoint exists only if it is declared in `ROUTES.pso.ts`.**
 3. [Your first application](tutorials/first-application.md) and [Build a CRUD API](tutorials/crud-api.md).
-4. [Security](security/authentication.md), [Dispatch](dispatch/overview.md) and [Operations](devops/development-environment.md) as you need them.
-5. [Choosing an approach](reference/choosing-an-approach.md) and the [decision guides](decisions/http-or-dispatch.md) when two options both seem reasonable.
+4. [Security](security/authentication.md), [Dispatch](dispatch/overview.md) and [Operations](operations/local/development-environment.md) as you need them.
+5. [Choosing an approach](concepts/choices/choosing-an-approach.md) and the [decision guides](concepts/choices/http-or-dispatch.md) when two options both seem reasonable.
 
 ## Common mistakes when starting
 

@@ -3,7 +3,7 @@
 > Declarative scope and role requirements, how levels combine, and how to read the current principal.
 
 > [!STATUS]
-> **By design:** whether a caller owns a resource is decided by the service's own code; PSO provides the principal and the scope and role checks. Token exchange and client credentials are listed on [Service identity](security/service-identity.md).
+> **By design:** whether a caller owns a resource is decided by the service's own code; PSO provides the principal and the scope and role checks. Token exchange and client credentials are listed on [Service identity](security/transport/service-identity.md).
 
 Authentication answers **who is calling** (a guard establishes a `Principal`). Authorization answers **what that caller may do** and is evaluated centrally by the framework after authentication.
 
@@ -82,7 +82,7 @@ Insecure direct object references are prevented by **checking ownership in the s
 
 ## Service-to-service
 
-A calling service presents a token like any other client; the orchestrator can forward the caller's bearer token (`security.propagation.forward`). Token exchange and client-credentials flows are not implemented ([service identity](security/service-identity.md)); the orchestrator forwards the user's token or nothing. Service identity through mutual TLS **is** implemented for calls from the orchestrator and from Spring's `PsoHttpClient` ([Service identity](security/service-identity.md), [Service-to-service communication](microservices/service-to-service.md)).
+A calling service presents a token like any other client; the orchestrator can forward the caller's bearer token (`security.propagation.forward`). Token exchange and client-credentials flows are not implemented ([service identity](security/transport/service-identity.md)); the orchestrator forwards the user's token or nothing. Service identity through mutual TLS **is** implemented for calls from the orchestrator and from Spring's `PsoHttpClient` ([Service identity](security/transport/service-identity.md), [Service-to-service communication](backends/service-to-service.md)).
 
 ## What you see (expected)
 
@@ -122,4 +122,4 @@ The first three rows are reproduced end to end in [Build a CRUD API](tutorials/c
 ## Next steps
 
 - [Secure routing](security/secure-routing.md)
-- [Security integration in services](microservices/security-integration.md)
+- [Security integration in services](backends/security-integration.md)

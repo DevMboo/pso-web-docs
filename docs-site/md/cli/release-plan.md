@@ -36,4 +36,4 @@ pso release:plan production --tag v1.4.0 --json
 
 ## See also
 
-- [cloud/deploy-a-release](cloud/deploy-a-release.md)
+- [operations/servers/deploy-a-release](operations/servers/deploy-a-release.md)

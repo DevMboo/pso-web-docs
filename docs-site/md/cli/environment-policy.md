@@ -34,4 +34,4 @@ pso environment:policy production --history
 
 ## See also
 
-- [cloud/pipelines-and-policy](cloud/pipelines-and-policy.md)
+- [operations/servers/pipelines-and-policy](operations/servers/pipelines-and-policy.md)

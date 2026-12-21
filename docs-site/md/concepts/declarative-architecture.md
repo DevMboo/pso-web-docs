@@ -63,4 +63,4 @@ If your routes are genuinely data-driven (a plugin system adds endpoints at run 
 ## Next steps
 
 - [Routing](orchestrator/routes.md)
-- [Why `ROUTES.pso.ts` is mandatory](decisions/why-routes-pso-mandatory.md)
+- [Why `ROUTES.pso.ts` is mandatory](concepts/why/why-routes-pso-mandatory.md)

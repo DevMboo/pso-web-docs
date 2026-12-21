@@ -37,4 +37,4 @@ pso frontend:prune --site ./site --retain 5
 
 ## See also
 
-- [frontend/releases](frontend/releases.md)
+- [frontend/ship/releases](frontend/ship/releases.md)

@@ -46,4 +46,4 @@ OK
 ## See also
 
 - [frontend/declarations](frontend/declarations.md)
-- [frontend/troubleshooting](frontend/troubleshooting.md)
+- [frontend/ship/troubleshooting](frontend/ship/troubleshooting.md)

@@ -32,4 +32,4 @@ pso deploy --target native --dir D:\apps\shop --release 1.0.0 --yes --health-url
 
 ## See also
 
-- [devops/build-and-deploy](devops/build-and-deploy.md)
+- [operations/containers/build-and-deploy](operations/containers/build-and-deploy.md)

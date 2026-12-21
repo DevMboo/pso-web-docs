@@ -17,7 +17,7 @@ Only the current documentation version is published; `docs/versions.json` lists 
 5. Apply what you want by hand or with `--force` for files you never edited; review the diff.
 6. Run `pso test` and your own checks, then a short smoke run (`pso dev --smoke`).
 
-An installed distribution keeps its previous verified package for `pso update rollback`. Rolling back the CLI does not automatically undo workspace migrations: back up or commit each workspace before `pso workspace:migrate --apply`, and use [structure:inspect](architecture/structure-migration.md) before manually moving application files. The unsigned rc.7 installer is not an upgrade path.
+An installed distribution keeps its previous verified package for `pso update rollback`. Rolling back the CLI does not automatically undo workspace migrations: back up or commit each workspace before `pso workspace:migrate --apply`, and use [structure:inspect](concepts/structure/structure-migration.md) before manually moving application files. The unsigned rc.7 installer is not an upgrade path.
 
 ## What changed that generated projects may want to adopt
 
@@ -25,16 +25,16 @@ Nothing below changes the behavior of existing code without you opting in, excep
 
 | Area | Change | What to do |
 |---|---|---|
-| Request bodies | `@Body(MyDto)` validates against a `@Dto` class; `@Body()` is unchanged | opt in per route ([DTO validation](orchestrator/dto-validation.md)) |
+| Request bodies | `@Body(MyDto)` validates against a `@Dto` class; `@Body()` is unchanged | opt in per route ([DTO validation](orchestrator/requests/dto-validation.md)) |
 | `pso make:dto` | now generates a `@Dto()` class and accepts `--fields`; `make:route` accepts `--dto` | regenerate only new DTOs; existing empty classes keep working with `@Body()` |
 | Errors | RFC 9457 `application/problem+json` with stable `code` and `correlationId`; the legacy `error` member is kept | clients that read `error` keep working; prefer `code` |
 | Spring error handling | the template's own exception handler was replaced by the starter's problem advice (the legacy `fields` member of validation errors is kept) | delete a copied handler that duplicates it |
-| Logging | orchestrator output is pretty on a terminal and JSON otherwise; `PSO_LOG_LEVEL/FORMAT/COLOR`; Spring services log `[service,correlationId,traceId]` and JSON in `prod`/`staging` | if you parse logs, set `PSO_LOG_FORMAT=json` ([logging](devops/logging.md)) |
+| Logging | orchestrator output is pretty on a terminal and JSON otherwise; `PSO_LOG_LEVEL/FORMAT/COLOR`; Spring services log `[service,correlationId,traceId]` and JSON in `prod`/`staging` | if you parse logs, set `PSO_LOG_FORMAT=json` ([logging](operations/observability/logging.md)) |
 | Correlation ids | a well-formed incoming `x-correlation-id` is kept (8 to 64 characters of `A-Z a-z 0-9 . _ -`), otherwise replaced | clients that sent ids now see them returned |
 | Spring Dockerfile | the runtime user has a numeric uid (10001) so Kubernetes can verify non-root | regenerate with `docker:init --dry-run` and merge |
 | Ports | `pso create service --port <n>` | optional |
 | Configuration | `logging.level` is a schema key; `PSO_LOG_FORMAT`/`PSO_LOG_COLOR` are variables | none |
-| Telemetry | OTLP export defaults to protobuf; exporter packages were updated | see [observability](devops/observability.md) |
+| Telemetry | OTLP export defaults to protobuf; exporter packages were updated | see [observability](operations/observability/observability.md) |
 
 ## Edge protection and Channels origins (0.3.0-rc.1)
 
@@ -54,7 +54,7 @@ From rc.5 or rc.7, after updating the CLI and running `pso java:install`:
 1. Set `<pso.version>` of each Spring service to the new release.
 2. `pso infra:plan --env <env>` shows what the new release adds: the certificate and configuration of the pso-dev key server (`idp`), and updated compose, edge and process-environment files. `pso infra:apply --env <env>` applies it (a development `pso docker:up` does it first by itself).
 3. `pso docker:up --env <env> --vendor` (or `pso docker:build --vendor`): an outdated `vendor/maven` or `vendor/pso` is refreshed in place. Do not delete it by hand.
-4. Remove the workarounds rc.5 and rc.7 needed: starting the edge first (`docker:up --service edge --no-deps`), attaching a service to the edge network (`docker network connect`), Redis and broker containers in a compose file of your own, and scripts that removed `PSO_JWT_JWKS_URI` before `pso dev`. Declare what the application needs in `pso.infra.json` instead: `redis.clients`, `services.<name>.environment`, `replicas`, and `authentication: "application"` for a service that validates tokens with its own keys ([contract](infrastructure/contract.md)).
+4. Remove the workarounds rc.5 and rc.7 needed: starting the edge first (`docker:up --service edge --no-deps`), attaching a service to the edge network (`docker network connect`), Redis and broker containers in a compose file of your own, and scripts that removed `PSO_JWT_JWKS_URI` before `pso dev`. Declare what the application needs in `pso.infra.json` instead: `redis.clients`, `services.<name>.environment`, `replicas`, and `authentication: "application"` for a service that validates tokens with its own keys ([contract](operations/engine/contract.md)).
 5. `pso dev:env --service <name>` shows where every variable of a local process comes from.
 
 ## Workspace layout (0.2.0-rc.5)
@@ -78,7 +78,7 @@ Existing projects keep their structure and keep working: nothing is moved or rew
 | Area | Change | What to do |
 |---|---|---|
 | New projects | `pso create service` / `orchestrator` use the official structure with the reference CRUD | `--template empty` for no example; `--structure legacy` for the 0.1 layout |
-| 0.1 projects | recognised as `legacy`; generators write in their structure | to adopt the official one: `pso structure:inspect`, then move the files yourself ([structure migration](architecture/structure-migration.md)) |
+| 0.1 projects | recognised as `legacy`; generators write in their structure | to adopt the official one: `pso structure:inspect`, then move the files yourself ([structure migration](concepts/structure/structure-migration.md)) |
 | Mixed projects | refused with `PSO_STRUCTURE_MIXED` | keep one structure per project |
 | `make:crud`, `make:entity`, `make:interceptor`, ... | generate the official structure only | a 0.1 project uses its own generators (`make:resource`, `make:dto`) |
 | Layered services | Hibernate `validate`, unknown JSON properties refused | add `spring.jackson.deserialization.fail-on-unknown-properties: true` to an older layered service before `make:crud` relies on it |

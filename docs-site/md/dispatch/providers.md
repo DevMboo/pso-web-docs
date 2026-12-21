@@ -59,7 +59,7 @@ kafka
   note:        A message being retried blocks later messages of its partition. Exactly-once processing is NOT provided.
 ```
 
-Choosing between them: [Redis Streams, RabbitMQ or Kafka?](decisions/redis-rabbitmq-or-kafka.md).
+Choosing between them: [Redis Streams, RabbitMQ or Kafka?](concepts/choices/redis-rabbitmq-or-kafka.md).
 
 ## Common mistakes
 
@@ -76,9 +76,9 @@ Choosing between them: [Redis Streams, RabbitMQ or Kafka?](decisions/redis-rabbi
 | RabbitMQ refuses to publish | no consumer group has declared the queue yet (unroutable) | the provider's note in `pso dispatch:providers` | start a consumer first |
 | a Kafka partition stops advancing | the message being retried blocks later ones of its partition | the dead-letter topic `<channel>.dlq` | fix the handler |
 
-Verified outputs for the connection checks of all three providers are in [Checking Dispatch and what its errors mean](dispatch/diagnostics.md).
+Verified outputs for the connection checks of all three providers are in [Checking Dispatch and what its errors mean](dispatch/operate/diagnostics.md).
 
 ## Next steps
 
-- [Reliability](dispatch/reliability.md)
-- [Local and production](dispatch/local-and-production.md)
+- [Reliability](dispatch/operate/reliability.md)
+- [Local and production](dispatch/operate/local-and-production.md)

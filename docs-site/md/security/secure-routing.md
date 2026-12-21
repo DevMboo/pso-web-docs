@@ -40,7 +40,7 @@ GET     /reports/summary         reports.summary                          public
 | `GET /reports/summary` public | no token | `200` |
 | `DELETE /customers/1` decorated, not declared | any | `404 PSO_HTTP_NOT_FOUND` |
 
-The reasons appear in the log, never in the response body: `authentication failed reason=missing_header` and `authorization denied missing=scope:customers:read` ([logging](devops/logging.md)).
+The reasons appear in the log, never in the response body: `authentication failed reason=missing_header` and `authorization denied missing=scope:customers:read` ([logging](operations/observability/logging.md)).
 
 ## Review checklist for a `ROUTES.pso.ts` change
 
@@ -56,7 +56,7 @@ The reasons appear in the log, never in the response body: `authentication faile
 | any authenticated caller | `security: { guard: "jwt" }` |
 | a specific scope | `security: { guard: "jwt", scopes: ["orders:write"] }` |
 | a role | `security: { guard: "jwt", roles: ["admin"] }` |
-| a custom check | a named guard in `src/.app/guards/` (application-wide) or `src/modules/<module>/guards/` ([guards](orchestrator/guards.md)) |
+| a custom check | a named guard in `src/.app/guards/` (application-wide) or `src/modules/<module>/guards/` ([guards](orchestrator/requests/guards.md)) |
 | a public read-only route | `security: { public: true }` on a `GET` |
 
 ## Common mistakes
@@ -65,4 +65,4 @@ The reasons appear in the log, never in the response body: `authentication faile
 - One broad scope for everything.
 - Assuming a registered service is reachable by every caller (registration grants nothing).
 
-A route declaration is **not** authentication. See [Routing](orchestrator/routes.md) and [Why deny by default](decisions/why-deny-by-default.md).
+A route declaration is **not** authentication. See [Routing](orchestrator/routes.md) and [Why deny by default](concepts/why/why-deny-by-default.md).

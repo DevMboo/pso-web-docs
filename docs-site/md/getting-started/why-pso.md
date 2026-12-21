@@ -64,7 +64,7 @@ PSO does not claim to be faster or better than other frameworks. It makes a spec
 | your team needs runtimes other than Node for the gateway and Spring for services | the generators and validators target exactly these two |
 | you need published, versioned packages today | PSO packages are prepared by scripts but not published; you install from a checkout |
 
-Read [Choosing an approach](reference/choosing-an-approach.md) for the comparison, and [Architectural philosophy](getting-started/philosophy.md) for the principles behind these bets.
+Read [Choosing an approach](concepts/choices/choosing-an-approach.md) for the comparison, and [Architectural philosophy](getting-started/philosophy.md) for the principles behind these bets.
 
 ## Next steps
 

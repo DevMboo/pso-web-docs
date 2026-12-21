@@ -35,4 +35,4 @@ pso channels:contracts --service gw --out web/src/integrations/pso/types.ts
 
 ## See also
 
-- [orchestrator/channels](orchestrator/channels.md)
+- [orchestrator/connections/channels](orchestrator/connections/channels.md)

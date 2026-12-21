@@ -98,5 +98,5 @@ The first four rows were reproduced: [Why the orchestrator refuses to start](ref
 
 ## Next steps
 
-- [Environment configuration](devops/environment-configuration.md)
-- [Development or production configuration?](decisions/dev-or-production-config.md)
+- [Environment configuration](operations/local/environment-configuration.md)
+- [Development or production configuration?](concepts/choices/dev-or-production-config.md)

@@ -153,7 +153,7 @@ pso infra:init
 pso dev --service billing --with-dependencies
 ```
 
-The database runs in a container published on `127.0.0.1`, and `.infra/env/<env>/billing.env` gives the process `PSO_DB_HOST`, `PSO_DB_PORT`, `PSO_DB_NAME`, `PSO_DB_USER` and the password as a secret reference, resolved into the process only ([Local development](infrastructure/local-development.md)). `pso dev:env --service billing` shows which of them arrived.
+The database runs in a container published on `127.0.0.1`, and `.infra/env/<env>/billing.env` gives the process `PSO_DB_HOST`, `PSO_DB_PORT`, `PSO_DB_NAME`, `PSO_DB_USER` and the password as a secret reference, resolved into the process only ([Local development](operations/local/local-development.md)). `pso dev:env --service billing` shows which of them arrived.
 
 ## Tests
 

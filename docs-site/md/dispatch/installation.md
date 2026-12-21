@@ -30,7 +30,7 @@ When `enabled=true` the service validates everything before it listens: provider
 
 ## Optional outbox
 
-`pso dispatch:outbox --service <name>` (Spring services with PostgreSQL and an installed provider) adds the `pso_outbox` Flyway migration once and sets `pso.dispatch.outbox.enabled=true`. See [Outbox](dispatch/outbox.md).
+`pso dispatch:outbox --service <name>` (Spring services with PostgreSQL and an installed provider) adds the `pso_outbox` Flyway migration once and sets `pso.dispatch.outbox.enabled=true`. See [Outbox](dispatch/operate/outbox.md).
 
 ## Command overview
 

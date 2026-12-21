@@ -35,4 +35,4 @@ pso agent:rollback prod --to 0.2.0+3f9a1c2b7d10 --yes
 
 ## See also
 
-- [cloud/agent-and-enrollment](cloud/agent-and-enrollment.md)
+- [operations/servers/agent-and-enrollment](operations/servers/agent-and-enrollment.md)

@@ -36,4 +36,4 @@ pso frontend:releases customers --site ./site --json
 
 ## See also
 
-- [frontend/releases](frontend/releases.md)
+- [frontend/ship/releases](frontend/ship/releases.md)

@@ -43,4 +43,4 @@ pso make:dispatch-handler orders.placed --service gateway --group gateway-notifi
 ## See also
 
 - [dispatch/events-and-consumers](dispatch/events-and-consumers.md)
-- [dispatch/reliability](dispatch/reliability.md)
+- [dispatch/operate/reliability](dispatch/operate/reliability.md)

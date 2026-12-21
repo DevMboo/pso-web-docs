@@ -46,4 +46,4 @@ next: pso infra:plan   then   pso infra:apply
 
 ## See also
 
-- [infrastructure/contract](infrastructure/contract.md)
+- [operations/engine/contract](operations/engine/contract.md)

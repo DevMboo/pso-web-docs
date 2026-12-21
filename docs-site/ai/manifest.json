@@ -5,7 +5,7 @@
   "files": [
     {
       "file": "ai/complete.md",
-      "sha256": "dd1001e14bb493d3b2da90f724851af6572353bc9194077ea5c145fd632d8095",
+      "sha256": "922b1178f6f559a022586c19474d0c557b89c49d524562ea64b366eabe1b8637",
       "scopes": [
         "core",
         "architecture",
@@ -54,7 +54,7 @@
     },
     {
       "file": "ai/security.md",
-      "sha256": "c57b702be2dbfca2cd427a8e890cae53eafb691ee450af4bf55b9b6252ef08a6",
+      "sha256": "1ee77c86b3202fb5446e0464f26d6a956c49f54c864928abca2c3350d1fb20e3",
       "scopes": [
         "core",
         "security"
@@ -78,7 +78,7 @@
     },
     {
       "file": "ai/devops.md",
-      "sha256": "ff4baf6b889e8bda8feaa45084959124d5539f7cca98d40628791e031f977f86",
+      "sha256": "f987a02c3f025c4d3b8bbe29e68bbac7e9ba7cb28ff09d2c7fb23db58ef2bad5",
       "scopes": [
         "core",
         "devops"
@@ -86,7 +86,7 @@
     },
     {
       "file": "ai/docs-refs.md",
-      "sha256": "a5fbf6d9c646a1abd624a3ea08f9c66be40abb9ce91af1f7d287804cc0aa466c",
+      "sha256": "8c2573fdd467ed0666c73d01bfc4190f067d7f4906a2e9c099545ffbc058f7e2",
       "scopes": [
         "core",
         "docs-refs"
@@ -103,7 +103,7 @@
     },
     {
       "file": "ai/add-protected-route.md",
-      "sha256": "ba21145f307ed0074af809d8fabb07cb29ed3d1740ecf94a255526d970b10db7",
+      "sha256": "ff107f93f002b661119573f7dcee9fd3781c49c6b428b54875dc2ddb4abe1cea",
       "scopes": [
         "core",
         "module-routes",
@@ -113,7 +113,7 @@
     },
     {
       "file": "ai/cloud.md",
-      "sha256": "e1d64661d4966f394226629d182ecd7ab6a5971f67d675810b347b837abf771f",
+      "sha256": "0ed30d7bbb02a92f7a83bb5415997209ef72822fd29979dbbfa23c08c893a182",
       "scopes": [
         "core",
         "cloud"
@@ -121,7 +121,7 @@
     },
     {
       "file": "ai/configure-docker.md",
-      "sha256": "a495b3ccf9284cfd3e6a18bbcb5715dc46e057806506b0a2a1fae6cafe47eb02",
+      "sha256": "7c3e80f73de564b87d4e68ad793043f9a81918333d046e357ca70be76aad507a",
       "scopes": [
         "core",
         "devops",
@@ -130,7 +130,7 @@
     },
     {
       "file": "ai/configure-jwt.md",
-      "sha256": "f2cd4a94ac7ee3f6308c3d298bed26cdc9ff9459cc7dcca70b905272566d30db",
+      "sha256": "87f67bd842a2c369f388b6d6bc6336b690f7bcfc9636eb11a6a15a0ebe1ce8e5",
       "scopes": [
         "core",
         "security",
@@ -139,7 +139,7 @@
     },
     {
       "file": "ai/connect-services.md",
-      "sha256": "a5b4339f1769f2be355a93e1d6fe3735d4b0d79c39706c97b145e2b0c9699717",
+      "sha256": "d4d4f6193a500706a930c06ecef29889c61d98501c496ab913907871e85549e0",
       "scopes": [
         "core",
         "orchestrator",
@@ -253,21 +253,21 @@
     },
     {
       "file": "ai/AGENTS.md",
-      "sha256": "0ded3b6c60d9095b4360270d215a56de33fe3a324332ff81d604ddd80f084332",
+      "sha256": "e792eeff0504548c34f3629980a4e2d675f6ced8fbe86c8658d351128b39557d",
       "scopes": [
         "complete"
       ]
     },
     {
       "file": "ai/CLAUDE.md",
-      "sha256": "7ee53269870e4d2b9f291c24c3da0973741d223f660827793382da49eb206f67",
+      "sha256": "b33272c245f1ccde6542c2a5269b9e8e516b71e9096ec1495058ef3d78845d23",
       "scopes": [
         "complete"
       ]
     },
     {
       "file": "ai/copilot-instructions.md",
-      "sha256": "f9def09eba2fccf60740a887d022abf7b128d52f8b588fb398d382ee77fa4c44",
+      "sha256": "f7c809a65d1a937182f5a3a3d8d50e37d9e8a3847b54d7a8c591c90885bde811",
       "scopes": [
         "complete"
       ]

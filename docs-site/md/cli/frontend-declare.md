@@ -38,4 +38,4 @@ pso frontend:declare customers --connection azure --environment production --pro
 
 ## See also
 
-- [frontend/native-deployment](frontend/native-deployment.md)
+- [frontend/ship/native-deployment](frontend/ship/native-deployment.md)

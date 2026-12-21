@@ -65,5 +65,5 @@ pso idp:dev serve --port 9443
 ## See also
 
 - [security/authentication](security/authentication.md)
-- [devops/docker](devops/docker.md)
+- [operations/containers/docker](operations/containers/docker.md)
 - [tutorials/authentication](tutorials/authentication.md)

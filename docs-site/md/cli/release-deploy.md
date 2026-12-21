@@ -37,5 +37,5 @@ pso release:deploy production --tag v1.4.0 --approve --no-follow --yes
 
 ## See also
 
-- [cloud/deploy-a-release](cloud/deploy-a-release.md)
-- [cloud/rollback-and-recovery](cloud/rollback-and-recovery.md)
+- [operations/servers/deploy-a-release](operations/servers/deploy-a-release.md)
+- [operations/servers/rollback-and-recovery](operations/servers/rollback-and-recovery.md)

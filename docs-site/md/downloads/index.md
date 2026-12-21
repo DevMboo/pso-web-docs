@@ -90,7 +90,7 @@ transfers over the network (nothing unless you ask for it).
   by an update, a rollback or removal of the folder; migrate them separately ([migration](reference/migration.md)).
 
 Do not disable or bypass Smart App Control, SmartScreen, Defender or organizational policy. If your system blocks the files, ask
-your administrator or wait for a signed release. See [Release integrity and signing](infrastructure/release-integrity-and-signing.md).
+your administrator or wait for a signed release. See [Release integrity and signing](operations/releases/release-integrity-and-signing.md).
 
 ## Troubleshooting a download
 

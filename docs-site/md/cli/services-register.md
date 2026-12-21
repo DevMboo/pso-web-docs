@@ -31,4 +31,4 @@ pso services:register catalog --port 8081 --runtime spring-boot --path catalog
 
 ## See also
 
-- [microservices/service-registration](microservices/service-registration.md)
+- [backends/service-registration](backends/service-registration.md)

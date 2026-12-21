@@ -60,7 +60,7 @@ reference CRUD: module "products" bound to service "products" (no service serves
 | `src/.app/guards/jwt.guard.ts` | `JwtGuard.create()`; the logic lives in `@pso/security` |
 | `src/.app/configs/ contracts/ decorators/ filters/ interceptors/ middlewares/` | application-wide components, one directory per kind |
 | `src/shared/` | reusable code that belongs to no single module |
-| `src/modules/products/` | the reference CRUD module: routes, controller, service, provider, contract, DTOs, mapper ([file by file](architecture/reference-crud.md)) |
+| `src/modules/products/` | the reference CRUD module: routes, controller, service, provider, contract, DTOs, mapper ([file by file](concepts/structure/reference-crud.md)) |
 | `docs/api/products.collection.json` | the module's requests for Studio, without credentials |
 | `tests/` | `npm test` compiles and runs them |
 
@@ -119,7 +119,7 @@ npm run dev
 The orchestrator is **compiled** (`tsc`) because decorators cannot run directly in Node. `npm run dev` builds and starts; `pso dev` does the same for the whole workspace, and `pso docker:up` runs it in a container with the rest of the workspace.
 
 On a terminal you see lines like these (verified output from a real run of an orchestrator **without modules**, `--template empty`; with
-the `products` module `routes=` and `modules=` count its six routes and one module; the logger is described in [Logging](devops/logging.md)):
+the `products` module `routes=` and `modules=` count its six routes and one module; the logger is described in [Logging](operations/observability/logging.md)):
 
 ```text evidence="verified"
 2026-11-08 14:54:30.517 INFO  [startup] starting orchestrator  service=gateway environment=development logLevel=info logFormat=pretty node=v24.18.0
@@ -170,4 +170,4 @@ HTTP 200 application/json; charset=utf-8
 
 - [First microservice](getting-started/first-microservice.md)
 - [First endpoint](getting-started/first-endpoint.md)
-- [TypeScript orchestrator structure](architecture/typescript-orchestrator.md)
+- [TypeScript orchestrator structure](concepts/structure/typescript-orchestrator.md)

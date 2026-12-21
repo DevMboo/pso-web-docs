@@ -46,4 +46,4 @@ OK: environment local
 
 ## See also
 
-- [infrastructure/security-and-certificates](infrastructure/security-and-certificates.md)
+- [operations/engine/security-and-certificates](operations/engine/security-and-certificates.md)

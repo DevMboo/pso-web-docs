@@ -31,4 +31,4 @@ pso make:guard users users-key
 
 ## See also
 
-- [orchestrator/guards](orchestrator/guards.md)
+- [orchestrator/requests/guards](orchestrator/requests/guards.md)

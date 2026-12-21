@@ -31,7 +31,7 @@ A controller should read the request and return a result. If it also composes se
 | composing calls to several upstream services into one public response | domain rules and persistence: they belong to the microservice that owns the data |
 | mapping or shaping data for the public API | anything that needs a database of its own (the orchestrator has none) |
 | rules the orchestrator itself owns (for example, which fields the public API exposes) | secrets handling: read them through configuration, never hard-code them |
-| a [business validator](orchestrator/dto-validation.md) that needs another provider | request parsing: that is the controller's job |
+| a [business validator](orchestrator/requests/dto-validation.md) that needs another provider | request parsing: that is the controller's job |
 
 ## 1. Create one
 
@@ -114,7 +114,7 @@ export default defineModule({ name: "billing", controllers: [], providers: [], r
 
 ## 5. The built-in `Upstream`
 
-Calling another service is the one dependency you never declare: add `private readonly upstream: Upstream` to a constructor and use `forward(...)`. Unknown services and failures turn into `502`, `503` or `504` problems ([upstream clients](orchestrator/upstream-clients.md)).
+Calling another service is the one dependency you never declare: add `private readonly upstream: Upstream` to a constructor and use `forward(...)`. Unknown services and failures turn into `502`, `503` or `504` problems ([upstream clients](orchestrator/connections/upstream-clients.md)).
 
 ## What happens when it starts
 
@@ -225,4 +225,4 @@ It is application configuration, read when the module is first imported. Framewo
 
 - [Dependency injection (concept)](concepts/dependency-injection.md) and [in the orchestrator](orchestrator/dependency-injection.md)
 - [Module composition](concepts/module-composition.md)
-- [Validate request bodies](orchestrator/dto-validation.md) (business validators are providers)
+- [Validate request bodies](orchestrator/requests/dto-validation.md) (business validators are providers)

@@ -36,4 +36,4 @@ pso make:exception out-of-stock --service catalog
 
 ## See also
 
-- [architecture/java-microservice](architecture/java-microservice.md)
+- [backends/spring/java-microservice](backends/spring/java-microservice.md)

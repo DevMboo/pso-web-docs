@@ -49,4 +49,4 @@ environment local (development)   runtime docker   tls pso-dev-ca   secrets loca
 
 ## See also
 
-- [infrastructure/resource-lifecycle](infrastructure/resource-lifecycle.md)
+- [operations/engine/resource-lifecycle](operations/engine/resource-lifecycle.md)

@@ -8,7 +8,7 @@ Conventions are enforced, not suggested: a file with a known suffix in the wrong
 
 If a convention is only advice, tools must handle every variation, and each variation is a place for the structure to stop meaning anything. If it is enforced, every PSO project looks the same, `pso validate` can answer "is this wired correctly?" without running anything, and a new developer finds `guards` in `guards`.
 
-The cost is real: you cannot invent your own layout. The trade is described in [Why directory conventions](decisions/why-directory-conventions.md).
+The cost is real: you cannot invent your own layout. The trade is described in [Why directory conventions](concepts/why/why-directory-conventions.md).
 
 ## Node.js orchestrator
 

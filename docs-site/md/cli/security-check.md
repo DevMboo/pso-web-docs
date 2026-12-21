@@ -49,5 +49,5 @@ pso security:check --json
 
 ## See also
 
-- [security/auditing](security/auditing.md)
-- [devops/environment-configuration](devops/environment-configuration.md)
+- [security/protection/auditing](security/protection/auditing.md)
+- [operations/local/environment-configuration](operations/local/environment-configuration.md)

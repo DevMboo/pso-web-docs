@@ -42,5 +42,5 @@ pso frontend:config --site ./site --auth oidc --oidc-issuer https://idp.example 
 
 ## See also
 
-- [frontend/releases](frontend/releases.md)
+- [frontend/ship/releases](frontend/ship/releases.md)
 - [frontend/authentication-and-api](frontend/authentication-and-api.md)

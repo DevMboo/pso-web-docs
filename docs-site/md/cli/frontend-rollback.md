@@ -36,4 +36,4 @@ pso frontend:rollback customers --site ./site --to 0.1.0
 
 ## See also
 
-- [frontend/releases](frontend/releases.md)
+- [frontend/ship/releases](frontend/ship/releases.md)

@@ -121,7 +121,7 @@ The shell owns one WebSocket connection. `channels.subscribe("order.<id>", handl
 
 ### Typed event payloads
 
-The event payloads come from the same place as the HTTP types: what the orchestrator declares. A channel whose `@Channel` lists its server events with a `@Dto` class each (`events: { "order.updated": OrderEventDto }`, written by `pso make:channel ... --event <type> --fields ...`, see [Channels](orchestrator/channels.md)) is part of the contract; the server already validates every payload against that DTO before it delivers it. `pso frontend:contracts` reads those declarations statically (nothing is executed) and adds to `contract.generated.ts` the event DTOs, a `ChannelEvents` table (channel pattern, event type, payload) and `createChannels(channels)`:
+The event payloads come from the same place as the HTTP types: what the orchestrator declares. A channel whose `@Channel` lists its server events with a `@Dto` class each (`events: { "order.updated": OrderEventDto }`, written by `pso make:channel ... --event <type> --fields ...`, see [Channels](orchestrator/connections/channels.md)) is part of the contract; the server already validates every payload against that DTO before it delivers it. `pso frontend:contracts` reads those declarations statically (nothing is executed) and adds to `contract.generated.ts` the event DTOs, a `ChannelEvents` table (channel pattern, event type, payload) and `createChannels(channels)`:
 
 ```typescript evidence="illustrative" title="src/models/contract.generated.ts (excerpt)"
 export interface OrderEventDto {

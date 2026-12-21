@@ -106,7 +106,7 @@ The client address is the peer address. Behind a proxy, list it in `PSO_RATE_LIM
 
 ### Uploads
 
-The generated DRF configuration accepts JSON only (`DEFAULT_PARSER_CLASSES` is `JSONParser`). A `multipart/form-data` request is answered `415` `PSO_HTTP_UNSUPPORTED_MEDIA_TYPE`. The Python SDK has no file storage module, so file uploads are not part of the PSO integration for Django ([limits](microservices/runtimes.md#limits-and-what-is-not-supported)). If one view needs them, set `parser_classes` on that view to DRF's `MultiPartParser` and keep `PSO_HTTP_MAX_BODY_BYTES` (also `DATA_UPLOAD_MAX_MEMORY_SIZE`) as the bound.
+The generated DRF configuration accepts JSON only (`DEFAULT_PARSER_CLASSES` is `JSONParser`). A `multipart/form-data` request is answered `415` `PSO_HTTP_UNSUPPORTED_MEDIA_TYPE`. The Python SDK has no file storage module, so file uploads are not part of the PSO integration for Django ([limits](backends/runtimes.md#limits-and-what-is-not-supported)). If one view needs them, set `parser_classes` on that view to DRF's `MultiPartParser` and keep `PSO_HTTP_MAX_BODY_BYTES` (also `DATA_UPLOAD_MAX_MEMORY_SIZE`) as the bound.
 
 ## Environments
 
@@ -120,7 +120,7 @@ There are two values of `PSO_ENV`, and `production` is the strict one:
 | Dispatch without publisher authentication (unless `PSO_DISPATCH_ALLOW_UNAUTHENTICATED=true`) | yes |
 | `DEBUG=True` | `pso.E005` |
 
-The values for each environment come from the platform, not from files in the project. In development, `pso dev` reads `services/<name>/.env` and `.env.<environment>` ([environment files](devops/environment-configuration.md)), and `pso dev:env --service billing` lists where every variable came from, without values. `manage.py` reads no `.env` file: export the variables in the shell when you run a management command by hand.
+The values for each environment come from the platform, not from files in the project. In development, `pso dev` reads `services/<name>/.env` and `.env.<environment>` ([environment files](operations/local/environment-configuration.md)), and `pso dev:env --service billing` lists where every variable came from, without values. `manage.py` reads no `.env` file: export the variables in the shell when you run a management command by hand.
 
 ## Troubleshooting
 

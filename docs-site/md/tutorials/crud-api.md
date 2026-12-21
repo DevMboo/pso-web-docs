@@ -640,7 +640,7 @@ Read the answers in order:
 *PSO Studio, API Client: a paged, sorted list sent as `bob` (only `products:read`). Studio's history keeps each request with the user, the status and the time, never the token or the body.*
 
 Sorting accepts the fields `/products/options` lists, with `,asc` or `,desc`; `size` is at most 100. Every error is an RFC 9457
-problem with a stable `code`; [the reference CRUD page](architecture/reference-crud.md#requests-and-answers) lists all of them.
+problem with a stable `code`; [the reference CRUD page](concepts/structure/reference-crud.md#requests-and-answers) lists all of them.
 
 ## 5. A second resource
 
@@ -699,8 +699,8 @@ scopes declared; add the model, the business rules and the queries by following 
 
 ## Next steps
 
-- [The reference CRUD](architecture/reference-crud.md): every file, how to remove it, all the recorded answers.
+- [The reference CRUD](concepts/structure/reference-crud.md): every file, how to remove it, all the recorded answers.
 - Your backend's data page: [Spring Boot](backends/spring/postgresql-crud.md), [ASP.NET Core](backends/dotnet/database.md),
   [Laravel](backends/laravel/database.md), [FastAPI](backends/fastapi/database.md), [Django](backends/django/database.md).
-- [Generators](architecture/generators.md) and the `--fields` options of `make:crud`.
+- [Generators](concepts/structure/generators.md) and the `--fields` options of `make:crud`.
 - [Protect an API with JWT scopes](tutorials/authentication.md): the `401` and `403` of this API in detail.

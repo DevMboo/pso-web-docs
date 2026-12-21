@@ -10,7 +10,7 @@ The orchestrator's routes are protected by the `jwt` guard, and they stay protec
 - The session serves the matching public keys on `127.0.0.1` and starts each service with `PSO_JWT_ISSUER`, `PSO_JWT_AUDIENCE`, `PSO_JWT_JWKS_URI` and `PSO_JWT_ALGORITHMS`.
 - `pso dev:token` signs tokens with that key (step 4). The services verify them exactly as in production: signature, issuer, audience, expiry and scopes.
 
-A service that configures its own key source (`PSO_JWT_JWKS_URI` or `PSO_JWT_PUBLIC_KEY_FILE` in its `.env`) keeps it, and a service started with `PSO_ENV=production` never receives the development identity. When the workspace declares its infrastructure (`pso infra:init`, for HTTPS, Keycloak or containers), the identity provider declared in `pso.infra.json` replaces this one; see [Infrastructure](infrastructure/overview.md).
+A service that configures its own key source (`PSO_JWT_JWKS_URI` or `PSO_JWT_PUBLIC_KEY_FILE` in its `.env`) keeps it, and a service started with `PSO_ENV=production` never receives the development identity. When the workspace declares its infrastructure (`pso infra:init`, for HTTPS, Keycloak or containers), the identity provider declared in `pso.infra.json` replaces this one; see [Infrastructure](operations/engine/overview.md).
 
 The same holds for the database of a Spring service created with PostgreSQL (the default CRUD, or `--db postgres`): when it receives no `DB_URL`, `pso dev` starts it on a real **embedded PostgreSQL**, without Docker or an installed server.
 
@@ -69,7 +69,7 @@ Read a service's log:
 Get-Content .infra\work\logs\gateway.log -Tail 20 -Wait
 ```
 
-The orchestrator's lines look like this (Expected output; `PSO_LOG_FORMAT=json` gives one JSON object per line instead; see [Logging](devops/logging.md)):
+The orchestrator's lines look like this (Expected output; `PSO_LOG_FORMAT=json` gives one JSON object per line instead; see [Logging](operations/observability/logging.md)):
 
 ```text evidence="expected"
 2026-11-08 14:54:30.537 INFO  [http] orchestrator listening  host=127.0.0.1 port=3000 routes=4 modules=2
@@ -125,6 +125,6 @@ After any fix the check is the same: `pso services:health` exits 0 and `GET /hea
 
 ## Next steps
 
-- [Development environment](devops/development-environment.md)
+- [Development environment](operations/local/development-environment.md)
 - [Diagnose a local workspace](tutorials/local-debugging.md)
 - [Authentication](security/authentication.md)

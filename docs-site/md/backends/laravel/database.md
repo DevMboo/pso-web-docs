@@ -153,4 +153,4 @@ The design choices are worth keeping when you add your own resources:
 | `/health/ready` is `503` with `database` `DOWN` | PostgreSQL is not running or `PSO_DB_*` points elsewhere; start it with `--with-dependencies` |
 | `relation "products" does not exist` (a `500` problem) | migrations were not run in development: `php artisan migrate` |
 | a migration was edited and nothing changed | applied migrations never run again; add a new one |
-| `PSO_DB_PASSWORD` in a compose file | secrets belong in mounted files (`PSO_SECRET_FILES`); see [secrets](security/secrets.md) |
+| `PSO_DB_PASSWORD` in a compose file | secrets belong in mounted files (`PSO_SECRET_FILES`); see [secrets](security/transport/secrets.md) |

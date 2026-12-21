@@ -47,5 +47,5 @@ mei-customers         2.6 s     209.5 KB gzip   release 0.1.0 (signed)
 
 ## See also
 
-- [frontend/releases](frontend/releases.md)
+- [frontend/ship/releases](frontend/ship/releases.md)
 - [frontend/styling-and-performance](frontend/styling-and-performance.md)

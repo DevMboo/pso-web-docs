@@ -50,7 +50,7 @@ Always change both copies in the same commit (regenerating with `--force` rewrit
 
 ## What contracts are not
 
-They are not an OpenAPI replacement and do not validate bodies at run time; they describe the operations the gateway exposes and let tooling check consistency. Run-time body validation is the job of [DTO validation](orchestrator/dto-validation.md) in the gateway and Jakarta Validation in the service.
+They are not an OpenAPI replacement and do not validate bodies at run time; they describe the operations the gateway exposes and let tooling check consistency. Run-time body validation is the job of [DTO validation](orchestrator/requests/dto-validation.md) in the gateway and Jakarta Validation in the service.
 
 ## Common mistakes
 
@@ -60,5 +60,5 @@ They are not an OpenAPI replacement and do not validate bodies at run time; they
 
 ## Next steps
 
-- [Service contracts](microservices/service-contracts.md)
+- [Service contracts](backends/service-contracts.md)
 - [First endpoint](getting-started/first-endpoint.md)

@@ -52,5 +52,5 @@ Nothing was changed: run again with --apply (2 change(s)).
 
 ## See also
 
-- [infrastructure/overview](infrastructure/overview.md)
-- [infrastructure/migration](infrastructure/migration.md)
+- [operations/engine/overview](operations/engine/overview.md)
+- [operations/engine/migration](operations/engine/migration.md)

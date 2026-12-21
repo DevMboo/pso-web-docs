@@ -38,4 +38,4 @@ pso docker:build --service catalog
 
 ## See also
 
-- [infrastructure/containers](infrastructure/containers.md)
+- [operations/containers/containers](operations/containers/containers.md)

@@ -36,4 +36,4 @@ pso infra:repair --env staging --yes
 
 ## See also
 
-- [infrastructure/resource-lifecycle](infrastructure/resource-lifecycle.md)
+- [operations/engine/resource-lifecycle](operations/engine/resource-lifecycle.md)

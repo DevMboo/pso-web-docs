@@ -39,7 +39,7 @@ See [Persistence](backends/spring/persistence.md) for migrations and the outbox 
 
 ## What you see with PostgreSQL
 
-The real start-up of a service with PostgreSQL (Hikari, Flyway, JPA) and the resulting tables are on [PostgreSQL CRUD](backends/spring/postgresql-crud.md). The decision between ORM and SQL is [JPA or JDBC?](decisions/jpa-or-jdbc.md).
+The real start-up of a service with PostgreSQL (Hikari, Flyway, JPA) and the resulting tables are on [PostgreSQL CRUD](backends/spring/postgresql-crud.md). The decision between ORM and SQL is [JPA or JDBC?](concepts/choices/jpa-or-jdbc.md).
 
 ## Common mistakes
 

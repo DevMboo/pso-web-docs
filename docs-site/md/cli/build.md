@@ -53,4 +53,4 @@ gateway   gateway-0.1.0.tgz  18234 bytes  sha256:ab12cd34ef56
 
 ## See also
 
-- [devops/build-and-deploy](devops/build-and-deploy.md)
+- [operations/containers/build-and-deploy](operations/containers/build-and-deploy.md)

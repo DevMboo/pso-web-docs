@@ -30,4 +30,4 @@ pso make:dto users create-user
 
 ## See also
 
-- [orchestrator/dtos](orchestrator/dtos.md)
+- [orchestrator/requests/dtos](orchestrator/requests/dtos.md)

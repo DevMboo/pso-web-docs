@@ -153,4 +153,4 @@ Ready:
 - **`--template empty`** leaves out the product router, schema, model, service, the `0002` revision and their tests; `app/main.py` and `migrations/env.py` do not mention them. The service starts, keeps the `pso_outbox` revision, and `pso test` runs `test_health.py`.
 - **No database at level 0.** Without `pso.infra.json`, `pso dev` gives the service no `PSO_DB_*` settings (it says so at start, as above), so every products request answers `500` and the log names `pso_sessions`. Use `--with-dependencies` ([Database](backends/fastapi/database.md)). The name and the prefix come from the workspace in every mode.
 - A route without `require(...)`, `principal` or `public` stops the application at start-up. This is deliberate ([Security](backends/fastapi/security.md)).
-- What no runtime of this version generates is listed in [Runtimes: limits](microservices/runtimes.md#limits-and-what-is-not-supported).
+- What no runtime of this version generates is listed in [Runtimes: limits](backends/runtimes.md#limits-and-what-is-not-supported).

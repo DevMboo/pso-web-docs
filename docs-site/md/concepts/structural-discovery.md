@@ -52,7 +52,7 @@ Add a line at the top of a controller that would kill any process that ran it:
 throw new Error("boom");
 ```
 
-Run `pso validate`: it still works, because the file was parsed, not run. The reproduction, with a file that would also write a marker if executed, is on [Why discovery never executes code](decisions/why-no-code-execution-in-discovery.md). Now add a file that discovery must object to:
+Run `pso validate`: it still works, because the file was parsed, not run. The reproduction, with a file that would also write a marker if executed, is on [Why discovery never executes code](concepts/why/why-no-code-execution-in-discovery.md). Now add a file that discovery must object to:
 
 ```text evidence="expected"
 ERROR   PSO_MODULE_001 gateway: Module declaration missing.
@@ -84,5 +84,5 @@ At start-up `bootstrap()` loads the compiled `MODULE.pso.js` and `ROUTES.pso.js`
 
 ## Next steps
 
-- [Why discovery never executes code](decisions/why-no-code-execution-in-discovery.md)
+- [Why discovery never executes code](concepts/why/why-no-code-execution-in-discovery.md)
 - [Convention over configuration](concepts/convention-over-configuration.md)

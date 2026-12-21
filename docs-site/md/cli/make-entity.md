@@ -37,4 +37,4 @@ pso make:migration create-suppliers --service catalog
 
 ## See also
 
-- [architecture/java-microservice](architecture/java-microservice.md)
+- [backends/spring/java-microservice](backends/spring/java-microservice.md)

@@ -31,4 +31,4 @@ pso dispatch:outbox --service orders
 
 ## See also
 
-- [dispatch/outbox](dispatch/outbox.md)
+- [dispatch/operate/outbox](dispatch/operate/outbox.md)

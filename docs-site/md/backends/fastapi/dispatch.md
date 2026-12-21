@@ -140,7 +140,7 @@ python -m pso_fastapi.outbox replay --id <event id>
 python -m pso_fastapi.outbox replay --all
 ```
 
-A replayed row keeps its event id, so consumers that deduplicate see it once ([Outbox](dispatch/outbox.md)).
+A replayed row keeps its event id, so consumers that deduplicate see it once ([Outbox](dispatch/operate/outbox.md)).
 
 ## 4. Consume in another service
 
@@ -185,7 +185,7 @@ A handler that returns acknowledges the event; one that raises is retried, then 
 |---|---|---|
 | `PSO_DISPATCH_ENABLED` / `PSO_DISPATCH_PROVIDER` | from `dispatch/pso.dispatch.json`, else `false` | `redis`, `rabbitmq`, `kafka`; `memory` is a test transport, refused in production |
 | `PSO_DISPATCH_RETRY_*`: `MAX_ATTEMPTS`, `INITIAL_DELAY_MS` | `3`, `1000` | attempts include the first |
-| `PSO_DISPATCH_RETRY_MODE` / `PSO_DISPATCH_RETRY_DELAYS` | `inline` / empty | `delayed` hands retries to the broker ([Reliability](dispatch/reliability.md)) |
+| `PSO_DISPATCH_RETRY_MODE` / `PSO_DISPATCH_RETRY_DELAYS` | `inline` / empty | `delayed` hands retries to the broker ([Reliability](dispatch/operate/reliability.md)) |
 | `PSO_DISPATCH_IDEMPOTENCY_STORE` | `redis` with the Redis provider, else `memory` | `memory` is refused in production |
 | `PSO_DISPATCH_TRUST_MODE` | `off` | `permissive` or `required`, with `PSO_DISPATCH_SIGNING_KEY` (publisher) and `PSO_DISPATCH_TRUST_KEY_<SERVICE>` (consumer) |
 | `PSO_DISPATCH_OUTBOX_ENABLED` | `false` | starts the relay |

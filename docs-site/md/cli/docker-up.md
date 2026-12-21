@@ -49,4 +49,4 @@ ready: https://shop.pso.localhost:8443/  https://admin.pso.localhost:8443/  api 
 
 ## See also
 
-- [infrastructure/containers](infrastructure/containers.md)
+- [operations/containers/containers](operations/containers/containers.md)

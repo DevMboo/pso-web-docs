@@ -50,4 +50,4 @@ staging-host: pso@127.0.0.1:2222 (pso)
 
 ## See also
 
-- [infrastructure/remote-hosts](infrastructure/remote-hosts.md)
+- [operations/servers/remote-hosts](operations/servers/remote-hosts.md)

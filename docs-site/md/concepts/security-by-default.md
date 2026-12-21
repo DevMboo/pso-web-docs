@@ -53,7 +53,7 @@ The orchestrator validates the token, and every Spring service validates it agai
 | keeping the identity provider and its keys safe | it verifies tokens, it does not issue them |
 | not weakening the defaults | `public: true`, relaxed CORS or `allowPlaintext` are explicit, reviewable decisions |
 | business authorization ("may this user see this order?") | scopes say what an API may be used for, not whose data it is |
-| transport security between services in production | configure TLS/mTLS ([service identity](security/service-identity.md)) |
+| transport security between services in production | configure TLS/mTLS ([service identity](security/transport/service-identity.md)) |
 
 ## Common mistakes
 
@@ -65,4 +65,4 @@ The orchestrator validates the token, and every Spring service validates it agai
 
 - [Secure routing](security/secure-routing.md)
 - [Production checklist](security/checklist.md)
-- [Why deny by default](decisions/why-deny-by-default.md)
+- [Why deny by default](concepts/why/why-deny-by-default.md)

@@ -32,4 +32,4 @@ pso release:logs production --deployment d1abc... --bytes 40000
 
 ## See also
 
-- [cloud/credentials-and-security](cloud/credentials-and-security.md)
+- [operations/servers/credentials-and-security](operations/servers/credentials-and-security.md)

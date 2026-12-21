@@ -81,5 +81,5 @@ Between "the listener is bound" and "the application reports ready", the orchest
 
 ## Next steps
 
-- [Development environment](devops/development-environment.md)
+- [Development environment](operations/local/development-environment.md)
 - [Bootstrap](orchestrator/bootstrap.md)

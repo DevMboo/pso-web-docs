@@ -31,4 +31,4 @@ pso environment:list --json
 
 ## See also
 
-- [cloud/environments](cloud/environments.md)
+- [operations/servers/environments](operations/servers/environments.md)

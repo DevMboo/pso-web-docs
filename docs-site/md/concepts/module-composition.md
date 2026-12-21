@@ -10,7 +10,7 @@ A module is a directory under `src/modules/` with three kinds of file. None is e
 | `ROUTES.pso.ts` | Declaration | Which endpoints are exposed, under which security policy? |
 | `*.controller.ts` | Implementation | What does each endpoint do? |
 
-The following files are the complete `users` example in this repository. They are a **concept example**: to run them you also need a workspace and the registered `users-key` guard shown in [Guards](orchestrator/guards.md). The important detail is the `remove` action at the end of the controller.
+The following files are the complete `users` example in this repository. They are a **concept example**: to run them you also need a workspace and the registered `users-key` guard shown in [Guards](orchestrator/requests/guards.md). The important detail is the `remove` action at the end of the controller.
 
 ```ts
 // users/MODULE.pso.ts
@@ -123,4 +123,4 @@ The excerpts show only the relationship, not complete files. For imports, provid
 ## Next steps
 
 - [Module](orchestrator/module.md) and [Routing](orchestrator/routes.md)
-- [Why `MODULE.pso.ts`](decisions/why-module-pso.md)
+- [Why `MODULE.pso.ts`](concepts/why/why-module-pso.md)

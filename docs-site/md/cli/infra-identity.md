@@ -51,4 +51,4 @@ Nothing was changed. Apply with --apply (sensitive changes also need --yes).
 
 ## See also
 
-- [infrastructure/identity-reconciliation](infrastructure/identity-reconciliation.md)
+- [operations/engine/identity-reconciliation](operations/engine/identity-reconciliation.md)

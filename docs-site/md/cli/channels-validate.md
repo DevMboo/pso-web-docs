@@ -31,4 +31,4 @@ pso channels:validate --service gw --json
 
 ## See also
 
-- [orchestrator/channels](orchestrator/channels.md)
+- [orchestrator/connections/channels](orchestrator/connections/channels.md)

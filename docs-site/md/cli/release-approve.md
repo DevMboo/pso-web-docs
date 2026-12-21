@@ -30,4 +30,4 @@ pso release:approve production --plan 3f9c1a...
 
 ## See also
 
-- [cloud/pipelines-and-policy](cloud/pipelines-and-policy.md)
+- [operations/servers/pipelines-and-policy](operations/servers/pipelines-and-policy.md)

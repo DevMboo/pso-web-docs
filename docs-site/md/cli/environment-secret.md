@@ -36,4 +36,4 @@ pso environment:secret production shop-db-password --remove
 
 ## See also
 
-- [cloud/credentials-and-security](cloud/credentials-and-security.md)
+- [operations/servers/credentials-and-security](operations/servers/credentials-and-security.md)

@@ -15,7 +15,7 @@ pso dev
 
 The orchestrator's `products` routes are protected from the start, and they stay protected. `pso dev` creates a development signing key in `.infra/identity/dev/` (never committed) and gives its public keys to every service it starts. In a second terminal, `TOKEN=$(pso dev:token)` signs a token with every scope the routes require; see [Running the environment](getting-started/running.md#4-make-a-first-authenticated-request).
 
-Add HTTPS, Keycloak or containers later, when you need them: `pso infra:init` ([Infrastructure](infrastructure/overview.md)). The rest of this page is the full tour.
+Add HTTPS, Keycloak or containers later, when you need them: `pso infra:init` ([Infrastructure](operations/engine/overview.md)). The rest of this page is the full tour.
 
 ## The full tour
 
@@ -209,7 +209,7 @@ scope the routes declare, `bob` only `products:read`); without it the local envi
 machine, which an image build cannot reach); later starts without a rebuild do not need it. `docker:up` provisions PostgreSQL (its password generated into `.infra/`, never into source),
 Keycloak, `catalog`, `gateway` and the edge (`https://api.pso.localhost:8443`), and waits until each is healthy. In Studio's API client the **reference requests** of the `products`
 module create, list, update and delete products through the orchestrator with the development user. Without a token every products
-request except `/options` is `401`. The [reference CRUD page](architecture/reference-crud.md) shows the real requests and answers, and
+request except `/options` is `401`. The [reference CRUD page](concepts/structure/reference-crud.md) shows the real requests and answers, and
 [Running the environment](getting-started/running.md) the other ways to start (including `pso dev` without Docker).
 
 ## If something goes wrong
@@ -224,5 +224,5 @@ request except `/options` is `401`. The [reference CRUD page](architecture/refer
 ## Next steps
 
 - [First endpoint](getting-started/first-endpoint.md): requests, responses and logs.
-- [Application architecture](architecture/overview.md): why the orchestrator and the service are structured differently.
+- [Application architecture](concepts/structure/overview.md): why the orchestrator and the service are structured differently.
 - [Your first application](tutorials/first-application.md)

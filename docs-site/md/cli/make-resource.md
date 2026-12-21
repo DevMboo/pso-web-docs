@@ -66,4 +66,4 @@ created    gw/src/modules/customer/routes/ROUTES.pso.ts
 ## See also
 
 - [getting-started/first-endpoint](getting-started/first-endpoint.md)
-- [microservices/service-contracts](microservices/service-contracts.md)
+- [backends/service-contracts](backends/service-contracts.md)

@@ -33,7 +33,7 @@ The command adds the broker client as an extra of `pso-sdk`, re-locks with `uv`,
 | `PSO_DISPATCH_ENABLED` / `PSO_DISPATCH_PROVIDER` | on or off; `redis`, `rabbitmq`, `kafka` (`memory` for tests, refused in production) |
 | `PSO_DISPATCH_REDIS_URL`, `_RABBITMQ_URL`, `_KAFKA_BROKERS` | the broker address, usually a secret |
 | `PSO_DISPATCH_TRUST_MODE`, `PSO_DISPATCH_SIGNING_KEY`, `PSO_DISPATCH_TRUST_KEY_<SERVICE>` | publisher authentication; production refuses `off` unless `PSO_DISPATCH_ALLOW_UNAUTHENTICATED=true` |
-| `PSO_DISPATCH_RETRY_MAX_ATTEMPTS`, `PSO_DISPATCH_RETRY_MODE`, `PSO_DISPATCH_RETRY_DELAYS` | consumer retries ([reliability](dispatch/reliability.md)) |
+| `PSO_DISPATCH_RETRY_MAX_ATTEMPTS`, `PSO_DISPATCH_RETRY_MODE`, `PSO_DISPATCH_RETRY_DELAYS` | consumer retries ([reliability](dispatch/operate/reliability.md)) |
 | `PSO_DISPATCH_IDEMPOTENCY_STORE` | `memory`, `redis` or `database`; production refuses `memory` |
 
 ## Declare an event
@@ -100,7 +100,7 @@ def create(data: dict[str, Any]) -> Product:
         raise ProblemException("conflict", f"a product with sku {data['sku']} already exists") from None
 ```
 
-`outbox.publish(type, payload, *, key=None, causation_id=None)` validates the payload, builds the signed envelope with the request's correlation id and trace context, stores it as a row of `pso_outbox` and returns the event id. Nothing is sent yet. If the transaction rolls back, the row disappears with the product, so there is never an event for data that does not exist, and never data without its event ([outbox or direct publish](decisions/outbox-or-direct-publish.md)).
+`outbox.publish(type, payload, *, key=None, causation_id=None)` validates the payload, builds the signed envelope with the request's correlation id and trace context, stores it as a row of `pso_outbox` and returns the event id. Nothing is sent yet. If the transaction rolls back, the row disappears with the product, so there is never an event for data that does not exist, and never data without its event ([outbox or direct publish](concepts/choices/outbox-or-direct-publish.md)).
 
 Two rules are enforced:
 
@@ -109,7 +109,7 @@ Two rules are enforced:
 
 The table comes from the `pso_django` application's migration, so `manage.py migrate` creates it; it is the same `pso_outbox` table as in the other runtimes.
 
-`outbox.publish_channel(channel, type, payload)` stores a [Channels](orchestrator/channels.md) event for browsers the same way. `pso_django.dispatch.publish(type, payload)` publishes at once, outside any transaction, from a background event loop of the web process; use it only for events that may be lost when the broker is down.
+`outbox.publish_channel(channel, type, payload)` stores a [Channels](orchestrator/connections/channels.md) event for browsers the same way. `pso_django.dispatch.publish(type, payload)` publishes at once, outside any transaction, from a background event loop of the web process; use it only for events that may be lost when the broker is down.
 
 ## Consume
 
@@ -194,7 +194,7 @@ uv run python manage.py pso_outbox replay --id <event-id>
 uv run python manage.py pso_outbox replay --all
 ```
 
-`replay` makes the rows pending again; the worker then publishes them with their original id, so consumers that deduplicate stay correct ([outbox](dispatch/outbox.md#replay-failed-rows)).
+`replay` makes the rows pending again; the worker then publishes them with their original id, so consumers that deduplicate stay correct ([outbox](dispatch/operate/outbox.md#replay-failed-rows)).
 
 ## Check the declarations
 
@@ -209,7 +209,7 @@ It reads every `*.events.json` and the handlers registered in code, and reports,
 - A synchronous handler that uses the ORM fails with `SynchronousOnlyOperation` (see [above](#use-the-orm-from-a-handler)); the generated handler is synchronous.
 - `pso dispatch:outbox --service billing` refuses a Django service with a hint that says `pso_django.dispatch.outbox()`; `outbox` is an object: call `outbox.publish(...)`.
 - With more than one Django application, `pso make:dispatch-handler` cannot choose one (it has no `--app`): write the handler in the application's `handlers.py` by hand.
-- Exactly-once delivery is not provided in any runtime ([limits](microservices/runtimes.md#limits-and-what-is-not-supported)).
+- Exactly-once delivery is not provided in any runtime ([limits](backends/runtimes.md#limits-and-what-is-not-supported)).
 
 ## Troubleshooting
 

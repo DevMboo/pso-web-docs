@@ -4,7 +4,7 @@
 
 Use Dispatch when the publisher can finish its request before another service completes its work. A broker acknowledgement means
 the transport accepted the event. It does not mean a consumer finished its handler. When the caller needs the answer, use
-synchronous HTTP instead ([HTTP or Dispatch?](decisions/http-or-dispatch.md)).
+synchronous HTTP instead ([HTTP or Dispatch?](concepts/choices/http-or-dispatch.md)).
 
 In this tutorial you build one small flow. `POST /orders` on an orchestrator **publishes** `orders.placed`. A **consumer** in the
 same orchestrator handles it and publishes `orders.confirmed`. Then you make the handler fail on purpose, to see retries and the
@@ -188,7 +188,7 @@ INFO    PSO_DISPATCH_UNLOCKED gw (src/dispatch/orders/EVENTS.pso.ts)
 
 The first command prints that `INFO` line, which does not fail validation, followed by `valid. Static validation only: event
 delivery is verified by running the service against a broker.` The lock records the contract in `pso.dispatch.lock.json`. Commit
-it: from now on a changed schema under the same name and version is rejected ([checking Dispatch](dispatch/diagnostics.md)).
+it: from now on a changed schema under the same name and version is rejected ([checking Dispatch](dispatch/operate/diagnostics.md)).
 
 ## 5. Start Redis and the orchestrator
 
@@ -214,7 +214,7 @@ npm run dev
 ```
 
 Check the connection without starting anything else: `pso dispatch:doctor` answers `UP` when Redis answers ([what the answers
-mean](dispatch/diagnostics.md)).
+mean](dispatch/operate/diagnostics.md)).
 
 ## 6. Publish an event
 
@@ -259,7 +259,7 @@ This is the value of the `envelope` field of the stream entry. Every runtime wri
 | `envelopeVersion` | `1` | the version of the envelope format itself |
 | `id` | `b77e95fe-...` | the event id: the key for deduplication, logs and replays |
 | `type`, `version` | `orders.confirmed`, `1` | the declared event and the contract version it follows |
-| `source` | `gw` | the publishing project. Never authorize on it; trust is checked with signatures ([security](dispatch/security-and-observability.md)) |
+| `source` | `gw` | the publishing project. Never authorize on it; trust is checked with signatures ([security](dispatch/operate/security-and-observability.md)) |
 | `occurredAt` | an ISO-8601 instant in UTC | when the event was published |
 | `correlationId` | the id of the HTTP request | the same id as in the logs of the request that caused it |
 | `payload` | `{"orderId":"o-100"}` | the data, checked against the schema |
@@ -821,7 +821,7 @@ What the handler receives is the same in every backend:
 the same id. The handler above only logs, so a second run is harmless. A handler that writes must make the second run a no-op:
 store `envelope.id` in a table with a unique constraint in the same transaction as the work, or rely on a unique business key
 (one invoice per `orderId`). With the Redis provider, the idempotency store also skips ids that the group already processed, until
-its retention ends. Treat it as an optimization: correctness belongs in the handler ([reliability](dispatch/reliability.md#idempotency)).
+its retention ends. Treat it as an optimization: correctness belongs in the handler ([reliability](dispatch/operate/reliability.md#idempotency)).
 
 ### Check both consumers without a broker
 
@@ -962,7 +962,7 @@ and published the second one. [Dispatch in the native runtimes](dispatch/native-
 
 | You want | Do |
 |---|---|
-| another broker | `pso dispatch:remove --service gw`, then `pso dispatch:install rabbitmq` or `kafka` ([choosing](decisions/redis-rabbitmq-or-kafka.md)), and the same in each service |
+| another broker | `pso dispatch:remove --service gw`, then `pso dispatch:install rabbitmq` or `kafka` ([choosing](concepts/choices/redis-rabbitmq-or-kafka.md)), and the same in each service |
 | the event to follow a database commit | publish it from the service through the [transactional outbox](tutorials/transactional-outbox.md) |
 | durable deduplication | a unique constraint on the event id or a business key in your handler's database |
 | to test a handler without a broker | the memory provider and `TestDispatch` of your backend's testing library ([Spring Boot](backends/spring/dispatch.md), [ASP.NET Core](backends/dotnet/testing.md), [Laravel](backends/laravel/testing.md), [FastAPI](backends/fastapi/testing.md), [Django](backends/django/testing.md)) |
@@ -979,7 +979,7 @@ and published the second one. [Dispatch in the native runtimes](dispatch/native-
 | Laravel: `warning: the lock file could not be updated now` after `dispatch:install` | Composer refuses the pinned `predis/predis 3.8.0` because of a security advisory, so `composer.lock` lacks it; `pso test` then stops with `PSO_TEST_DEPENDENCY_MISSING` | in `composer.json`, require `predis/predis` `3.8.2`, then run `composer update predis/predis --no-install` (in the toolchain image if PHP is not installed) |
 | Laravel or Django: events are published but `billing` does nothing | no worker runs; `pso dev` does not start it | start `php artisan pso:work` or `python manage.py pso_worker` |
 | `dispatch:validate` reports a difference between `gw` and `billing` | the consume-only schema or channel differs from the publisher's | declare it with the same `--channel`, `--fields` and `--key` |
-| `.dlq` channels grow and nobody notices | nothing monitors them | alert on the dead-lettered counter ([observability](dispatch/security-and-observability.md)) |
+| `.dlq` channels grow and nobody notices | nothing monitors them | alert on the dead-lettered counter ([observability](dispatch/operate/security-and-observability.md)) |
 
 ## Common mistakes
 

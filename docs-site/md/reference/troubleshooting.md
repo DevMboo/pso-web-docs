@@ -4,7 +4,7 @@
 
 Start at the workspace root with `pso validate`. Then use `pso routes:inspect <route id or path>` for a route, `pso services:health` for running processes, `pso security:check` for policy, `pso config:validate` for configuration and `pso dispatch:validate` for event declarations. They answer different questions; a clean static check cannot prove that an upstream or a broker is reachable.
 
-This page is organised by symptom. When you already have an error code or a log line, go straight to the page that owns it: [Validation errors, one by one](reference/diagnostics-catalog.md) for what `pso validate` prints, [Why the orchestrator refuses to start](reference/startup-failures.md) for start-up refusals, and [Checking Dispatch](dispatch/diagnostics.md) for broker checks and contract errors.
+This page is organised by symptom. When you already have an error code or a log line, go straight to the page that owns it: [Validation errors, one by one](reference/diagnostics-catalog.md) for what `pso validate` prints, [Why the orchestrator refuses to start](reference/startup-failures.md) for start-up refusals, and [Checking Dispatch](dispatch/operate/diagnostics.md) for broker checks and contract errors.
 
 Every entry has the same shape: **symptom**, **likely causes**, **diagnose**, **resolve**, **verify**, **prevent**. Log lines are from the orchestrator's pretty format (JSON in production has the same fields); output marked *verified* was captured from a real run.
 
@@ -51,7 +51,7 @@ Module activation denied.
 - **Causes.** The body breaks a rule (for example `"customer": "must have at least 3 characters"`, `"admin": "is not allowed"`).
 - **Diagnose.** Read `errors`; the `request` log line shows `status=400` and the correlation id. Values are never logged, so reproduce with the client.
 - **Resolve.** Fix the request, or change the DTO if the rule is wrong.
-- **Prevent.** Share the DTO's rules with client developers; remember unknown properties are rejected by default ([DTO validation](orchestrator/dto-validation.md)).
+- **Prevent.** Share the DTO's rules with client developers; remember unknown properties are rejected by default ([DTO validation](orchestrator/requests/dto-validation.md)).
 
 ### Start-up: invalid DTO or unregistered validator
 
@@ -87,13 +87,13 @@ Module activation denied.
 ### TLS errors to an upstream (`502 PSO_UPSTREAM_TLS`)
 
 - **Causes.** Certificate expired, signed by an unknown CA, or naming another host.
-- **Resolve.** Configure the CA file and server name ([service identity](security/service-identity.md)); rotate the certificate files (the orchestrator picks up changes without restart). Verification cannot be disabled.
+- **Resolve.** Configure the CA file and server name ([service identity](security/transport/service-identity.md)); rotate the certificate files (the orchestrator picks up changes without restart). Verification cannot be disabled.
 
 ### 500 PSO_INTERNAL_ERROR from an action
 
 - **Symptom.** `500 application/problem+json` with `"code":"PSO_INTERNAL_ERROR"` and a generic detail.
 - **Causes.** Anything your action threw that is not an `HttpError`.
-- **Diagnose.** The orchestrator logs `request (<correlation id>) ... status=500` and nothing else: no message and no stack for an unexpected error (a known limitation of the current release). Reproduce with the same input; wrap the suspect call in `try/catch` and log with `log("error", "...", { correlationId })`, or add a [filter](orchestrator/middleware-and-filters.md) that logs and returns `false`.
+- **Diagnose.** The orchestrator logs `request (<correlation id>) ... status=500` and nothing else: no message and no stack for an unexpected error (a known limitation of the current release). Reproduce with the same input; wrap the suspect call in `try/catch` and log with `log("error", "...", { correlationId })`, or add a [filter](orchestrator/requests/middleware-and-filters.md) that logs and returns `false`.
 - **Resolve and verify.** Fix the bug; the same request no longer answers `500`.
 - **Prevent.** Throw `HttpError` for expected failures; keep actions small and tested.
 
@@ -143,7 +143,7 @@ Module activation denied.
 ### `/_pso/telemetry` answers 404 or 401
 
 - **Causes.** Diagnostics are off by default; the token is shorter than 32 characters or wrong.
-- **Resolve.** Set `PSO_DIAGNOSTICS_TOKEN` (32 or more characters) and send it as a bearer token ([observability](devops/observability.md)).
+- **Resolve.** Set `PSO_DIAGNOSTICS_TOKEN` (32 or more characters) and send it as a bearer token ([observability](operations/observability/observability.md)).
 
 ### No traces or metrics in the collector
 
@@ -165,7 +165,7 @@ Module activation denied.
 
 ### The installed `pso` cannot start after damage
 
-- **Resolve.** Run repair from a known-good CLI copy against the same `--root` ([distribution](devops/distribution-and-installation.md)).
+- **Resolve.** Run repair from a known-good CLI copy against the same `--root` ([distribution](operations/releases/distribution-and-installation.md)).
 
 ### The installer's uninstaller does not run
 

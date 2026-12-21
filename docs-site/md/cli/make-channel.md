@@ -36,4 +36,4 @@ pso make:channel recruitment candidate --service gw --pattern "candidate.{candid
 
 ## See also
 
-- [orchestrator/channels](orchestrator/channels.md)
+- [orchestrator/connections/channels](orchestrator/connections/channels.md)

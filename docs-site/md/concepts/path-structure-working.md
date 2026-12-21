@@ -74,7 +74,7 @@ This order helps when a request fails: a missing route is a declaration problem;
 
 ## Where the flexibility lives
 
-The fixed paths give tools a reliable map; they do not force one business design. A module may have several controllers, may share a provider through explicit `imports` and `exports`, and may expose only some decorated actions. A Spring service can use JPA or JDBC, and a workspace can add independent services or Dispatch when a synchronous call is the wrong fit. The choices are explicit in the [module model](concepts/module-composition.md), [JPA or JDBC decision](decisions/jpa-or-jdbc.md) and [HTTP or Dispatch decision](decisions/http-or-dispatch.md).
+The fixed paths give tools a reliable map; they do not force one business design. A module may have several controllers, may share a provider through explicit `imports` and `exports`, and may expose only some decorated actions. A Spring service can use JPA or JDBC, and a workspace can add independent services or Dispatch when a synchronous call is the wrong fit. The choices are explicit in the [module model](concepts/module-composition.md), [JPA or JDBC decision](concepts/choices/jpa-or-jdbc.md) and [HTTP or Dispatch decision](concepts/choices/http-or-dispatch.md).
 
 The boundary is also explicit: a dynamic route assembled from a loop cannot be checked statically. Make the route literal in `ROUTES.pso.ts`, then put flexible behavior inside the controller or service where normal code can express it.
 

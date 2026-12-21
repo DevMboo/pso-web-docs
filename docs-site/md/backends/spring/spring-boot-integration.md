@@ -15,7 +15,7 @@ PSO generates standard Spring Boot 3.5 services (Java 21 target) and keeps them 
 | Profiles | `local`, `dev`, `test`, `staging`, `prod`, `h2` ([configuration](backends/spring/configuration.md)) |
 | Database and dispatch | present but **off**: `pso.database.provider: none`, `pso.dispatch.enabled: false` |
 
-Optional starters you add on demand: the persistence starter (`pso database:enable`), a Dispatch provider (`pso dispatch:install`), the Redis-backed rate limiter and the OpenTelemetry observability starter (`pso-observability-starter`, off unless an OTLP endpoint is configured; see [observability](devops/observability.md)).
+Optional starters you add on demand: the persistence starter (`pso database:enable`), a Dispatch provider (`pso dispatch:install`), the Redis-backed rate limiter and the OpenTelemetry observability starter (`pso-observability-starter`, off unless an OTLP endpoint is configured; see [observability](operations/observability/observability.md)).
 
 PSO adds three things around Spring: the **workspace declaration** (port, prefix, dependencies, health path), the **generators** (`make:resource`, `make:controller`, `make:migration`, `database:enable`, ...) and **validation** (`pso validate`, `pso security:validate`).
 
@@ -46,7 +46,7 @@ or from the workspace: `pso test --service catalog`, `pso build --service catalo
 | to start with a database | `pso create service orders --db postgres` |
 | a different port | `pso create service orders --port 8090` |
 | to run it | `./mvnw spring-boot:run -Dspring-boot.run.profiles=local` ([First microservice](getting-started/first-microservice.md)) |
-| structured JSON logs | the `prod`/`staging` profiles ([Logging](devops/logging.md)) |
+| structured JSON logs | the `prod`/`staging` profiles ([Logging](operations/observability/logging.md)) |
 
 ## Common mistakes
 
@@ -58,4 +58,4 @@ or from the workspace: `pso test --service catalog`, `pso build --service catalo
 
 - [Spring Boot starters](backends/spring/overview.md)
 - [Project structure](backends/spring/project-structure.md)
-- [Security integration](microservices/security-integration.md)
+- [Security integration](backends/security-integration.md)

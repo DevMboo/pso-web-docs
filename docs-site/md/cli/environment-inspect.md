@@ -31,4 +31,4 @@ pso environment:inspect production --json
 
 ## See also
 
-- [cloud/nginx-and-existing-infrastructure](cloud/nginx-and-existing-infrastructure.md)
+- [operations/servers/nginx-and-existing-infrastructure](operations/servers/nginx-and-existing-infrastructure.md)

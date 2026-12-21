@@ -99,7 +99,7 @@ public record CreateCustomerRequest(@NotBlank @Size(max = 120) String name) {
 
 For a complete resource (entity, the next Flyway migration, repository, records, mapper, transactional service, controller, tests, and
 optionally the orchestrator module) use one command: `pso make:crud <resource> --service <svc> [--orchestrator]`
-([Generators](architecture/generators.md)). An entity or a repository needs a database: in a service without one the generators refuse
+([Generators](concepts/structure/generators.md)). An entity or a repository needs a database: in a service without one the generators refuse
 and name `pso database:enable postgresql --service <svc>`.
 
 ## Where does this code go?
@@ -130,11 +130,11 @@ and name `pso database:enable postgresql --service <svc>`.
 Services created before 0.2 use a simplified hexagonal layout (`routes/`, `application/`, `ports/`, `adapters/`, `persistence/`,
 `events/`, `contracts/`, `configs/`, `security/`). They keep working, and the generators write into their layout (`make:port` and
 `make:adapter` exist only there). Never add layered packages to such a service: a service with both is refused
-(`PSO_STRUCTURE_MIXED`). [Structure migration](architecture/structure-migration.md) plans the move with `pso structure:inspect`;
+(`PSO_STRUCTURE_MIXED`). [Structure migration](concepts/structure/structure-migration.md) plans the move with `pso structure:inspect`;
 [Hexagonal architecture](backends/spring/hexagonal-architecture.md) describes the 0.1 layout.
 
 ## Next steps
 
-- [Java microservice structure](architecture/java-microservice.md): the layers, persistence, validation, errors, tests.
-- [The reference CRUD](architecture/reference-crud.md), file by file.
+- [Java microservice structure](backends/spring/java-microservice.md): the layers, persistence, validation, errors, tests.
+- [The reference CRUD](concepts/structure/reference-crud.md), file by file.
 - [PostgreSQL CRUD](backends/spring/postgresql-crud.md)

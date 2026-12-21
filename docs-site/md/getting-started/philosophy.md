@@ -86,7 +86,7 @@ They are not a promise that your application is correct. They make one kind of m
 
 ## Next steps
 
-- The reasoning and trade-offs of each choice: [Architecture decisions](decisions/why-directory-conventions.md)
+- The reasoning and trade-offs of each choice: [Architecture decisions](concepts/why/why-directory-conventions.md)
 - Apply it: [Quick start](getting-started/quick-start.md)
 
 ## Common mistakes

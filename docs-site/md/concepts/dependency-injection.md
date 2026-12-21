@@ -44,7 +44,7 @@ At start-up the container builds `PricingService`, then `OrdersService` with it,
 
 ## Business validators use the same container
 
-A `@Validate(Rules)` class on a DTO is a provider like any other: it is listed in `providers`, constructed by the container, and may depend on other providers. One that is not listed stops the start-up ([DTO validation](orchestrator/dto-validation.md)).
+A `@Validate(Rules)` class on a DTO is a provider like any other: it is listed in `providers`, constructed by the container, and may depend on other providers. One that is not listed stops the start-up ([DTO validation](orchestrator/requests/dto-validation.md)).
 
 ## Spring
 

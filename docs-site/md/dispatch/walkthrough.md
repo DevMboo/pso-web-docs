@@ -155,9 +155,9 @@ Read it: one event published (`orders.confirmed`), one successfully consumed, th
 
 ## Next steps
 
-- [Reliability](dispatch/reliability.md)
+- [Reliability](dispatch/operate/reliability.md)
 - [Events and consumers](dispatch/events-and-consumers.md)
-- [Redis Streams, RabbitMQ or Kafka?](decisions/redis-rabbitmq-or-kafka.md)
+- [Redis Streams, RabbitMQ or Kafka?](concepts/choices/redis-rabbitmq-or-kafka.md)
 
 ## Common mistakes
 

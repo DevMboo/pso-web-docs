@@ -4,7 +4,7 @@
 
 A Django view that needs data from another service calls it **by name**. The address, TLS settings and credentials of each name come from the environment, so the code contains no URL and the same code runs locally, in Docker and in production. The client is `pso.http.SyncServiceClient`, the synchronous counterpart of the async client the FastAPI integration uses: a DRF view is synchronous, and the call blocks the worker until it ends or times out.
 
-Prefer an event when the caller does not need the answer to complete its own request ([dispatch](backends/django/dispatch.md)); every synchronous call adds the callee's latency and availability to yours ([service-to-service communication](microservices/service-to-service.md)).
+Prefer an event when the caller does not need the answer to complete its own request ([dispatch](backends/django/dispatch.md)); every synchronous call adds the callee's latency and availability to yours ([service-to-service communication](backends/service-to-service.md)).
 
 ## Declare the upstream
 
@@ -42,7 +42,7 @@ In a container, declare the services this one calls in `pso.infra.json`. The inf
 
 ## Generate a typed client
 
-When the other service publishes a [service contract](microservices/service-contracts.md), generate its client instead of writing requests by hand:
+When the other service publishes a [service contract](backends/service-contracts.md), generate its client instead of writing requests by hand:
 
 ```bash
 pso make:client orders --service billing
@@ -160,11 +160,11 @@ PSO_OAUTH_CLIENT_ID=billing
 PSO_OAUTH_CLIENT_SECRET_FILE=/run/secrets/oauth-client-secret
 ```
 
-With `client-credentials` the client obtains and caches a token for the upstream and refuses an explicit `bearer=` (the user's token never reaches that service). With `token-exchange` it exchanges the caller's token, which you then must pass as `bearer=`. Either mode needs TLS to a non-loopback host. A token that cannot be obtained makes the call fail with `upstream_unavailable` before anything is sent ([service identity](security/service-identity.md)).
+With `client-credentials` the client obtains and caches a token for the upstream and refuses an explicit `bearer=` (the user's token never reaches that service). With `token-exchange` it exchanges the caller's token, which you then must pass as `bearer=`. Either mode needs TLS to a non-loopback host. A token that cannot be obtained makes the call fail with `upstream_unavailable` before anything is sent ([service identity](security/transport/service-identity.md)).
 
 ## Retries and circuit breaker
 
-GET, HEAD, OPTIONS, PUT and DELETE are retried after a connection failure, a timeout before an answer or a `502`, `503` or `504`: 2 attempts in total by default, with jittered exponential backoff and `Retry-After` honoured. POST and PATCH are retried only with `PSO_UPSTREAM_<NAME>_RETRY_NON_IDEMPOTENT=true` **and** an `Idempotency-Key` header on the call. `PSO_UPSTREAM_<NAME>_CIRCUIT_BREAKER=true` adds a breaker that fails calls at once while the upstream keeps failing. Its state is per process, so each gunicorn worker has its own ([shared rules](microservices/service-to-service.md#retries-and-circuit-breaker)).
+GET, HEAD, OPTIONS, PUT and DELETE are retried after a connection failure, a timeout before an answer or a `502`, `503` or `504`: 2 attempts in total by default, with jittered exponential backoff and `Retry-After` honoured. POST and PATCH are retried only with `PSO_UPSTREAM_<NAME>_RETRY_NON_IDEMPOTENT=true` **and** an `Idempotency-Key` header on the call. `PSO_UPSTREAM_<NAME>_CIRCUIT_BREAKER=true` adds a breaker that fails calls at once while the upstream keeps failing. Its state is per process, so each gunicorn worker has its own ([shared rules](backends/service-to-service.md#retries-and-circuit-breaker)).
 
 ## Errors
 

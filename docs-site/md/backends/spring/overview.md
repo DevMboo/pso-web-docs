@@ -9,7 +9,7 @@ A generated service contains your code and a short `application.yml`. Security, 
 
 | Artifact | Purpose | Status |
 |---|---|---|
-| `pso-channels-spring-boot-starter` | `PsoChannelPublisher` and `@ChannelPublish`: typed real-time events to browsers over Dispatch ([Channels](orchestrator/channels.md)) | implemented; tested with Dispatch's in-memory adapter, not a broker |
+| `pso-channels-spring-boot-starter` | `PsoChannelPublisher` and `@ChannelPublish`: typed real-time events to browsers over Dispatch ([Channels](orchestrator/connections/channels.md)) | implemented; tested with Dispatch's in-memory adapter, not a broker |
 | `pso-storage-spring-boot-starter` | provider-independent file storage (local, S3, Azure Blob): [Storage](backends/spring/storage.md) | implemented; cloud adapters verified against mocks only |
 | `pso-bom` | compatible versions of every artifact below | implemented |
 | `pso-spring-boot-autoconfigure` | typed and validated `pso.*` configuration, [service prefix](backends/spring/service-prefix.md), [request limits](backends/spring/limits.md), correlation id, database and dispatch selection | implemented |
@@ -20,8 +20,8 @@ A generated service contains your code and a short `application.yml`. Security, 
 | `pso-dispatch-api` | provider-independent event contracts, runtime and `@PsoEventHandler` ([dispatch](backends/spring/dispatch.md)) | implemented |
 | `pso-test` | a local JWKS endpoint and token signer so tests run real JWT validation | implemented |
 | `pso-dispatch-redis-starter`, `-rabbitmq-starter`, `-kafka-starter` | independent broker providers, installed with `pso dispatch:install` | implemented (verified against real brokers) |
-| `pso-observability-starter` | Micrometer tracing and OTLP metrics/traces export, a Dispatch metrics binder, an observed `PsoHttpClient`; off unless an OTLP endpoint is set ([observability](devops/observability.md)) | implemented (verified against a local OTLP receiver) |
-| `pso-ratelimit-redis-starter` | a Redis-backed shared rate limiter for several instances ([rate limiting](security/rate-limiting.md)) | implemented (verified against a real Redis) |
+| `pso-observability-starter` | Micrometer tracing and OTLP metrics/traces export, a Dispatch metrics binder, an observed `PsoHttpClient`; off unless an OTLP endpoint is set ([observability](operations/observability/observability.md)) | implemented (verified against a local OTLP receiver) |
+| `pso-ratelimit-redis-starter` | a Redis-backed shared rate limiter for several instances ([rate limiting](security/protection/rate-limiting.md)) | implemented (verified against a real Redis) |
 
 ## What the starters do for you
 
@@ -41,9 +41,9 @@ The artifacts are not published to Maven Central. Install them once into your lo
 
 ## Not implemented
 
-- Delayed redelivery and exactly-once delivery ([limits](dispatch/local-and-production.md)).
+- Delayed redelivery and exactly-once delivery ([limits](dispatch/operate/local-and-production.md)).
 - Service discovery beyond the named services you declare in YAML.
-- Token exchange and client credentials ([service identity](security/service-identity.md)). Mutual TLS **to** the service is configured by the infrastructure engine (`"mtls": true`); the HTTP client supports mTLS **from** the service to a remote.
+- Token exchange and client credentials ([service identity](security/transport/service-identity.md)). Mutual TLS **to** the service is configured by the infrastructure engine (`"mtls": true`); the HTTP client supports mTLS **from** the service to a remote.
 - A rate limiter other than the in-memory and Redis ones (the `RateLimiter` interface is the extension point).
 - Published artifacts: the group id `com.pso` is local to this repository until an owned namespace is chosen.
 

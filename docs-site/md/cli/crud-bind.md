@@ -36,4 +36,4 @@ pso crud:bind orders --to sales --json
 
 ## See also
 
-- [architecture/reference-crud](architecture/reference-crud.md)
+- [concepts/structure/reference-crud](concepts/structure/reference-crud.md)

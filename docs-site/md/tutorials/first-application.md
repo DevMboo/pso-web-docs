@@ -28,7 +28,7 @@ client (client) # curl, Studio or your frontend
 
 Install Node.js 24 and Docker ([requirements](getting-started/requirements.md)), then install the CLI. Each backend has its own tools,
 but you do not have to install them: when a tool is missing or too old, the CLI runs the same command in a pinned toolchain image
-([tools, installed or in a container](microservices/runtimes.md#tools-installed-or-the-pinned-toolchain-image)).
+([tools, installed or in a container](backends/runtimes.md#tools-installed-or-the-pinned-toolchain-image)).
 
 | Backend | Its tools, when installed | Without them |
 |---|---|---|
@@ -671,7 +671,7 @@ pso validate
 `orders:read` and `orders:write`, the provider bound to `catalog`, tests and a request collection.
 
 For a Spring Boot service, `make:crud` also writes the service side: entity, Flyway migration (`V2__create_orders.sql`), repository,
-service, controller and tests, like the products ones. Describe the columns with `--fields` ([generators](architecture/generators.md)).
+service, controller and tests, like the products ones. Describe the columns with `--fields` ([generators](concepts/structure/generators.md)).
 
 For ASP.NET Core, Laravel, FastAPI and Django there is no service-side `make:crud` yet. `make:controller` writes the endpoint with its
 scopes already declared (`Controllers/OrdersController.cs`, `app/Http/Controllers/OrdersController.php`, `app/routers/orders.py` or
@@ -698,7 +698,7 @@ More in [first-run troubleshooting](getting-started/troubleshooting.md).
   service still builds and passes `pso test`; it starts with a health test.
 - Create the orchestrator first: its `products` module still starts, `pso validate` warns `PSO_CRUD_UNBOUND`, and `pso create service`
   binds it when the service exists.
-- `pso infra:init --identity pso-dev`: a small development key server signs the tokens instead of Keycloak ([identity providers](infrastructure/contract.md)).
+- `pso infra:init --identity pso-dev`: a small development key server signs the tokens instead of Keycloak ([identity providers](operations/engine/contract.md)).
 
 ## Clean up
 

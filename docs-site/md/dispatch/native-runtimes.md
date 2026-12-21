@@ -62,7 +62,7 @@ Laravel and Django serve requests in short-lived workers. Their consumers and th
 
 ## Retries and delayed redelivery
 
-Retries follow the same rules in every runtime ([Reliability](dispatch/reliability.md)). By default they run in-process, and the message stays unacknowledged while they do. Broker-side delayed redelivery is opt-in with two environment variables:
+Retries follow the same rules in every runtime ([Reliability](dispatch/operate/reliability.md)). By default they run in-process, and the message stays unacknowledged while they do. Broker-side delayed redelivery is opt-in with two environment variables:
 
 | Variable | Default | Meaning |
 |---|---|---|

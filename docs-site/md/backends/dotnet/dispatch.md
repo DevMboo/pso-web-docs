@@ -149,7 +149,7 @@ dotnet Billing.dll pso:outbox failed --limit 100
 dotnet Billing.dll pso:outbox replay --id <event id>     # or --all
 ```
 
-`pso dispatch:outbox --service billing` prints the outbox steps for the service ([outbox](dispatch/outbox.md)).
+`pso dispatch:outbox --service billing` prints the outbox steps for the service ([outbox](dispatch/operate/outbox.md)).
 
 ## 4. Consume
 
@@ -231,7 +231,7 @@ When `HandleAsync` returns, the message is acknowledged. When it throws, the mes
 | `PSO_DISPATCH_IDEMPOTENCY_STORE` | `redis` with the Redis provider, else `memory` | where processed event ids are remembered (24 h); `memory` is refused in production |
 | `PSO_DISPATCH_IDEMPOTENCY_REDIS_URL` | the Redis URL | a separate Redis for the idempotency store |
 | `PSO_DISPATCH_OUTBOX_ENABLED` | `false` | runs the outbox relay |
-| `PSO_DISPATCH_TRUST_MODE` | `off` | `permissive` or `required`: publisher signatures ([security](dispatch/security-and-observability.md)) |
+| `PSO_DISPATCH_TRUST_MODE` | `off` | `permissive` or `required`: publisher signatures ([security](dispatch/operate/security-and-observability.md)) |
 | `PSO_DISPATCH_SIGNING_KEY` / `PSO_DISPATCH_TRUST_KEY_<SERVICE>` | none | this service's signing key; the verification key of each publisher |
 | `PSO_DISPATCH_ALLOW_UNAUTHENTICATED` | none | `true` lets production run with `TRUST_MODE=off` (insecure, for migrations) |
 
@@ -249,4 +249,4 @@ With Dispatch enabled, `/health/ready` includes a `dispatch` check on the broker
 ## Next steps
 
 - [Testing](backends/dotnet/testing.md#testing-dispatch): the real runtime on the in-memory provider
-- [Dispatch reliability](dispatch/reliability.md)
+- [Dispatch reliability](dispatch/operate/reliability.md)

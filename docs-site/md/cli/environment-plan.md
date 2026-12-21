@@ -34,4 +34,4 @@ pso environment:plan production
 
 ## See also
 
-- [cloud/nginx-and-existing-infrastructure](cloud/nginx-and-existing-infrastructure.md)
+- [operations/servers/nginx-and-existing-infrastructure](operations/servers/nginx-and-existing-infrastructure.md)

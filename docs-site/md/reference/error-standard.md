@@ -43,14 +43,14 @@ Every error the framework itself produces (not your application's domain errors)
 | `PSO_HTTP_NOT_FOUND` | 404 | no such route (undeclared routes do not exist) |
 | `PSO_HTTP_METHOD_NOT_ALLOWED` | 405 | Spring services; the `Allow` header is kept |
 | `PSO_HTTP_PAYLOAD_TOO_LARGE` | 413 | body over the limit |
-| `PSO_FILE_TOO_LARGE` | 413 | an uploaded file over its declared `maxSize` (orchestrator) or the service upload limit ([file uploads](orchestrator/file-uploads.md), [storage](backends/spring/storage.md)) |
+| `PSO_FILE_TOO_LARGE` | 413 | an uploaded file over its declared `maxSize` (orchestrator) or the service upload limit ([file uploads](orchestrator/requests/file-uploads.md), [storage](backends/spring/storage.md)) |
 | `PSO_HTTP_UNSUPPORTED_MEDIA_TYPE` / `PSO_HTTP_MULTIPART_DISABLED` | 415 | wrong content type / multipart not enabled |
 | `PSO_RATE_LIMITED` | 429 | rate limit; see `Retry-After` |
 | `PSO_HTTP_HEADERS_TOO_LARGE` | 431 | request headers over the limit |
 | `PSO_INTERNAL_ERROR` | 500 | anything unexpected; nothing about the failure is returned |
 | `PSO_UPSTREAM_POLICY` | 500 | an outbound call was refused by the destination policy |
 | `PSO_UPSTREAM_BAD_GATEWAY`, `PSO_UPSTREAM_RESPONSE_TOO_LARGE`, `PSO_UPSTREAM_UNKNOWN_SERVICE` | 502 | invalid upstream response / response over the limit / route names an unconfigured service |
-| `PSO_UPSTREAM_TLS` | 502 | the TLS connection to an upstream could not be verified (untrusted, expired or wrong-name certificate, or the upstream rejected the client certificate); see [Service identity](security/service-identity.md) |
+| `PSO_UPSTREAM_TLS` | 502 | the TLS connection to an upstream could not be verified (untrusted, expired or wrong-name certificate, or the upstream rejected the client certificate); see [Service identity](security/transport/service-identity.md) |
 | `PSO_UPSTREAM_UNAVAILABLE`, `PSO_SERVER_BUSY`, `PSO_RATE_LIMIT_UNAVAILABLE`, `PSO_STORAGE_UNAVAILABLE` | 503 | upstream unreachable / concurrency limit (also `MAX_CONCURRENT_UPLOADS`) / shared limiter down with a fail-closed policy / the file storage backend failed (provider detail stays in the server log) |
 | `PSO_UPSTREAM_TIMEOUT` | 504 | upstream did not answer in time |
 
@@ -105,7 +105,7 @@ When the orchestrator (`UpstreamClient`) or a Spring service (`PsoHttpClient`) c
 | `upstream_rejected` | 502 | `PSO_UPSTREAM_REJECTED` | the upstream answered another 4xx (or a redirect): it refused a request this service made |
 | `bad_gateway` | 502 | `PSO_UPSTREAM_BAD_GATEWAY` | the upstream answered 5xx or something that could not be read |
 
-`Upstream.forward` is different by design: it relays the upstream's status and body to the client unchanged. To give a downstream outcome a meaning of your own, catch `UpstreamCallError` ([upstream clients](orchestrator/upstream-clients.md)) or `PsoHttpException` ([HTTP client](backends/spring/http-client.md)) and raise your own error.
+`Upstream.forward` is different by design: it relays the upstream's status and body to the client unchanged. To give a downstream outcome a meaning of your own, catch `UpstreamCallError` ([upstream clients](orchestrator/connections/upstream-clients.md)) or `PsoHttpException` ([HTTP client](backends/spring/http-client.md)) and raise your own error.
 
 ## Common mistakes
 
@@ -116,4 +116,4 @@ When the orchestrator (`UpstreamClient`) or a Spring service (`PsoHttpClient`) c
 ## Next steps
 
 - [Troubleshooting by symptom](reference/troubleshooting.md)
-- [Validate request bodies](orchestrator/dto-validation.md)
+- [Validate request bodies](orchestrator/requests/dto-validation.md)

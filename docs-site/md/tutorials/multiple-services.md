@@ -183,7 +183,7 @@ modules/
 ```
 
 Neither provider has a URL. The orchestrator receives the address of each service from the environment (`PSO_UPSTREAM_CATALOG`,
-`PSO_UPSTREAM_ORDERS`), which `pso dev` and the infrastructure engine write for it ([upstream contract](orchestrator/upstream-clients.md)).
+`PSO_UPSTREAM_ORDERS`), which `pso dev` and the infrastructure engine write for it ([upstream contract](orchestrator/connections/upstream-clients.md)).
 
 ## 3. A contract for catalog
 
@@ -505,7 +505,7 @@ class OrdersViewSet(viewsets.ViewSet):
 `catalog` checks the caller's token again, so `orders` needs a token that `catalog` accepts: forward the caller's (`bearer=` in
 every client, `forward-bearer: true` in Spring Boot) or give `orders` credentials of its own (`PSO_UPSTREAM_CATALOG_AUTH`,
 `pso.http.client.services.catalog.auth`). The choice and its consequences are in
-[service-to-service communication](microservices/service-to-service.md).
+[service-to-service communication](backends/service-to-service.md).
 
 ## 5. Tell orders where catalog is
 
@@ -650,7 +650,7 @@ picks up the authority, and the address is one more variable you set for the con
 The address, prefix and TLS variables belong to PSO: setting them in `environment` is refused. How `orders` authenticates and
 retries is yours: `PSO_UPSTREAM_CATALOG_AUTH`, `_AUTH_SCOPE`, `_RETRY_*` and `_CIRCUIT_*` may be set there. When `catalog` requires
 mutual TLS (`"catalog": { "mtls": true }`), PSO issues `orders` a client certificate of its own, `orders-client`, never the
-orchestrator's, and adds `_TLS_CERT_FILE` and `_TLS_KEY_FILE` ([calls between services](infrastructure/contract.md#calls-between-services)).
+orchestrator's, and adds `_TLS_CERT_FILE` and `_TLS_KEY_FILE` ([calls between services](operations/engine/contract.md#calls-between-services)).
 
 ## 6. Check it without running anything
 
@@ -880,7 +880,7 @@ the client gave a failure, all with the request's `correlationId`:
 - Reading start-up order as a dependency order, without declaring `dependsOn`.
 - Creating every service with the reference CRUD: only one service should own `/products`.
 - Making a chain of synchronous calls (`orders` → `catalog` → `pricing` → ...). Each hop adds latency and a way to fail; when `orders`
-  only needs to *know* that a product changed, use an event ([HTTP or Dispatch?](decisions/http-or-dispatch.md)).
+  only needs to *know* that a product changed, use an event ([HTTP or Dispatch?](concepts/choices/http-or-dispatch.md)).
 
 ## Variations
 

@@ -32,5 +32,5 @@ pso tls:init --dev --hosts idp --days 90
 
 ## See also
 
-- [devops/docker](devops/docker.md)
-- [security/tls-and-mtls](security/tls-and-mtls.md)
+- [operations/containers/docker](operations/containers/docker.md)
+- [security/transport/tls-and-mtls](security/transport/tls-and-mtls.md)

@@ -48,4 +48,4 @@ staging on staging-host: active 20261124113940-6fe8af7f
 
 ## See also
 
-- [infrastructure/remote-hosts](infrastructure/remote-hosts.md)
+- [operations/servers/remote-hosts](operations/servers/remote-hosts.md)

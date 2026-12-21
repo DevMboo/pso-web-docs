@@ -44,5 +44,5 @@ pso make:crud supplier --service catalog
 
 ## See also
 
-- [architecture/generators](architecture/generators.md)
-- [architecture/reference-crud](architecture/reference-crud.md)
+- [concepts/structure/generators](concepts/structure/generators.md)
+- [concepts/structure/reference-crud](concepts/structure/reference-crud.md)

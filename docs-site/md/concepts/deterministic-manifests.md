@@ -48,7 +48,7 @@ Run the command twice with nothing changed in between: the two files have the sa
 ## What it is not
 
 - It does not include file *contents*: two projects with the same structure and different code have the same digest. Use the artifact checksums (`pso build`) for content identity.
-- It is not a security signature. Signing belongs to [signed packages](devops/distribution-and-installation.md).
+- It is not a security signature. Signing belongs to [signed packages](operations/releases/distribution-and-installation.md).
 
 ## Common mistakes
 
@@ -58,4 +58,4 @@ Run the command twice with nothing changed in between: the two files have the sa
 ## Next steps
 
 - [Structural discovery](concepts/structural-discovery.md)
-- [CI/CD](devops/ci-cd.md)
+- [CI/CD](operations/ci/ci-cd.md)

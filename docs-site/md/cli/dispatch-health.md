@@ -36,4 +36,4 @@ pso dispatch:health --service orders --json
 
 ## See also
 
-- [devops/health-and-observability](devops/health-and-observability.md)
+- [operations/observability/health-and-observability](operations/observability/health-and-observability.md)

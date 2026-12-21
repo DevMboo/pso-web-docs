@@ -3,7 +3,7 @@
 > The simplified ports-and-adapters layout of 0.1 Java services, kept for existing projects - what each layer owns, a worked port-and-adapter example, and how it maps to the mandatory layered structure of new services.
 
 > [!NOTE]
-> This page describes the **0.1 legacy Java structure**, which existing projects retain. New services use the [official layered structure](architecture/java-microservice.md) (`application/`, `infrastructure/`, `shared/`); `make:port` and `make:adapter` are legacy generators and are refused in a layered service.
+> This page describes the **0.1 legacy Java structure**, which existing projects retain. New services use the [official layered structure](backends/spring/java-microservice.md) (`application/`, `infrastructure/`, `shared/`); `make:port` and `make:adapter` are legacy generators and are refused in a layered service.
 
 The legacy service uses a **simplified** hexagonal layout: only the directories that have an architectural purpose exist.
 
@@ -16,7 +16,7 @@ The legacy service uses a **simplified** hexagonal layout: only the directories 
 | Events | `events/` | domain events and listeners |
 | Contracts | `contracts/` | DTOs shared with callers: never domain entities |
 
-Dependencies point inward: controllers call services, services depend on ports, adapters implement ports. Domain models are not shared between services; they exchange DTOs defined by versioned contracts ([Service contracts](microservices/service-contracts.md)).
+Dependencies point inward: controllers call services, services depend on ports, adapters implement ports. Domain models are not shared between services; they exchange DTOs defined by versioned contracts ([Service contracts](backends/service-contracts.md)).
 
 PSO does not enforce import direction at compile time; it enforces **where classes live and what they are called**, which keeps the layering visible in code review.
 
@@ -78,4 +78,4 @@ Generated services start with controllers, configuration and DTOs only. Add `por
 ## Next steps
 
 - [Java project structure](backends/spring/project-structure.md)
-- [Controller or service?](decisions/controller-or-service.md)
+- [Controller or service?](concepts/choices/controller-or-service.md)

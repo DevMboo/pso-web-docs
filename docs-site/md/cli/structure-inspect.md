@@ -35,4 +35,4 @@ pso structure:inspect --service gateway --json
 
 ## See also
 
-- [architecture/structure-migration](architecture/structure-migration.md)
+- [concepts/structure/structure-migration](concepts/structure/structure-migration.md)

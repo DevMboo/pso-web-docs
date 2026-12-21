@@ -36,4 +36,4 @@ pso deploy:logs catalog --env staging --tail 200
 
 ## See also
 
-- [infrastructure/remote-hosts](infrastructure/remote-hosts.md)
+- [operations/servers/remote-hosts](operations/servers/remote-hosts.md)

@@ -21,7 +21,7 @@ A claim of "the same behavior in both runtimes" is only made where a language-ne
 - **Clock boundaries.** Expiry and `nbf` edges depend on the moment of the test, so the shared fixture only has tokens far in the past or future; the tolerance boundary is tested separately in each runtime.
 - **Health bodies beyond `status`.** The orchestrator serves `/health/live` and `/health/ready`; Spring serves `/actuator/health` (with its own details). Only the liveness status and HTTP code are shared.
 - **Authorization through HTTP.** The shared fixture covers the decision itself; each runtime also tests its enforcement (guards, method security) separately.
-- **Service identity / mTLS.** Both runtimes implement and test TLS, mutual TLS, rotation and audience-aware forwarding, but each with its own tests and one deliberate difference: the Spring `tls.server-name` is an extra pin on top of the host name check, the Node `serverName` replaces the name used for verification ([Service identity](security/service-identity.md)). No shared fixture.
+- **Service identity / mTLS.** Both runtimes implement and test TLS, mutual TLS, rotation and audience-aware forwarding, but each with its own tests and one deliberate difference: the Spring `tls.server-name` is an extra pin on top of the host name check, the Node `serverName` replaces the name used for verification ([Service identity](security/transport/service-identity.md)). No shared fixture.
 
 ## Regenerating a fixture
 
@@ -39,4 +39,4 @@ If you run both a Node orchestrator and Spring services, the observable behavior
 ## Next steps
 
 - [Error standard](reference/error-standard.md)
-- [Gateway or service validation?](decisions/gateway-or-service-validation.md)
+- [Gateway or service validation?](concepts/choices/gateway-or-service-validation.md)

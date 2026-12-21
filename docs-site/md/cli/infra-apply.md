@@ -45,5 +45,5 @@ pso infra:apply --dry-run --json
 
 ## See also
 
-- [infrastructure/resource-lifecycle](infrastructure/resource-lifecycle.md)
-- [infrastructure/security-and-certificates](infrastructure/security-and-certificates.md)
+- [operations/engine/resource-lifecycle](operations/engine/resource-lifecycle.md)
+- [operations/engine/security-and-certificates](operations/engine/security-and-certificates.md)
