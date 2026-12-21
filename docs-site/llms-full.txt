@@ -22571,7 +22571,9 @@ The generator finds the function or class in the service's applications and writ
 > [!STATUS]
 > **Distribution:** the PSO crates (`pso`, `pso-json`, `pso-testing` and the crates they use) are not on crates.io. They ship as source in the CLI's development kit and are copied into each service's `.pso/vendor/cargo` folder, which `Cargo.toml` points at.
 >
-> **Not validated:** a Rust service has run alone, in development and as its production image, against PostgreSQL and a development identity provider. It has not been run in the heterogeneous Docker stack (edge, orchestrator, mutual TLS between services) or deployed to a server with `pso deploy`.
+> **Implemented and verified (experimental).** A Rust service ran in development and as its production image against PostgreSQL and a development identity provider. It also ran in the Docker stack started by `pso docker:up`: edge, a Node orchestrator, the service with `mtls: true`, PostgreSQL and the `pso-dev` identity provider. The reference CRUD answered through the edge (201, 200; 401 without a token; 403 without the write scope). A direct connection to the service without a client certificate was refused during the TLS handshake.
+>
+> **Not validated:** a deployment to a server with `pso deploy`.
 
 PSO for Rust is an **experimental** runtime: the command that creates the service asks for `--experimental`, and what the runtime does not have yet is refused with a message instead of imitated. Its pages list those gaps where they belong ([Dispatch](backends/rust/dispatch.md), [Calls to other services](backends/rust/http-client.md)).
 
@@ -23217,7 +23219,7 @@ The signing keys come from the JWKS endpoint:
 - **Where from.** HTTPS only; plain HTTP is accepted only for a loopback provider in development. A private, link-local or cloud-metadata address is refused unless its `host:port` is listed in `PSO_JWT_JWKS_PRIVATE_HOSTS`. The connection goes to the address that was checked, so a second DNS answer cannot redirect it.
 - **How.** No redirects, 5 seconds at most, 512 KiB at most. The certificate is checked against `PSO_JWT_JWKS_CA_FILE` when it is set, otherwise against the system's certificates (the production image installs them).
 
-Without the JWT settings, every protected route answers `401`: the service fails closed. `pso dev` gives it a development identity, and `pso dev:token` issues tokens that identity signs.
+Without the JWT settings, every protected route answers `401`: the service fails closed. `pso dev` gives it a development identity, and `pso dev:token` issues tokens that identity signs. `pso dev:token --service <name>` gives a token with exactly the scopes that service's route tables use, to call it directly on its port.
 
 ## Problem responses
 
@@ -23291,7 +23293,7 @@ A Rust service is a full participant on the receiving side:
 | `PSO_OAUTH_TOKEN_URI` | the start stops, with the same message for service credentials |
 | `pso make:client billing --service catalog` | the command stops before writing anything: "make:client is not available in the experimental Rust runtime yet (it has no service-to-service client)" |
 
-A `calls` entry for a Rust service in `pso.infra.json` makes the engine generate `PSO_UPSTREAM_*` for it, so the service will not start. Leave Rust services out of `calls` as callers. They can still be the target of another service's `calls`.
+A `calls` entry for a Rust service in `pso.infra.json` is refused by the infrastructure engine, before anything is generated: `pso infra:plan`, `pso infra:validate` and `pso infra:apply` stop with `PSO_INFRA_CALLS` (`service "ledger" cannot call "catalog" directly: the PSO for Rust runtime has no client for calling other services yet`). A Rust service can still be the target of another service's `calls`.
 
 ## What to do instead
 
@@ -29510,7 +29512,9 @@ The development servers of shells (`pso frontend:dev`, or `--fei` above) use `de
 > [!STATUS]
 > **Implemented and verified (since 0.2.0).** Unit and CLI tests with real files, the real Docker Compose parser and the real nginx; a reference workspace (`support/fixtures/pso-reference`: one orchestrator, two Spring services, two shells, three microfrontends, Keycloak, TLS and mutual TLS) provisioned, started in containers, validated through the edge, used in real Chrome and deployed with an automatic rollback. Remote Linux hosts are a deployment target over SSH ([remote hosts](operations/servers/remote-hosts.md)).
 >
-> **Not validated:** a deployment to a real production server; services of the experimental Rust runtime in containers.
+> A service of the experimental Rust runtime was also run in the stack: a workspace with an orchestrator and a Rust service with PostgreSQL and `mtls: true`, built with `pso docker:build --vendor` and started with `pso docker:up`, answered the reference CRUD through the edge, and refused a direct connection without a client certificate.
+>
+> **Not validated:** a deployment to a real production server.
 >
 > **By design:** PSO creates no DNS records at a provider.
 
@@ -33454,7 +33458,7 @@ Start with [the CLI workflow](cli/workflow.md) to see which commands write files
 | [`pso deploy:validate`](cli/deploy-validate.md) | Statically check the deployment descriptors (security posture, probes, limits, inline secrets, unfilled placeholders); no cloud is contacted |
 | [`pso dev`](cli/dev.md) | Validate, start, monitor and gracefully stop the workspace (Ctrl+C stops). Local processes by default; --docker runs the environment's containers instead. --service starts one service (and with --with-dependencies what it depends on: other services, its database and the identity provider), --fei also starts that frontend's development servers |
 | [`pso dev:env`](cli/dev-env.md) | Show where every variable of a service comes from when `pso dev` starts it (its files, the environment of pso dev, the workspace, the infrastructure environment) and which infrastructure settings are not applied and why. Names and sources only: no value is ever shown, secrets are only reported as resolved |
-| [`pso dev:token`](cli/dev-token.md) | Sign a development access token for the services `pso dev` starts in a workspace without pso.infra.json (level 0). Default: every scope the orchestrator's routes require, subject "dev", valid 1 hour |
+| [`pso dev:token`](cli/dev-token.md) | Sign a development access token for the services `pso dev` starts in a workspace without pso.infra.json (level 0). Default: every scope the orchestrator's routes require, subject "dev", valid 1 hour. --service <name>: the scopes that service's own route tables use, to call it directly (Rust services) |
 | [`pso dispatch:consumers`](cli/dispatch-consumers.md) | List every declared consumer (event, handler, service, group) |
 | [`pso dispatch:doctor`](cli/dispatch-doctor.md) | Validate and then really connect to each configured broker; reports up, down or not configured (never claims a connection from configuration alone) |
 | [`pso dispatch:events`](cli/dispatch-events.md) | List every declared event with its version, channel, owner service, publishers and consumers |
@@ -35382,14 +35386,14 @@ gateway   (infrastructure environment "local": .infra/env/local/gateway.env)
 
 # pso dev:token
 
-> Sign a development access token for the services `pso dev` starts in a workspace without pso.infra.json (level 0). Default: every scope the orchestrator's routes require, subject "dev", valid 1 hour
+> Sign a development access token for the services `pso dev` starts in a workspace without pso.infra.json (level 0). Default: every scope the orchestrator's routes require, subject "dev", valid 1 hour. --service <name>: the scopes that service's own route tables use, to call it directly (Rust services)
 
-Sign a development access token for the services `pso dev` starts in a workspace without pso.infra.json (level 0). Default: every scope the orchestrator's routes require, subject "dev", valid 1 hour.
+Sign a development access token for the services `pso dev` starts in a workspace without pso.infra.json (level 0). Default: every scope the orchestrator's routes require, subject "dev", valid 1 hour. --service <name>: the scopes that service's own route tables use, to call it directly (Rust services).
 
 ## Usage
 
 ```text
-pso dev:token [--scopes a,b] [--sub <name>] [--ttl <seconds>] [--json]
+pso dev:token [--scopes a,b | --service <name>] [--sub <name>] [--ttl <seconds>] [--json]
 ```
 
 ## Flags
@@ -35397,6 +35401,7 @@ pso dev:token [--scopes a,b] [--sub <name>] [--ttl <seconds>] [--json]
 | Flag | What it does |
 |---|---|
 | `--scopes` | Comma-separated scopes instead of every route scope. |
+| `--service` | See the usage line and the task guide for this option. |
 | `--sub` | The token subject (default dev). |
 | `--ttl` | Lifetime in seconds, 60 to 86400 (default 3600). |
 | `--json` | Print the token with its issuer, audience, scopes and expiry. |
@@ -35406,6 +35411,7 @@ pso dev:token [--scopes a,b] [--sub <name>] [--ttl <seconds>] [--json]
 ```bash
 pso dev:token
 pso dev:token --scopes products:read
+pso dev:token --service catalog
 pso dev:token --sub alice --ttl 600
 pso dev:token --json
 ```
@@ -35414,6 +35420,7 @@ pso dev:token --json
 
 - Signs an ES256 access token with the workspace's development key (`.infra/identity/dev/`, created on first use, never committed): the key `pso dev` gives the services of a workspace without `pso.infra.json`.
 - By default the token carries every scope the orchestrator's routes require, for the subject `dev`, valid one hour; only the token is printed, so `TOKEN=$(pso dev:token)` captures it.
+- `--service <name>` gives the scopes that service's own route tables use instead, to call it directly on its port: the strings of `scopes = [...]` and `scopes(...)` in the `pso::routes!` tables of a Rust service (the macro keeps both equal at compile time).
 
 ## Verify the result
 
@@ -35423,6 +35430,7 @@ pso dev:token --json
 
 - Refused when the workspace has `pso.infra.json`: tokens then come from the identity provider declared there (`pso infra:token --user <name>` for pso-dev, or Keycloak).
 - `--ttl` accepts 60 to 86400 seconds; a scope is letters, digits and `: . _ -`.
+- `--service` is refused for a service of another runtime (pass `--scopes`), for a service whose routes require no scope, and together with `--scopes`.
 
 ## Exit codes
 
