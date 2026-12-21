@@ -3770,20 +3770,15 @@ from app.routers import orders  # noqa: E402
 app.include_router(orders.router, prefix=pso.prefix)   # under the service prefix, like products in catalog
 ```
 
-```python tech="django" title="services/orders: orders/urls.py, config/urls.py and config/settings.py (added lines)"
-# orders/urls.py
+```python tech="django" title="services/orders/orders/urls.py (added lines, before urlpatterns = router.urls)"
 from orders.views_orders import OrdersViewSet
+
 router.register("orders", OrdersViewSet, basename="orders")
-
-# config/urls.py, after the pso_django line: the app under the service prefix, like products in catalog
-path(f"{_prefix}/" if _prefix else "", include("orders.urls")),
-
-# config/settings.py
-INSTALLED_APPS = [..., "orders"]
 ```
 
-An empty Django service has no application yet: `make:controller` refuses with `No Django application yet` until
-`pso make:app orders --service orders` creates one.
+`pso make:app orders --service orders` has already registered the application: `"orders"` in `INSTALLED_APPS`, its `urls.py`
+under the service prefix in `config/urls.py`, and `COPY orders orders` in the `Dockerfile`. An empty Django service has no
+application yet: `make:controller` refuses with `No Django application yet` until `make:app` creates one.
 
 ```tree title="orchestrators/gateway/src/modules (after this step)"
 modules/
@@ -4476,12 +4471,12 @@ the client gave a failure, all with the request's `correlationId`:
 
 | What you see | Why | What to do |
 |---|---|---|
-| `error: No contract describes service "catalog"` | no `*.contract.json` with `"service": "catalog"` in a contract folder | write it as in step 3; the hint `pso make:contract ... --service catalog` works only for a Spring Boot `catalog` |
+| `error: No contract describes service "catalog"` | no `*.contract.json` with `"service": "catalog"` in a contract folder | write it as in step 3; for a `catalog` that is not Spring Boot the hint names the orchestrator's contract folder |
 | `make:contract is not available for a fastapi service` (or dotnet, laravel, django) | only Node projects and Spring Boot services have a contract folder | put the contract in `orchestrators/gateway/src/.app/contracts/` |
 | `502 PSO_UPSTREAM_UNKNOWN_SERVICE` from `orders` | `PSO_UPSTREAM_CATALOG` is not set for this process | `pso dev:env --service orders`; add it to `services/orders/.env` |
 | `PsoHttpException` of kind `POLICY` (Spring Boot), before any request | `catalog` is not under `pso.http.client.services` | declare it as in step 5 |
 | every call answers `404` | the base URL or `_PREFIX` lacks `/catalog`, so the path misses the service's prefix | include the prefix; the contract's paths are relative to it |
-| `routes:inspect /orders` names the FastAPI router, but `/orders` answers `404` | `routes:inspect` reads the router file; the application serves it only after `include_router` | add the two lines of step 2 to `app/main.py` |
+| `routes:inspect /orders` marks the FastAPI router `not included in app/main.py`, and `/orders` answers `404` | the application serves a router only after `include_router` | add the two lines of step 2 to `app/main.py` |
 | `PSO_INFRA_CALLS` from `pso infra:plan` | `calls` names something that is not a service of the workspace, the service itself, or the orchestrator | name another service |
 | the Spring Boot `orders` started with `pso dev --with-dependencies` calls `https://catalog:8081` | `environment` values also go into `.infra/env/local/orders.env`, which fills what the process does not set | set `CATALOG_BASE_URL=http://localhost:8081/catalog` in the shell that runs `pso dev` |
 | `catalog` answers `403` to `orders` | the call carried no token, or one without `products:read` | forward the caller's token or give `orders` its own credentials (step 4, *Use it*) |
@@ -4911,6 +4906,7 @@ $ pso dispatch:install redis --service billing
 src/Billing/Billing.csproj: + Pso.Dispatch.Redis (version from Directory.Packages.props)
 src/Billing/Program.cs: pso.AddRedisDispatch()
 dispatch/pso.dispatch.json: provider redis (enabled stays false)
+.infra/dispatch/redis.compose.yml: a local development broker (not started by PSO)
 packages.lock.json: re-locked (toolchain image mcr.microsoft.com/dotnet/sdk:10.0.404-noble)
 Next: declare your events in dispatch/*.events.json, then set "enabled": true in dispatch/pso.dispatch.json (or PSO_DISPATCH_ENABLED=true in an environment) with the broker address (PSO_DISPATCH_REDIS_URL). See /docs/dispatch/overview.
 
@@ -4925,9 +4921,10 @@ next: implement the handler (delivery is at least once: make it idempotent), the
 
 ```text tech="laravel" evidence="verified"
 $ pso dispatch:install redis --service billing
-composer.json: + predis/predis 3.8.0
+composer.json: + predis/predis 3.8.2
 dispatch/pso.dispatch.json: provider redis (enabled stays false)
-warning: the lock file could not be updated now (locking the dependencies of Laravel 13 (PHP 8.4): `composer update --no-install --no-interaction --no-progress --no-scripts` failed (in pso-toolchain-php:c47ad8ca9f28e5bc)); `pso build --service billing` updates it
+.infra/dispatch/redis.compose.yml: a local development broker (not started by PSO)
+composer.lock: re-locked (toolchain image pso-toolchain-php:c47ad8ca9f28e5bc)
 Next: declare your events in dispatch/*.events.json, then set "enabled": true in dispatch/pso.dispatch.json (or PSO_DISPATCH_ENABLED=true in an environment) with the broker address (PSO_DISPATCH_REDIS_URL). See /docs/dispatch/overview.
 
 $ pso make:dispatch-event orders.placed --service billing --consume-only --from gw --channel orders.placed --fields orderId:string,fail?:boolean --key orderId
@@ -4943,6 +4940,7 @@ next: implement the handler (delivery is at least once: make it idempotent), the
 $ pso dispatch:install redis --service billing
 pyproject.toml: pso-sdk[redis] (the redis client, locked in uv.lock)
 dispatch/pso.dispatch.json: provider redis (enabled stays false)
+.infra/dispatch/redis.compose.yml: a local development broker (not started by PSO)
 uv.lock: re-locked (installed tools)
 Next: declare your events in dispatch/*.events.json, then set "enabled": true in dispatch/pso.dispatch.json (or PSO_DISPATCH_ENABLED=true in an environment) with the broker address (PSO_DISPATCH_REDIS_URL). See /docs/dispatch/overview.
 
@@ -4959,6 +4957,7 @@ next: implement the handler (delivery is at least once: make it idempotent), the
 $ pso dispatch:install redis --service billing
 pyproject.toml: pso-sdk[redis] (the redis client, locked in uv.lock)
 dispatch/pso.dispatch.json: provider redis (enabled stays false)
+.infra/dispatch/redis.compose.yml: a local development broker (not started by PSO)
 uv.lock: re-locked (installed tools)
 Next: declare your events in dispatch/*.events.json, then set "enabled": true in dispatch/pso.dispatch.json (or PSO_DISPATCH_ENABLED=true in an environment) with the broker address (PSO_DISPATCH_REDIS_URL). See /docs/dispatch/overview.
 
@@ -4972,14 +4971,14 @@ created    billing/migrations/__init__.py
 created    billing/models.py
 created    billing/tests/__init__.py
 created    billing/urls.py
+updated    Dockerfile
+updated    config/settings.py
+updated    config/urls.py
 
 $ pso make:dispatch-handler orders.placed --service billing
 created billing/handlers.py
 next: implement the handler (delivery is at least once: make it idempotent), then pso dispatch:validate
 ```
-
-The Laravel run printed a warning about the lock file. [What can go wrong](#what-can-go-wrong) explains it and how to fix it
-before your first build or test.
 
 These are the files that take part in consuming the event:
 
@@ -5029,7 +5028,7 @@ services/billing/
   dispatch/billing.events.json  # generated: the consume-only declaration
   billing/  # generated by make:app: the Django application that holds the handlers
     handlers.py  # generated: the @handler function you implement
-  config/settings.py  # you add "billing" to INSTALLED_APPS (next section)
+  config/settings.py  # changed by make:app: "billing" in INSTALLED_APPS
 ```
 
 ### The declaration
@@ -5107,7 +5106,7 @@ using Pso.Dispatch;
 namespace Billing.Dispatch;
 
 /// <summary>The payload of the event (camelCase JSON properties).</summary>
-public sealed record OrdersPlaced(string Id);
+public sealed record OrdersPlaced(string OrderId, bool? Fail);
 
 /// <summary>Consumer of a PSO Dispatch event: pso.AddHandler&lt;OrdersPlacedHandler, OrdersPlaced&gt;("orders.placed") in Program.cs. Delivery is at least once: make it idempotent.</summary>
 public sealed class OrdersPlacedHandler(ILogger<OrdersPlacedHandler> log) : IDispatchHandler<OrdersPlaced>
@@ -5202,18 +5201,18 @@ class AppServiceProvider extends ServiceProvider
 from app.dispatch import orders_placed  # noqa: E402,F401 - registers the Dispatch consumer on the application's PSO instance
 ```
 
-```python tech="django" title="services/billing/config/settings.py (you add the application)"
+```python tech="django" title="services/billing/config/settings.py (after make:app)"
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "rest_framework",
     "pso_django",
-    "billing",  # add it: pso_worker imports the handlers.py of the installed applications only
+    "billing",
 ]
 ```
 
-In Django, `pso make:app` does not add the new application to `INSTALLED_APPS`, so you add it yourself. `pso dispatch:consumers`
-lists `billing/handlers.py` either way, but the worker imports `handlers.py` only from installed applications. Without this line, no
-consumer runs.
+In Django, `pso make:app` adds the new application to `INSTALLED_APPS` (and its folder to the `Dockerfile`). It matters here:
+`pso dispatch:consumers` lists `billing/handlers.py` either way, but the worker imports `handlers.py` only from installed
+applications. Without that line, no consumer runs.
 
 ### Implement it
 
@@ -5320,8 +5319,8 @@ def on_orders_placed(payload: dict, ctx: ConsumeContext) -> None:
     log.info("invoice for order %s (event %s, attempt %s)", payload["orderId"], ctx.envelope.id, ctx.attempt)
 ```
 
-The ASP.NET Core generator writes the payload record as `OrdersPlaced(string Id)`, whatever the declared fields are. Replace it with
-the declared fields, as above. Otherwise `payload.OrderId` does not exist and `Id` is always `null`.
+The ASP.NET Core generator writes the payload record from the declaration: one property per declared field, in PascalCase, and the
+optional `fail` as `bool?`. The JSON stays camelCase.
 
 What the handler receives is the same in every backend:
 
@@ -5490,9 +5489,9 @@ and published the second one. [Dispatch in the native runtimes](dispatch/native-
 |---|---|---|
 | the consumer never runs | it is not listed in `consumers` of `EVENTS.pso.ts` (`PSO_DISPATCH_008`) | add the class to `consumers` |
 | Django: `pso_worker` starts but `billing` never handles the event | the application is not in `INSTALLED_APPS`, so its `handlers.py` is never imported | add `"billing"` to `INSTALLED_APPS` |
-| Django: `make:dispatch-handler` says `No Django application yet` | a service created with `--template empty` has no application | `pso make:app billing --service billing`, then register it |
-| ASP.NET Core: `payload.OrderId` does not compile, or `Id` is always `null` | the generated record is `OrdersPlaced(string Id)` | declare the record with the event's fields |
-| Laravel: `warning: the lock file could not be updated now` after `dispatch:install` | Composer refuses the pinned `predis/predis 3.8.0` because of a security advisory, so `composer.lock` lacks it; `pso test` then stops with `PSO_TEST_DEPENDENCY_MISSING` | in `composer.json`, require `predis/predis` `3.8.2`, then run `composer update predis/predis --no-install` (in the toolchain image if PHP is not installed) |
+| Django: `make:dispatch-handler` says `No Django application yet` | a service created with `--template empty` has no application | `pso make:app billing --service billing` (it registers the application) |
+| ASP.NET Core: a field of the payload is always `null` | the record was written before the field was declared | add the property to the record (PascalCase; the JSON name stays camelCase), or regenerate the handler with `--force` |
+| Laravel: `warning: the lock file could not be updated now` after `dispatch:install` | Composer could not resolve or download the client library (no network, or a registry it cannot reach) | fix the network and run `pso build --service billing`, which locks again |
 | Laravel or Django: events are published but `billing` does nothing | no worker runs; `pso dev` does not start it | start `php artisan pso:work` or `python manage.py pso_worker` |
 | `dispatch:validate` reports a difference between `gw` and `billing` | the consume-only schema or channel differs from the publisher's | declare it with the same `--channel`, `--fields` and `--key` |
 | `.dlq` channels grow and nobody notices | nothing monitors them | alert on the dead-lettered counter ([observability](dispatch/operate/security-and-observability.md)) |
@@ -5674,8 +5673,8 @@ packages.lock.json: re-locked (toolchain image mcr.microsoft.com/dotnet/sdk:10.0
 Next: declare your events in dispatch/*.events.json, then set "enabled": true in dispatch/pso.dispatch.json (or PSO_DISPATCH_ENABLED=true in an environment) with the broker address (PSO_DISPATCH_REDIS_URL). See /docs/dispatch/overview.
 
 $ pso dispatch:outbox --service catalog
-error: catalog (dotnet) has its transactional outbox in the PSO SDK already
-hint: The generated service already has it: modelBuilder.AddPsoOutbox() in the DbContext and its migration, and pso.AddPsoDatabase<YourDbContext>() registers IPsoOutbox (plus the relay when PSO_DISPATCH_OUTBOX_ENABLED=true). Add IPsoOutbox.Add(...) before SaveChangesAsync; for a DbContext of your own, add modelBuilder.AddPsoOutbox() and an EF Core migration
+catalog (ASP.NET Core (.NET 10 LTS)): the transactional outbox is already set up; nothing to change
+publish: inject IPsoOutbox and call outbox.Add("type", payload) before SaveChangesAsync(); the relay runs when PSO_DISPATCH_OUTBOX_ENABLED=true
 
 $ pso make:dispatch-event products.created --service catalog --fields productId:string,sku:string --key productId
 overwritten src/Catalog/dispatch/catalog.events.json
@@ -5683,15 +5682,15 @@ overwritten src/Catalog/dispatch/catalog.events.json
 
 ```text tech="laravel" evidence="verified"
 $ pso dispatch:install redis --service catalog
-composer.json: + predis/predis 3.8.0
+composer.json: + predis/predis 3.8.2
 dispatch/pso.dispatch.json: provider redis (enabled stays false)
 .infra/dispatch/redis.compose.yml: a local development broker (not started by PSO)
-warning: the lock file could not be updated now (locking the dependencies of Laravel 13 (PHP 8.4): `composer update --no-install --no-interaction --no-progress --no-scripts` failed (in pso-toolchain-php:c47ad8ca9f28e5bc)); `pso build --service catalog` updates it
+composer.lock: re-locked (toolchain image pso-toolchain-php:c47ad8ca9f28e5bc)
 Next: declare your events in dispatch/*.events.json, then set "enabled": true in dispatch/pso.dispatch.json (or PSO_DISPATCH_ENABLED=true in an environment) with the broker address (PSO_DISPATCH_REDIS_URL). See /docs/dispatch/overview.
 
 $ pso dispatch:outbox --service catalog
-error: catalog (laravel) has its transactional outbox in the PSO SDK already
-hint: The pso_outbox migration ships with pso/laravel (php artisan migrate creates it). Publish with Pso\Laravel\Outbox::publish() inside DB::transaction(); php artisan pso:work relays it
+catalog (Laravel 13 (PHP 8.4)): the transactional outbox is already set up; nothing to change
+publish: inject Pso\Laravel\Outbox and call $outbox->publish('type', $payload) inside DB::transaction(); php artisan pso:work relays it
 
 $ pso make:dispatch-event products.created --service catalog --fields productId:string,sku:string --key productId
 overwritten dispatch/catalog.events.json
@@ -5706,8 +5705,8 @@ uv.lock: re-locked (installed tools)
 Next: declare your events in dispatch/*.events.json, then set "enabled": true in dispatch/pso.dispatch.json (or PSO_DISPATCH_ENABLED=true in an environment) with the broker address (PSO_DISPATCH_REDIS_URL). See /docs/dispatch/overview.
 
 $ pso dispatch:outbox --service catalog
-error: catalog (fastapi) has its transactional outbox in the PSO SDK already
-hint: Use pso_fastapi.database.Outbox with your SQLAlchemy session (it writes to pso_outbox in the same transaction) and add the table to an Alembic revision (pso.outbox.OUTBOX_TABLE_SQL)
+catalog (FastAPI (Python 3.13)): the transactional outbox is already set up; nothing to change
+publish: await Outbox(session, dispatch).publish("type", payload) (pso_fastapi.database) inside async with session.begin(); the service's relay sends it
 
 $ pso make:dispatch-event products.created --service catalog --fields productId:string,sku:string --key productId
 overwritten dispatch/catalog.events.json
@@ -5722,20 +5721,19 @@ uv.lock: re-locked (installed tools)
 Next: declare your events in dispatch/*.events.json, then set "enabled": true in dispatch/pso.dispatch.json (or PSO_DISPATCH_ENABLED=true in an environment) with the broker address (PSO_DISPATCH_REDIS_URL). See /docs/dispatch/overview.
 
 $ pso dispatch:outbox --service catalog
-error: catalog (django) has its transactional outbox in the PSO SDK already
-hint: Add "pso_django" to INSTALLED_APPS (its migration creates pso_outbox) and publish with pso_django.dispatch.outbox() inside transaction.atomic(); python manage.py pso_worker relays it
+catalog (Django 5.2 LTS (Python 3.13)): the transactional outbox is already set up; nothing to change
+publish: pso_django.dispatch.outbox.publish("type", payload) inside transaction.atomic(); python manage.py pso_worker relays it
 
 $ pso make:dispatch-event products.created --service catalog --fields productId:string,sku:string --key productId
 overwritten dispatch/catalog.events.json
 ```
 
 In Spring Boot, `pso dispatch:outbox` does the work: it adds the next Flyway migration and enables the relay. In the other backends
-the outbox is part of the PSO SDK and the generated service already has the table, so the command changes nothing. It explains
-where the outbox is and ends with exit code `1`, which a script would treat as a failure. Two hints are out of date:
-
-- The FastAPI service already has the table in `migrations/versions/0001_create_pso_outbox.py`, which imports `pso.outbox.TABLE_SQL`
-  (not `OUTBOX_TABLE_SQL`). The `Outbox` class is also exported as `pso_fastapi.Outbox`.
-- In Django, `outbox` is an object, not a function: you call `outbox.publish(...)`, as in step 3.
+the outbox is part of the PSO SDK and the generated service already has the table, so the command changes nothing: it checks
+what the outbox needs in that service, prints how to publish and exits `0`. It exits `1` only when something is missing (for example
+a DbContext of your own without `AddPsoOutbox()`), with what to add. In FastAPI the table comes from
+`migrations/versions/0001_create_pso_outbox.py`, which imports `pso.outbox.TABLE_SQL`; the `Outbox` class is also exported as
+`pso_fastapi.Outbox`.
 
 Where the table comes from, in each backend:
 
@@ -6158,8 +6156,7 @@ Status:   PASSED
 ```
 
 The Spring Boot tests run against an embedded PostgreSQL with the real Flyway migrations, `V2__pso_outbox.sql` included. The other
-backends test on SQLite in memory. Before the Laravel run, `composer.lock` had to be repaired: see [What can go
-wrong](#what-can-go-wrong). Without that repair, `pso test` stops with `PSO_TEST_DEPENDENCY_MISSING` before any test runs.
+backends test on SQLite in memory.
 
 ## 5. How the relay behaves
 
@@ -6271,8 +6268,7 @@ pass. [Replay failed rows](dispatch/operate/outbox.md#replay-failed-rows) has ev
 | `payload of "products.created" violates its schema` | the payload does not match the declaration; the transaction rolls back, as intended | fix the payload, or declare a new version |
 | rows stay pending | no relay runs: the relay setting is missing, the Laravel or Django worker is not running, or the broker is unreachable (`pso dispatch:doctor`) | see the relay table in step 5 |
 | a row has `failed_at` set | it reached the maximum attempts | fix the cause, then replay it (step 7) |
-| Laravel: `warning: the lock file could not be updated now` after `dispatch:install`, then `PSO_TEST_DEPENDENCY_MISSING` | Composer refuses the pinned `predis/predis 3.8.0` because of a security advisory, so `composer.lock` lacks it | in `composer.json`, require `predis/predis` `3.8.2`, then run `composer update predis/predis --no-install` (in the toolchain image if PHP is not installed) |
-| `pso dispatch:outbox` exits with `1` in ASP.NET Core, Laravel, FastAPI or Django | these backends have the outbox in their SDK; the command only explains it | nothing to do: the table already exists |
+| `pso dispatch:outbox` exits with `1` in ASP.NET Core, FastAPI or Django | the service lacks the piece the SDK's outbox needs (a DbContext without `AddPsoOutbox()`, no Alembic revision for `pso_outbox`, `pso_django` removed from `INSTALLED_APPS`) | add what the hint names |
 
 ## Common mistakes
 
@@ -6810,13 +6806,13 @@ catalog          composer.lock  338323 bytes  sha256:6676e28efc0c
 
 ```text tech="fastapi" evidence="verified"
 $ pso build --service catalog
-[catalog] FastAPI (Python 3.13): uv sync --locked && uv sync --locked && uv run python -m compileall -q app
+[catalog] FastAPI (Python 3.13): uv sync --locked && uv run python -m compileall -q app
 catalog          uv.lock  103272 bytes  sha256:73ad1e21bf40
 ```
 
 ```text tech="django" evidence="verified"
 $ pso build --service catalog
-[catalog] Django 5.2 LTS (Python 3.13): uv sync --locked && uv sync --locked && uv run python manage.py check --deploy --fail-level ERROR --settings config.test_settings
+[catalog] Django 5.2 LTS (Python 3.13): uv sync --locked && uv run python manage.py check --deploy --fail-level ERROR --settings config.test_settings
 catalog          uv.lock  77546 bytes  sha256:6f6d44a7637b
 ```
 
@@ -7064,19 +7060,19 @@ Nothing has been changed. Run `pso deploy` with the same options and --yes to ap
 ```
 
 ```text tech="dotnet" unavailable
-An ASP.NET Core service is deployed as its image: use the environment deployment of step 4. Its pso build records packages.lock.json, which is not a program a service manager can run.
+An ASP.NET Core service is deployed as its image: use the environment deployment of step 4. Its pso build records packages.lock.json, which is not a program a service manager can run, so pso deploy:plan --target native refuses the workspace and names the environment deployment.
 ```
 
 ```text tech="laravel" unavailable
-A Laravel service is deployed as its image: use the environment deployment of step 4. Its pso build records composer.lock, which is not a program a service manager can run.
+A Laravel service is deployed as its image: use the environment deployment of step 4. Its pso build records composer.lock, which is not a program a service manager can run, so pso deploy:plan --target native refuses the workspace and names the environment deployment.
 ```
 
 ```text tech="fastapi" unavailable
-A FastAPI service is deployed as its image: use the environment deployment of step 4. Its pso build records uv.lock, which is not a program a service manager can run.
+A FastAPI service is deployed as its image: use the environment deployment of step 4. Its pso build records uv.lock, which is not a program a service manager can run, so pso deploy:plan --target native refuses the workspace and names the environment deployment.
 ```
 
 ```text tech="django" unavailable
-A Django service is deployed as its image: use the environment deployment of step 4. Its pso build records uv.lock, which is not a program a service manager can run.
+A Django service is deployed as its image: use the environment deployment of step 4. Its pso build records uv.lock, which is not a program a service manager can run, so pso deploy:plan --target native refuses the workspace and names the environment deployment.
 ```
 
 The first plan is refused on purpose: a release must not depend on a local development build of the PSO Java artifacts.
@@ -18384,7 +18380,7 @@ var pso = builder.AddPso();
 pso.AddHandler<Billing.Dispatch.OrdersPlacedHandler, Billing.Dispatch.OrdersPlaced>("orders.placed");
 ```
 
-The generated handler is a skeleton. Its payload record has a single `Id` property, whatever the declared schema says:
+The generated handler is a skeleton. Its payload record has one property per declared field, in PascalCase (the JSON stays camelCase); an optional field would be nullable:
 
 ```csharp title="src/Billing/Dispatch/OrdersPlacedHandler.cs"
 using Pso.Dispatch;
@@ -18392,7 +18388,7 @@ using Pso.Dispatch;
 namespace Billing.Dispatch;
 
 /// <summary>The payload of the event (camelCase JSON properties).</summary>
-public sealed record OrdersPlaced(string Id);
+public sealed record OrdersPlaced(string OrderId, decimal Total);
 
 /// <summary>Consumer of a PSO Dispatch event: pso.AddHandler&lt;OrdersPlacedHandler, OrdersPlaced&gt;("orders.placed") in Program.cs. Delivery is at least once: make it idempotent.</summary>
 public sealed class OrdersPlacedHandler(ILogger<OrdersPlacedHandler> log) : IDispatchHandler<OrdersPlaced>
@@ -18405,7 +18401,7 @@ public sealed class OrdersPlacedHandler(ILogger<OrdersPlacedHandler> log) : IDis
 }
 ```
 
-Make the record match the declaration (`orderId`, `total`), then write the handler. Each message is handled in its own DI scope, so a scoped `DbContext` works exactly as in a request:
+Then write the handler. Each message is handled in its own DI scope, so a scoped `DbContext` works exactly as in a request:
 
 ```csharp title="src/Billing/Dispatch/OrdersPlacedHandler.cs (after your changes)"
 using Billing.Data;
@@ -18455,7 +18451,7 @@ With Dispatch enabled, `/health/ready` includes a `dispatch` check on the broker
 
 ## Common mistakes
 
-- Keeping the generated `OrdersPlaced(string Id)` record. Its properties stay empty, because the payload has no `id`.
+- Adding a field to the declaration without adding it to the record. The handler never sees it; add the property, or regenerate the handler with `--force`.
 - Publishing with `PublishAsync` right after `SaveChangesAsync` where losing the event matters. Use the outbox.
 - A handler that isn't idempotent. Redelivery after a crash is normal.
 - Declaring the event only in the consumer. The publisher must declare it too (`PSO_DISPATCH_016`).
@@ -19461,7 +19457,7 @@ PHP brings one difference. A web request lives only as long as the request, so n
 pso dispatch:install redis --service billing      # or rabbitmq, kafka
 ```
 
-The command adds the PHP client with an exact version (`predis/predis` 3.8.0 for Redis Streams, `php-amqplib/php-amqplib` 3.7.5 for RabbitMQ, the `rdkafka` extension of the image for Kafka), re-locks `composer.lock` and records the choice in `dispatch/pso.dispatch.json`. Dispatch stays **disabled** until an environment enables it, because a service should not need a broker before it publishes anything.
+The command adds the PHP client with an exact version (`predis/predis` 3.8.2 for Redis Streams, `php-amqplib/php-amqplib` 3.7.5 for RabbitMQ, the `rdkafka` extension of the image for Kafka), re-locks `composer.lock` and records the choice in `dispatch/pso.dispatch.json`. Dispatch stays **disabled** until an environment enables it, because a service should not need a broker before it publishes anything.
 
 ## 2. Configure it
 
@@ -21198,7 +21194,7 @@ The layout is Django's own: one application per business area, with the usual mo
 
 `<app>` is the only application of the service (`products` in a new one). Each generated file says in its docstring where to register it: a view set in the app's `urls.py`, a model imported in `models.py`, a middleware in `MIDDLEWARE`.
 
-The generators write files only. After `pso make:app`, add the application to `INSTALLED_APPS`, include its `urls.py` in `config/urls.py` and add a `COPY <app> <app>` line to the `Dockerfile`; the generated `Dockerfile` copies only `config`, `products`, `dispatch` and `manage.py`. The same applies to the `clients/` folder that `pso make:client` creates.
+`pso make:app` also registers the new application: it adds it to `INSTALLED_APPS`, includes its `urls.py` under the service prefix in `config/urls.py` and adds a `COPY <app> <app>` line to the `Dockerfile`, each only when it is not there yet (the output lists them as `updated`). The other generators write files only. The `clients/` folder that `pso make:client` creates still needs its own `COPY clients clients` line in the `Dockerfile`.
 
 `pso make:repository` is refused: the Django model manager already is the repository, so query it from a service function.
 
@@ -25137,26 +25133,29 @@ pso dispatch:outbox --service orders-service     # migration V<n>__pso_outbox.sq
 ```
 
 ```text tech="dotnet" unavailable
-pso dispatch:outbox does not apply: the outbox is part of the PSO SDK. The generated service already has it: modelBuilder.AddPsoOutbox() in the DbContext and its migration; pso.AddPsoDatabase<YourDbContext>()
-registers IPsoOutbox, and the relay runs when PSO_DISPATCH_OUTBOX_ENABLED=true. Install a provider with: pso dispatch:install redis --service billing
+The outbox is part of the PSO SDK. The generated service already has it: modelBuilder.AddPsoOutbox() in the DbContext and its migration; pso.AddPsoDatabase<YourDbContext>()
+registers IPsoOutbox, and the relay runs when PSO_DISPATCH_OUTBOX_ENABLED=true. pso dispatch:outbox --service billing checks it and changes nothing.
+Install a provider with: pso dispatch:install redis --service billing
 ```
 
 ```text tech="laravel" unavailable
-pso dispatch:outbox does not apply: the outbox is part of the PSO SDK. The pso_outbox migration ships with pso/laravel (php artisan migrate creates it); php artisan pso:work relays it.
+The outbox is part of the PSO SDK. The pso_outbox migration ships with pso/laravel (php artisan migrate creates it); inject Pso\Laravel\Outbox and call publish() inside
+DB::transaction(); php artisan pso:work relays it. pso dispatch:outbox --service inventory says so and changes nothing.
 Install a provider with: pso dispatch:install rabbitmq --service inventory
 ```
 
 ```text tech="fastapi" unavailable
-pso dispatch:outbox does not apply: the outbox is part of the PSO SDK. pso_fastapi's Outbox writes to pso_outbox with your SQLAlchemy session; the generated first Alembic revision creates the table
-(pso.outbox.TABLE_SQL), and the relay runs in the application's lifespan. Install a provider with: pso dispatch:install kafka --service intelligence
+The outbox is part of the PSO SDK. pso_fastapi's Outbox writes to pso_outbox with your SQLAlchemy session; the generated first Alembic revision creates the table
+(pso.outbox.TABLE_SQL), and the relay runs in the application's lifespan. pso dispatch:outbox --service intelligence checks that a revision creates it.
+Install a provider with: pso dispatch:install kafka --service intelligence
 ```
 
 ```text tech="django" unavailable
-pso dispatch:outbox does not apply: the outbox is part of the PSO SDK. Add "pso_django" to INSTALLED_APPS (its migration creates pso_outbox); python manage.py pso_worker relays it.
-Install a provider with: pso dispatch:install kafka --service reports
+The outbox is part of the PSO SDK. The generated service has "pso_django" in INSTALLED_APPS (its migration creates pso_outbox); python manage.py pso_worker relays it.
+pso dispatch:outbox --service reports checks that line. Install a provider with: pso dispatch:install kafka --service reports
 ```
 
-`pso dispatch:outbox` applies to Spring Boot services; for the native runtimes it says that the SDK already contains the outbox and what to do.
+`pso dispatch:outbox` changes Spring Boot services. For the native runtimes it checks the piece the SDK's outbox needs (the `AddPsoOutbox()` call, the Alembic revision, `pso_django` in `INSTALLED_APPS`), prints how to publish and exits `0`; it exits `1` only when that piece is missing, with what to add.
 
 In a layered service the event is published from the transactional service in `application/service/`, with its payload record
 from `application/event/` (`pso make:dispatch-event orders.created --fields "orderId:string"`):
