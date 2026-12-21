@@ -29,6 +29,7 @@ pso security:check --json
 ## What it changes
 
 - Reads route policies, keys, Spring configuration and the security configuration of ONE environment (`--env`, else PSO_ENV, else development) from the sources the application itself reads in it: for development that includes the project's `.env` files, for production only the process environment.
+- Reads every `.env` and `.env.*` file Git keeps: a secret value in one is SEC014 (the value is never printed); a database or identity provider it points off the machine is SEC015.
 - The output names the environment and where each project's configuration came from. It does not issue a JWT or send an HTTP request.
 
 ## Verify the result

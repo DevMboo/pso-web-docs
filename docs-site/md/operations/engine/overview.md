@@ -1,15 +1,15 @@
-# The infrastructure engine (0.2.0)
+# The infrastructure engine
 
-> Why PSO 0.2.0 resolves infrastructure from declarations, what the engine does in each step, and where its responsibilities stop.
+> Why PSO resolves infrastructure from declarations, what the engine does in each step, and where its responsibilities stop.
 
 > [!STATUS]
-> **Implemented and verified (0.2.0).** Unit and CLI tests with real files, the real Docker Compose parser and the real nginx; a reference workspace (`support/fixtures/pso-reference`: one orchestrator, two Spring services, two shells, three microfrontends, Keycloak, TLS and mutual TLS) provisioned, started in containers, validated through the edge, used in real Chrome and deployed with an automatic rollback. Remote Linux hosts are a deployment target over SSH ([remote hosts](operations/servers/remote-hosts.md)).
+> **Implemented and verified (since 0.2.0).** Unit and CLI tests with real files, the real Docker Compose parser and the real nginx; a reference workspace (`support/fixtures/pso-reference`: one orchestrator, two Spring services, two shells, three microfrontends, Keycloak, TLS and mutual TLS) provisioned, started in containers, validated through the edge, used in real Chrome and deployed with an automatic rollback. Remote Linux hosts are a deployment target over SSH ([remote hosts](operations/servers/remote-hosts.md)).
 >
-> **Not validated:** a deployment to a real production server.
+> **Not validated:** a deployment to a real production server; services of the experimental Rust runtime in containers.
 >
 > **By design:** PSO creates no DNS records at a provider.
 
-In 0.1 a developer described the application declaratively (services, routes, contracts, frontends) but still wrote the infrastructure by hand: certificates, the identity provider's clients and redirect URIs, nginx server blocks, compose files, environment variables in each service, and the same host names repeated in all of them. Every new frontend or service meant editing five files consistently. 0.2.0 removes that work: **the developer declares what the application needs, PSO resolves how it is configured and run.**
+In 0.1 a developer described the application declaratively (services, routes, contracts, frontends) but still wrote the infrastructure by hand: certificates, the identity provider's clients and redirect URIs, nginx server blocks, compose files, environment variables in each service, and the same host names repeated in all of them. Every new frontend or service meant editing five files consistently. The engine, since 0.2.0, removes that work: **the developer declares what the application needs, PSO resolves how it is configured and run.**
 
 ## What you declare, and what PSO derives
 
@@ -22,6 +22,8 @@ In 0.1 a developer described the application declaratively (services, routes, co
 Nothing in `pso.infra.json` repeats the workspace: it only says what the application code cannot know. Without it, PSO derives a single local development environment. `pso infra:init` writes a starting contract.
 
 From these three sources the engine derives every resource of an environment: a development certificate authority and one certificate per container (with exactly the names its clients verify), the mutual-TLS client identity of the orchestrator, generated development secrets, the Keycloak realm (one OIDC client per shell, its redirect URIs and web origins computed from the hosts), the edge gateway's nginx configuration (one server per host; the edge itself runs the framework's own image, which carries its native error responses and sends no server identification), the static server of each shell, each shell's runtime configuration, the container topology, the proposed hosts entries and the environment of each service when it runs as a local process.
+
+Every service runtime gets the same contract from the engine, so a service never carries infrastructure of its own: its certificate and key, the authority it trusts, mutual TLS when the service is declared with `"mtls": true` (the service then refuses any client without a certificate from the environment's authority, and the orchestrator gets its client identity), its database, its secrets as files under `/run/secrets/`, its name and its prefix. Spring Boot services receive them as Spring properties; .NET, Laravel, FastAPI, Django and the experimental Rust runtime receive the `PSO_*` variables their configuration pages list ([Backends](backends/runtimes.md)).
 
 ## One infrastructure folder: `.infra/` (0.3.1)
 
@@ -73,15 +75,18 @@ A deployment host that runs these files from a checkout of the repository finds 
 - [Resource lifecycle: ownership, drift, repair, recovery](operations/engine/resource-lifecycle.md)
 - [Security model, certificates and secrets](operations/engine/security-and-certificates.md)
 - [Hosts and environments](operations/engine/hosts-and-environments.md)
+- [Identity provider reconciliation (Keycloak)](operations/engine/identity-reconciliation.md)
+- [Edge protection and native error responses](operations/engine/edge-protection.md)
 - [The container engine](operations/containers/containers.md)
 - [Local development](operations/local/local-development.md)
 - [Deployment](operations/containers/deployment.md)
+- [Remote hosts and SSH deployment](operations/servers/remote-hosts.md)
 - [Studio infrastructure console and API Client](studio/infrastructure-and-api-client.md)
 - [Migrating a 0.1 workspace](operations/engine/migration.md)
 - [Troubleshooting](operations/troubleshooting/infrastructure.md)
 
-## Limits of 0.2.0
-- Remote deployment is a reviewable bundle (or the 0.1 cloud engine); `pso deploy --env` starts containers only on a Docker Engine this machine reaches.
+## Limits
+- Remote deployment runs over SSH on a Linux host that already has Docker and Compose ([remote hosts](operations/servers/remote-hosts.md)): PSO never installs Docker or opens firewall ports there.
 - DNS records are never created; certificates for staging and production are never generated; system trust stores are never changed.
-- Keycloak changes after the first import of a staging or production realm are applied through its administration API, not by PSO.
+- After the first import, PSO keeps the Keycloak realm in line through its administration API and changes only the clients and roles it created; users, credentials, sessions and client secrets are never changed, and sensitive changes need `--yes` ([identity reconciliation](operations/engine/identity-reconciliation.md)).
 - The engine reads FEIs statically: a FEI declaration with errors is skipped until `pso frontend:validate` passes.

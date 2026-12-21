@@ -15060,7 +15060,7 @@ A call between services is a dependency; record it:
 
 # Backend runtimes
 
-> Spring Boot stays the default; ASP.NET Core, Laravel, FastAPI and Django services are created, built, tested, run and deployed by the same CLI, each with its ecosystem's own tools and practices, behind the same PSO security, observability and messaging contracts.
+> Spring Boot stays the default; ASP.NET Core, Laravel, FastAPI and Django services (and, experimentally, Rust) are created, built, tested, run and deployed by the same CLI, each with its ecosystem's own tools and practices, behind the same PSO security, observability and messaging contracts.
 
 > [!STATUS]
 > **Implemented and verified (0.3.0).** Each runtime is created, built and tested through the CLI. A heterogeneous Docker stack (edge, Node orchestrator, the four native services with mutual TLS, PostgreSQL, the development identity provider) passed its end-to-end checks, and Dispatch interoperability was checked between Node, Spring Boot, ASP.NET Core, Laravel, FastAPI and Django on Redis, RabbitMQ and Kafka (every producer to every consumer, plus refused forged publishers). The same five runtimes ran behind Keycloak and PSO Edge with the Angular and Vue shells in real Chrome, and were deployed to an isolated Linux host over SSH with mutual TLS, verification and rollback.
@@ -15073,6 +15073,7 @@ pso create service billing --runtime dotnet    # ASP.NET Core (.NET 10 LTS)
 pso create service inventory --runtime laravel # Laravel 13 on PHP 8.4
 pso create service intelligence --runtime fastapi
 pso create service reports --runtime django    # Django 5.2 LTS + Django REST framework
+pso create service catalog --runtime rust --experimental  # PSO for Rust (experimental)
 ```
 
 An unknown runtime is refused before any file is written. The runtime is recorded in `pso.workspace.json`, so `pso build`, `pso test`, `pso dev`, the `make:*` generators, Docker and the infrastructure commands find it on their own.
@@ -15088,6 +15089,11 @@ Each runtime has its own group under Backends: configuration, database, security
 | [`laravel`](backends/laravel/overview.md) | Laravel 13, PHP 8.4 | Composer, `composer.lock` | Eloquent + migrations | PHPUnit | FrankenPHP, non-root |
 | [`fastapi`](backends/fastapi/overview.md) | FastAPI, Python 3.13 | `pyproject.toml` + `uv.lock` | SQLAlchemy 2 + Alembic | pytest | Uvicorn, non-root |
 | [`django`](backends/django/overview.md) | Django 5.2 LTS + DRF | `pyproject.toml` + `uv.lock` | Django ORM + migrations | pytest-django | Gunicorn, non-root |
+| [`rust`](backends/rust/overview.md) (experimental) | PSO for Rust, Rust 1.100 on Tokio | Cargo, `Cargo.lock` | SQL in repository modules + SQL migrations (PSO's own PostgreSQL driver) | `cargo test` + `pso-testing` | the release binary, non-root |
+
+### The experimental runtime
+
+`rust` is **experimental**. `pso create service <name> --runtime rust` is refused until `--experimental` is added, and `--experimental` on any other runtime is refused too, so the flag always means the same thing. The runtime is built on PSO's own crates. Its only third-party crates are Tokio, ring, rustls and tokio-rustls, and PSO never writes its own cryptography or TLS. It follows the same contracts as the other runtimes for security, problems, configuration, logs, health and migrations. It does not call other services or use Dispatch yet. Each of those is refused with a message, never imitated ([its limits](backends/rust/overview.md#limits-and-what-goes-wrong)). It is not in the backend selector at the top of the docs, and the examples that follow that selector do not include it; [its own pages](backends/rust/overview.md) show its code.
 
 Every direct dependency is pinned to an exact version and the full resolution is locked. No floating versions are generated. Each runtime gets the same reference Product CRUD as the Spring template, with the same API, the same Problem Details and the same scopes, so a client cannot tell them apart.
 
@@ -15291,6 +15297,7 @@ products/migrations/
 | Laravel | writes an empty migration, `database/migrations/<yyyy_mm_dd_hhmmss>_add_notes.php` |
 | FastAPI | runs `uv run alembic revision -m "add notes" --rev-id=<yyyymmddhhmmss>`: an empty revision you complete |
 | Django | runs `uv run python manage.py makemigrations --name add_notes` (`No changes detected` when no model changed) |
+| Rust | writes the next SQL file, `migrations/V<n>__add_notes.sql`, applied at the service's next start |
 
 The tool runs with the service's `PSO_SERVICE_NAME` and `PSO_SERVICE_PREFIX`, so the settings load without a `.env` file.
 
@@ -15298,7 +15305,7 @@ The tool runs with the service's `PSO_SERVICE_NAME` and `PSO_SERVICE_PREFIX`, so
 
 ## Tools: installed, or the pinned toolchain image
 
-The CLI uses the ecosystem's own tool (`dotnet`, `php` + `composer`, `uv`) when it is installed and new enough. Otherwise it runs the same command in a pinned toolchain image (Docker), with the project mounted. **PSO never installs a language runtime or changes your system.** Choose explicitly with `--toolchain native|docker` or `PSO_TOOLCHAIN`. `pso doctor` shows, for every runtime, which tools it found and what will be used:
+The CLI uses the ecosystem's own tool (`dotnet`, `php` + `composer`, `uv`, `cargo`) when it is installed and new enough. Otherwise it runs the same command in a pinned toolchain image (Docker), with the project mounted. **PSO never installs a language runtime or changes your system.** Choose explicitly with `--toolchain native|docker` or `PSO_TOOLCHAIN`. `pso doctor` shows, for every runtime, which tools it found and what will be used:
 
 ```text evidence="expected"
 missing dotnet     not found  (dotnet: .NET SDK (build, test, EF Core migrations), >= 10.0.100 - install: https://dotnet.microsoft.com/download/dotnet/10.0)
@@ -15308,7 +15315,7 @@ ok      php        8.5.11  (laravel: PHP (artisan, tests), >= 8.3.0)
 
 ## The PSO SDKs
 
-Generated services consume versioned PSO packages, never copied source: `Pso.AspNetCore`, `Pso.EntityFrameworkCore` and `Pso.Dispatch.*` (NuGet), `pso/laravel` (Composer), and `pso-sdk`, `pso-fastapi` and `pso-django` (Python). They are vendored per service into `.pso/vendor/<ecosystem>` from the development kit that ships with the CLI (`node_modules/@pso/cli/dependency/`, organized as `dotnet/nuget`, `php/composer` and `python/wheels` with a `kit.json` that records the SHA-256 of every package; a copy that does not match is refused). `PSO_SDK_DIR` points at another kit. Every SDK implements the same contracts:
+Generated services consume versioned PSO packages, never copied source: `Pso.AspNetCore`, `Pso.EntityFrameworkCore` and `Pso.Dispatch.*` (NuGet), `pso/laravel` (Composer), `pso-sdk`, `pso-fastapi` and `pso-django` (Python), and the `pso` crates (Rust, vendored as source). They are vendored per service into `.pso/vendor/<ecosystem>` from the development kit that ships with the CLI (`node_modules/@pso/cli/dependency/`, organized as `dotnet/nuget`, `php/composer`, `python/wheels` and `rust/cargo` with a `kit.json` that records the SHA-256 of every package; a copy that does not match is refused). `PSO_SDK_DIR` points at another kit. Every SDK implements the same contracts:
 
 - **Security.** JWT validation with asymmetric algorithms only, exact issuer, audience, required `exp` and `sub`, a JWKS access policy (private addresses refused unless approved, no redirects), scopes from `scope` and `scp`, roles from a configurable claim, deny by default, and access decided before the body is parsed.
 - **Transport.** TLS and mutual TLS from `PSO_TLS_*`, and service-to-service clients with bounded retries for idempotent requests (a POST or PATCH only with an `Idempotency-Key` and `PSO_UPSTREAM_<NAME>_RETRY_NON_IDEMPOTENT=true`) and an opt-in circuit breaker.
@@ -15316,11 +15323,13 @@ Generated services consume versioned PSO packages, never copied source: `Pso.Asp
 - **Operations.** Redacted JSON logs with correlation ids, rate limiting, health (`/health/live`, `/health/ready`), metrics, graceful shutdown, and secrets read from files (`PSO_SECRET_FILES`).
 - **Messaging.** PSO Dispatch: the same envelope, signatures, idempotency, retry and dead letters as everywhere else (see [Dispatch in the native runtimes](dispatch/native-runtimes.md)).
 
+The Rust crates implement the security, errors and operations contracts. They do not yet implement the service-to-service client or Dispatch ([Rust Dispatch](backends/rust/dispatch.md), [Rust calls to other services](backends/rust/http-client.md)).
+
 All of them read the same neutral environment (`PSO_SERVICE_NAME`, `PSO_JWT_*`, `PSO_DB_*`, `PSO_DISPATCH_*` and the rest; see the [environment variables](reference/environment-variables.md)).
 
 ## Generators
 
-`make:*` follows the runtime. `pso make:controller invoices --service billing` writes a C# controller, a Laravel controller, a FastAPI router or a DRF view set. A generator that has no meaning in a runtime (a Spring port or adapter, for example) fails **before** any file is written and names the native equivalent. Django applications are created with `pso make:app <name> --service <service>`. `pso make:client <service> --service <native service>` generates a typed client of another service from its contract in each runtime's idiom (C# records, PHP readonly DTOs, Pydantic models for FastAPI, dataclasses for Django) on top of the SDK's service client ([generated clients](backends/service-to-service.md#generated-clients)).
+`make:*` follows the runtime. `pso make:controller invoices --service billing` writes a C# controller, a Laravel controller, a FastAPI router, a DRF view set, or a Rust module folder (`src/modules/invoices/routes.rs` and `controller.rs`, declared and added to the route table). A generator that has no meaning in a runtime (a Spring port or adapter, for example) fails **before** any file is written and names the native equivalent. Django applications are created with `pso make:app <name> --service <service>`. `pso make:client <service> --service <native service>` generates a typed client of another service from its contract in each runtime's idiom (C# records, PHP readonly DTOs, Pydantic models for FastAPI, dataclasses for Django) on top of the SDK's service client ([generated clients](backends/service-to-service.md#generated-clients)).
 
 ## Limits and what is not supported
 
@@ -22555,6 +22564,950 @@ The generator finds the function or class in the service's applications and writ
 
 ---
 
+# Rust services (experimental)
+
+> What PSO gives a Rust service, the files `pso create service --runtime rust --experimental` writes, the folder of each feature, and how the service runs in development and in containers.
+
+> [!STATUS]
+> **Distribution:** the PSO crates (`pso`, `pso-json`, `pso-testing` and the crates they use) are not on crates.io. They ship as source in the CLI's development kit and are copied into each service's `.pso/vendor/cargo` folder, which `Cargo.toml` points at.
+>
+> **Not validated:** a Rust service has run alone, in development and as its production image, against PostgreSQL and a development identity provider. It has not been run in the heterogeneous Docker stack (edge, orchestrator, mutual TLS between services) or deployed to a server with `pso deploy`.
+
+PSO for Rust is an **experimental** runtime: the command that creates the service asks for `--experimental`, and what the runtime does not have yet is refused with a message instead of imitated. Its pages list those gaps where they belong ([Dispatch](backends/rust/dispatch.md), [Calls to other services](backends/rust/http-client.md)).
+
+A Rust service is an ordinary Cargo project on Rust 1.100 (edition 2024) and the Tokio runtime. What a client or an operator sees is the same as with every other PSO runtime: the service prefix, deny-by-default security on validated JWTs, RFC 9457 problems with the PSO codes, the correlation id, JSON logs, `/health/live`, `/health/ready` and `/metrics`.
+
+The PSO crates are PSO's own code. The only third-party crates are Tokio (the async runtime), ring (cryptography) and rustls with tokio-rustls (TLS); PSO never implements cryptography or TLS itself.
+
+| Crate | What it is | What you use from it |
+|---|---|---|
+| `pso` | the service: start-up, configuration, the HTTP server and its pipeline, JWT validation, PostgreSQL, migrations, logs. It re-exports what a service needs | `Service`, `Context`, `Router`, `Access`, `Request`, `Response`, `HandlerResult`, `Problem`, `FieldProblem`, `Pool`, `Json` (derive), `Uuid`, `Decimal`, `Timestamp` |
+| `pso-json` | JSON reading and writing, and the `Json` derive's runtime | `Value`, `parse`, `FromJson`, `ToJson` |
+| `pso-testing` | test-only helpers ([Testing](backends/rust/testing.md)) | `TestClient`, `TestIssuer`, `TestDatabase`, `settings` |
+
+## Create the service
+
+```bash
+pso create service catalog --runtime rust --experimental
+```
+
+Without `--experimental` the command stops before writing anything and says why. With it, the command renders the template, registers the service in `pso.workspace.json` (port, prefix `/catalog`, PostgreSQL, readiness path `/health/ready`), copies the development kit and locks the dependencies with `cargo generate-lockfile`. When `cargo` is not installed it runs that step in the pinned toolchain image (`--toolchain docker`). The end of the output:
+
+```text evidence="verified"
+registered "catalog" in pso.workspace.json (port 8081)
+PSO development kit 60 source file(s) -> services/catalog/.pso/vendor/cargo
+locked the dependencies (installed tools)
+```
+
+## What the service contains
+
+```tree title="services/catalog (pso create service catalog --runtime rust --experimental)"
+catalog/
+  Cargo.toml  # generated: the PSO crates (path dependencies), the lints, the release profile
+  Cargo.lock  # generated: the full resolution; builds use --locked
+  rust-toolchain.toml  # generated: Rust 1.100.1 with clippy and rustfmt
+  clippy.toml  # generated
+  rustfmt.toml  # generated
+  Dockerfile  # generated: cargo build stage, non-root runtime on debian:trixie-slim
+  src/
+    main.rs  # generated: starts the service
+    lib.rs  # generated: declares app and modules
+    app/  # what the whole service shares
+      mod.rs  # generated: service(): the name and the migrations folder
+      state.rs  # generated: the state every handler receives
+      routes.rs  # generated: the route table, the routes of every module
+    modules/  # one folder per feature
+      mod.rs  # generated: the list of modules
+      products/  # generated: the reference CRUD API
+        routes.rs  # paths and scopes
+        controller.rs  # HTTP in and out
+        request.rs  # what a client may send, and its rules
+        model.rs  # what the API returns
+        service.rs  # the rules: unique SKU, not found, optimistic concurrency
+        repository.rs  # the SQL
+  migrations/
+    V1__create_products.sql  # generated: the products table
+  dispatch/
+    catalog.events.json  # generated: the Dispatch event contracts, empty at first
+  tests/
+    health.rs  # generated: the service starts and answers through the PSO pipeline
+    product_request.rs  # generated: unit tests of the request rules
+    products.rs  # generated: the API through the real pipeline, against PostgreSQL
+  .pso/
+    vendor/cargo/  # generated, not committed: the PSO crates as source
+```
+
+A feature is a folder of `src/modules/`, and every folder has the same files, each with one job. A reader who knows one module knows where everything is in the others, and a module that grows does not mix HTTP, rules and SQL in one file:
+
+| File | Its job | What it must not do |
+|---|---|---|
+| `routes.rs` | the paths of the feature and the access rule of each | contain handlers |
+| `controller.rs` | read the request (body, path, query), call the service, build the response | hold a business rule or SQL |
+| `request.rs` | the request body and query, and their validation | touch the database |
+| `model.rs` | the types the API returns, and how a row becomes one | decide anything |
+| `service.rs` | the business rules, and what a database answer means (`404`, `409`) | build HTTP responses |
+| `repository.rs` | one function per SQL statement, with bound parameters | decide what a result means |
+
+The service starts in two lines, and the route table lists the modules:
+
+```rust title="src/main.rs"
+//! catalog: reads the PSO environment, applies the migrations, and serves until Ctrl+C or SIGTERM.
+
+fn main() -> std::process::ExitCode {
+    app::service().run(app::routes)
+}
+```
+
+```rust title="src/app/routes.rs"
+//! The route table: the routes of every module, served under `PSO_SERVICE_PREFIX`. `pso make:controller` adds a new module's routes
+//! here; PSO authenticates every request, and each route declares what it needs.
+
+use pso::{Context, Router};
+
+use super::State;
+
+/// The routes, and the state their handlers receive.
+pub fn routes(context: Context) -> (State, Router<State>) {
+    let routes = Router::new();
+    let routes = routes.merge(crate::modules::products::routes());
+    (State::new(context), routes)
+}
+```
+
+`Service::run` reads and validates the whole configuration ([Configuration](backends/rust/configuration.md)), opens the PostgreSQL pool, applies the migrations ([Database](backends/rust/database.md)), sets up JWT validation ([Security](backends/rust/security.md)), checks the routes, and serves until Ctrl+C or SIGTERM. On SIGTERM it accepts no new connection, answers new requests on open connections with `503`, and gives the requests in flight 30 seconds to finish. When any step fails, the process prints why and exits with code 1.
+
+The library crate is named `app` (`[lib] name = "app"` in `Cargo.toml`), so `main.rs` and the tests reach the service as `app::service`, `app::routes` and `app::modules::products::...`.
+
+A feature's own files are short. Its routes are a table, one row per route: the method, the path, who may call it, and the handler of its controller. The table is checked when the service compiles ([Security](backends/rust/security.md#declaring-access)):
+
+```rust title="src/modules/products/routes.rs"
+/// The routes of `/products`.
+pub fn routes() -> Router<State> {
+    pso::routes! {
+        scopes = ["products:read", "products:write"];
+
+        POST   "/products"      scopes("products:write") => controller::create,
+        GET    "/products"      scopes("products:read")  => controller::list,
+        GET    "/products/{id}" scopes("products:read")  => controller::find,
+        PUT    "/products/{id}" scopes("products:write") => controller::update,
+        DELETE "/products/{id}" scopes("products:write") => controller::delete,
+    }
+}
+```
+
+```rust title="src/modules/products/controller.rs"
+/// `POST /products`: `201` with the product and its `Location`.
+pub(super) async fn create(state: Arc<State>, request: Request) -> HandlerResult {
+    let input = request.json::<ProductRequest>()?.validate()?;
+    let product = service::create(&state.db, &input).await?;
+    Ok(Response::created(&format!("{}/{}", request.path(), product.id), &product))
+}
+```
+
+A handler returns `HandlerResult`: an `Err(Problem)`, from `?` or written out, becomes the RFC 9457 response with its PSO code and the correlation id.
+
+## Add a feature
+
+The generators write one file per role into `src/modules/<name>/` and declare it, so the project compiles right away:
+
+| You add | Generator | It writes |
+|---|---|---|
+| routes and their handlers | `pso make:controller <name> --service catalog` | `routes.rs`, `controller.rs`; adds the module to `src/modules/mod.rs` and its routes to `src/app/routes.rs` |
+| a request body and its rules | `pso make:dto <name> --service catalog` | `request.rs` |
+| a type the API returns, read from a row | `pso make:entity <name> --service catalog` | `model.rs` |
+| business rules | `pso make:service <name> --service catalog` | `service.rs`, and `repository.rs` when the module has none |
+| SQL statements | `pso make:repository <name> --service catalog` | `repository.rs` |
+| a schema change | `pso make:migration <name> --service catalog` | `migrations/V<next>__<name>.sql` |
+| a test | `pso make:test <Name> --service catalog` | `tests/<name>.rs` ([Testing](backends/rust/testing.md)) |
+
+Each new file is also declared in the module's `mod.rs` (created when the module is new). A declaration that is already there is left alone, and existing code is never overwritten:
+
+```text evidence="verified"
+created    src/modules/orders/controller.rs
+created    src/modules/orders/routes.rs
+updated    src/app/routes.rs
+updated    src/modules/mod.rs
+created    src/modules/orders/mod.rs
+```
+
+Generators the runtime has no use for stop before writing anything and say why. `pso make:middleware` and `pso make:dispatch-handler` are among them.
+
+## Running it
+
+| Goal | Command | What runs |
+|---|---|---|
+| development | `pso dev --service catalog` | `cargo run --locked` on the workspace port |
+| development, with PostgreSQL and the identity provider in containers | `pso dev --service catalog --with-dependencies` (needs `pso.infra.json`) | the same process, plus `.infra/env/<env>/catalog.env` |
+| tests | `pso test --service catalog` | `cargo test --locked` with the PSO category ([Testing](backends/rust/testing.md)) |
+| a compile and lint check | `pso build --service catalog` | `cargo fetch`, `cargo build --all-targets`, then `cargo clippy --all-targets -- -D warnings` |
+| the production image | `pso docker:build`, then `pso docker:up` | the release binary, as user `10001` with `PSO_ENV=production` |
+
+`--toolchain native|docker` (or `PSO_TOOLCHAIN`) chooses between the `cargo` on your machine and the pinned image `rust:1.100.1-slim-trixie` with clippy and rustfmt. `pso doctor` shows which one a workspace uses. PSO does not install Rust or Docker.
+
+`pso build` fails on a clippy warning. The template denies `clippy::all`, warns on `clippy::pedantic` and forbids `unsafe`, and `-D warnings` turns every warning into an error. The generated code passes this check; your code must too.
+
+## What you will see
+
+The service does not start without a database it can reach, because it applies its migrations first ([Database](backends/rust/database.md)). With the PostgreSQL settings in `services/catalog/.env`, `pso dev` gives the service a development identity and starts it:
+
+```text evidence="verified"
+[pso] catalog: environment: the process environment, services/catalog/.env (5 variables)
+[pso] catalog: development identity: PSO_JWT_ALGORITHMS, PSO_JWT_AUDIENCE, PSO_JWT_ISSUER, PSO_JWT_JWKS_URI
+[catalog] {"ts":"2026-12-21T14:55:51.326Z","level":"info","logger":"pso.data","message":"migrations applied","service":"catalog","versions":[1]}
+[catalog] {"ts":"2026-12-21T14:55:51.326Z","level":"info","logger":"pso.http","message":"service started","service":"catalog","address":"127.0.0.1:8081","prefix":"/catalog","tls":false}
+
+Ready:
+  catalog            http://127.0.0.1:8081      READY/UP
+```
+
+With a token from `pso dev:token --scopes products:read,products:write`, a product is created under the prefix. The id, the times and the correlation id change on every run:
+
+```http evidence="verified"
+HTTP/1.1 201 Created
+content-type: application/json
+location: /catalog/products/fc8ee824-abe3-4731-a6f3-ac3eeb4b0907
+x-correlation-id: aca5eb15-d250-4c82-9ac4-50e8d6f1c975
+x-content-type-options: nosniff
+referrer-policy: no-referrer
+x-frame-options: DENY
+cache-control: no-store
+
+{"id":"fc8ee824-abe3-4731-a6f3-ac3eeb4b0907","sku":"KB-100","name":"Keyboard","description":null,"price":"49.90","active":true,"createdAt":"2026-12-21T14:56:01.317Z","updatedAt":"2026-12-21T14:56:01.317Z"}
+```
+
+## How it fits the workspace
+
+The service owns its endpoints under its prefix and checks every token itself. The orchestrator forwards public routes to it by name and may check scopes early, but the service's own access rules decide ([Security](backends/rust/security.md)). In this version a Rust service **receives** calls but does not **make** them. It cannot call another service ([Calls to other services](backends/rust/http-client.md)), and it cannot publish or consume PSO Dispatch events ([Dispatch](backends/rust/dispatch.md)). Put the composition in the orchestrator, or in a service of another runtime.
+
+## Limits and what goes wrong
+
+- **`--template empty`** leaves out the products module, its migration and its tests. `src/modules/mod.rs` and `src/app/routes.rs` then list no module, the service starts, and `pso test` runs `tests/health.rs`.
+- **No database, no start.** `PSO: the service cannot start: the migrations cannot run: the database is unavailable: connection refused`, then exit code 1. Give the service PostgreSQL ([Database](backends/rust/database.md)).
+- **A setting of a capability the runtime does not have** (`PSO_UPSTREAM_*`, `PSO_DISPATCH_ENABLED`, token revocation or introspection, service credentials) stops the start with "is not available in the experimental Rust runtime yet". It is never silently ignored ([Configuration](backends/rust/configuration.md)).
+- **`pso build` fails on lints** that `cargo build` alone accepts. Read the clippy message; it names the lint and the fix.
+- What no runtime of this version generates is listed in [Runtimes: limits](backends/runtimes.md#limits-and-what-is-not-supported).
+
+---
+
+# Rust configuration
+
+> The environment variables a Rust service reads, their defaults, what production refuses, and what happens to a setting of a capability the experimental runtime does not have yet.
+
+A Rust service is configured by the same environment variables as every PSO runtime. `Service::run` reads them once, at start, and checks all of them before the service opens a port. When something is wrong it lists every problem together and the process exits with code 1. A service that started has a valid configuration.
+
+## What a bad configuration looks like
+
+A production service without the JWT settings does not start:
+
+```text evidence="verified"
+PSO: the service cannot start: the configuration is not valid:
+  - PSO_JWT_ISSUER, PSO_JWT_AUDIENCE and PSO_JWT_JWKS_URI must be configured in production
+```
+
+## Service identity and environment
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PSO_SERVICE_NAME` | the name given to `Service::new` (the template passes the service's name) | the kebab-case name, in logs and in the database's `application_name` |
+| `PSO_ENV` | `development` | `development` or `production`. Production requires the JWT settings |
+| `PSO_SERVICE_PREFIX` | none | the path every endpoint is served under (`/catalog`). `pso dev` and the infrastructure engine set it from the workspace |
+| `HOST` | `0.0.0.0` | the address the server binds |
+| `PORT` | `8080` | the port. `pso dev` sets the workspace port |
+
+The prefix is canonical: lower-case letters, digits and `. _ ~ -`, separated by `/`. The probes (`/health/live`, `/health/ready`) and `/metrics` stay outside it.
+
+## Database
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PSO_DB_HOST` | `localhost` | the PostgreSQL host |
+| `PSO_DB_PORT` | `5432` | its port |
+| `PSO_DB_NAME` | the service name, with `_` for `-` | the database |
+| `PSO_DB_USER` | none | the user |
+| `PSO_DB_PASSWORD` | none | the password (`DB_PASSWORD` is accepted too) |
+| `PSO_DB_SSLMODE` | `prefer` | `disable`, `prefer`, `require`, `verify-ca` or `verify-full` |
+| `PSO_DB_POOL_SIZE` | `10` | the most sessions open at once (1 to 1000) |
+
+The service applies its migrations at start, so it needs a database it can reach ([Database](backends/rust/database.md)).
+
+## Security
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PSO_JWT_ISSUER`, `PSO_JWT_AUDIENCE`, `PSO_JWT_JWKS_URI` | none | the exact `iss`, the required `aud`, the HTTPS JWKS endpoint. Without them every protected route answers `401`; in production they are required |
+| `PSO_JWT_ALGORITHMS` | `ES256,RS256` | the accepted algorithms, asymmetric only (ES512 is not available in this runtime yet) |
+| `PSO_JWT_ROLES_CLAIM` | `roles` | the dotted claim path of the roles |
+| `PSO_JWT_CLOCK_SKEW_SECONDS` | `30` | the tolerance on `exp` and `nbf` (0 to 300) |
+| `PSO_JWT_JWKS_CA_FILE`, `PSO_JWT_JWKS_PRIVATE_HOSTS` | none | a private authority of the identity provider, and `host:port` approvals for a JWKS endpoint on a private network |
+| `PSO_TLS_CERT_FILE`, `PSO_TLS_KEY_FILE` | none | inbound TLS (set both) |
+| `PSO_TLS_CLIENT_CA_FILE`, `PSO_TLS_CLIENT_AUTH` | none | mutual TLS: `require` needs the client authority |
+| `PSO_CORS_ALLOWED_ORIGINS` | none | the browser origins allowed to call the service directly (no wildcard). Leave it empty: browsers go through the orchestrator ([Security](backends/rust/security.md#cors)) |
+
+[Security](backends/rust/security.md) explains each of them.
+
+## Request limits, logs and the rest
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PSO_HTTP_MAX_BODY_BYTES` | `1048576` | the largest request body; a larger one gets `413` before it is read |
+| `PSO_RATE_LIMIT_ENABLED`, `PSO_RATE_LIMIT_LIMIT`, `PSO_RATE_LIMIT_WINDOW_SECONDS`, `PSO_RATE_LIMIT_BURST` | `true`, `600`, `60`, `100` | the per-client rate limit; the probes are never limited |
+| `PSO_RATE_LIMIT_TRUSTED_PROXIES` | none | the proxies whose forwarded client address is believed |
+| `PSO_CORRELATION_HEADER` | `X-Correlation-ID` | the header that carries the correlation id |
+| `PSO_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
+| `PSO_LOG_FORMAT` | `json` | `json` (one object per line) or `text` |
+
+## Secrets in files
+
+`PSO_SECRET_FILES` lists variable names whose values are read from `/run/secrets/<NAME>`, the way Docker and the infrastructure engine mount secrets. `PSO_SECRET_FILES=PSO_DB_PASSWORD` reads the password from `/run/secrets/PSO_DB_PASSWORD`, A variable that is already set in the environment keeps its value; the file fills it only when it is unset or empty. A name that is not letters, digits and `_`, or a file that cannot be read, stops the start with that name in the message.
+
+## What the experimental runtime refuses
+
+A setting of a capability this runtime does not have yet stops the start. It is never accepted and silently ignored, because a service that seems configured for Dispatch but never publishes is worse than one that does not start:
+
+```text evidence="verified"
+PSO: the service cannot start: the configuration is not valid:
+  - PSO_DISPATCH_ENABLED: Dispatch is not available in the experimental Rust runtime yet
+  - PSO_UPSTREAM_BILLING: calling other services (PSO_UPSTREAM_*) is not available in the experimental Rust runtime yet
+```
+
+The same happens with `PSO_JWT_REVOCATION_FILE`, `PSO_JWT_INTROSPECTION_URI` and `PSO_OAUTH_TOKEN_URI`. The pages of [Dispatch](backends/rust/dispatch.md), [Calls to other services](backends/rust/http-client.md) and [Security](backends/rust/security.md) say what is missing and what to do instead.
+
+## The settings file of the service
+
+A new Rust service has `services/<name>/.env.development`: every variable of this page, grouped as above, each with its default and a one-line explanation, all commented out. It is the place to look for what can be configured, and the place to change it in development: remove the `# ` in front of a line, for example `PSO_LOG_FORMAT=text`, and restart `pso dev`.
+
+- It is committed, so it never holds a secret. The database password and keys go in the sibling `services/<name>/.env`, which the service's `.gitignore` excludes.
+- `pso dev` and `pso security:check` read it in development only. A production process never reads it: its values come from the platform and from `.infra/env/<env>/<name>.env`. `cargo run` alone does not read it either.
+- It has a lower priority than the environment `pso dev` runs in, and a higher one than `services/<name>/.env`. A file cannot change `PORT`, `HOST`, `PSO_SERVICE_NAME` or `PSO_SERVICE_PREFIX`: the workspace declares them.
+- Setting the JWT variables in it replaces the development identity `pso dev` would give the service.
+
+## Where the values come from
+
+- **`pso dev`** sets the name, the prefix and the port from `pso.infra.json` or the workspace. It adds a development identity when no JWT settings are given, then the service's own `services/<name>/.env` and `services/<name>/.env.development`. The first lines of its output say which sources it used.
+- **`pso dev --with-dependencies`** and the containers read `.infra/env/<env>/<name>.env`, which the infrastructure engine writes.
+- **Tests** build their settings with `pso_testing::settings`: the process environment plus the overrides the test gives ([Testing](backends/rust/testing.md)).
+
+## Settings in code
+
+Handlers do not read the environment. What they need comes through the state built in `src/app/state.rs` from the `Context`, which carries the validated settings (`context.settings`), the database pool (`context.db`) and the logger (`context.logger`):
+
+```rust title="src/app/state.rs"
+/// What every request handler receives.
+#[derive(Debug)]
+pub struct State {
+    /// The PostgreSQL pool (`PSO_DB_*`).
+    pub db: Pool,
+}
+
+impl State {
+    /// The state of the started service.
+    pub fn new(context: Context) -> State {
+        State { db: context.db }
+    }
+}
+```
+
+Add a field to `State` and fill it in `State::new` for anything the handlers share.
+
+## Common mistakes
+
+- **Expecting a default database password or user.** There is none. An empty `PSO_DB_USER` cannot log in, and the start fails at the migrations.
+- **Setting `PSO_ENV=production` on a developer machine** without the JWT settings. It is refused, as above. Leave `PSO_ENV` unset in development.
+- **A prefix with upper-case letters or a trailing space.** It is refused with the rule it broke. In Git Bash, `PSO_SERVICE_PREFIX=/catalog` is rewritten into a Windows path before the program sees it; use `MSYS_NO_PATHCONV=1` there, or let `pso dev` set the prefix.
+
+---
+
+# Rust persistence and migrations
+
+> How a Rust service talks to PostgreSQL through PSO's own driver, where the SQL goes, how transactions and errors work, and how SQL migrations are applied at start.
+
+A Rust service uses PostgreSQL through PSO's own driver, `pso::data`. It speaks the PostgreSQL protocol, uses TLS through rustls, and logs in with SCRAM-SHA-256 through ring. There is no ORM and no query builder: you write SQL, every value travels as a bound parameter (`$1`, `$2`...), and a row becomes a Rust type in one small function you can read.
+
+## Starting state
+
+The service needs PostgreSQL at start, because it applies its migrations before it serves. Give it the `PSO_DB_*` settings ([Configuration](backends/rust/configuration.md)):
+
+- **With `pso.infra.json`:** `pso dev --service catalog --with-dependencies` starts the workspace's PostgreSQL in a container and passes its settings.
+- **With a PostgreSQL of your own:** put the settings in `services/catalog/.env`. The database must exist (`PSO_DB_NAME`, by default the service name with `_` for `-`).
+
+```bash title="services/catalog/.env"
+PSO_DB_HOST=127.0.0.1
+PSO_DB_PORT=5432
+PSO_DB_USER=catalog
+PSO_DB_PASSWORD=change-me
+```
+
+Without a database the process stops at once and says so:
+
+```text evidence="verified"
+PSO: the service cannot start: the migrations cannot run: the database is unavailable: connection refused
+```
+
+## The pool and the connection
+
+`Service::run` opens a `Pool` from the settings and hands it to `State` through the `Context`. A service function takes a connection from it for the work it does:
+
+```rust title="src/modules/products/service.rs"
+/// A product.
+///
+/// # Errors
+/// `404` when it does not exist.
+pub async fn find(db: &Pool, id: Uuid) -> Result<Product, Problem> {
+    let mut db = db.get().await?;
+    repository::find(&mut db, id).await?.ok_or_else(|| not_found(id))
+}
+```
+
+- The pool keeps at most `PSO_DB_POOL_SIZE` sessions (default 10). A request waits at most 10 seconds for a free one, then gets `503`; it never joins an unbounded queue.
+- A broken session is thrown away instead of reused. A session idle for more than five minutes is closed rather than trusted, because a proxy or a firewall may have dropped it silently.
+- `/health/ready` asks the database, so an orchestrator stops sending traffic to a service whose database is gone. `/health/live` does not.
+
+A `Connection` has five ways to run SQL:
+
+| Method | Returns | For |
+|---|---|---|
+| `query(sql, params)` | `Vec<Row>` | any number of rows |
+| `query_one(sql, params)` | `Row` | exactly one row (none is an error) |
+| `query_opt(sql, params)` | `Option<Row>` | zero or one row |
+| `execute(sql, params)` | `u64`, the rows changed | `INSERT`, `UPDATE`, `DELETE` without `RETURNING` |
+| `batch(sql)` | nothing | several statements without parameters (no values allowed) |
+
+## Where the SQL goes
+
+The SQL of a feature lives in its `repository.rs`, one function per statement. A repository function says what the database answered and nothing more. Deciding what that answer means (a missing product is `404`, a taken SKU is `409`) is the service's job:
+
+```rust title="src/modules/products/repository.rs"
+/// A product, when it exists.
+///
+/// # Errors
+/// The database error.
+pub async fn find(db: &mut Connection, id: Uuid) -> Result<Option<Product>, DataError> {
+    let row = db.query_opt(&format!("SELECT {COLUMNS} FROM products WHERE id = $1"), &[&id]).await?;
+    row.as_ref().map(Product::from_row).transpose()
+}
+```
+
+The row becomes the API type in `model.rs`. A column of the wrong type is an error that names the column, not a panic:
+
+```rust title="src/modules/products/model.rs"
+impl Product {
+    /// The product in a row of [`COLUMNS`].
+    ///
+    /// # Errors
+    /// When a column does not have the expected type.
+    pub fn from_row(row: &Row) -> Result<Product, DataError> {
+        Ok(Product {
+            id: row.get("id")?,
+            sku: row.get("sku")?,
+            name: row.get("name")?,
+            description: row.get("description")?,
+            price: row.get("price")?,
+            active: row.get("active")?,
+            created_at: row.get("created_at")?,
+            updated_at: row.get("updated_at")?,
+        })
+    }
+}
+```
+
+A value is never formatted into the SQL text. Only fixed text from your code is: the column list `COLUMNS`, or the sort column the list endpoint picks from a fixed table in `request.rs`. The `LIKE` filter on names escapes `%`, `_` and the backslash before it is bound, so a search for `50%` finds the text `50%`.
+
+### Types
+
+| PostgreSQL | Rust |
+|---|---|
+| `boolean` | `bool` |
+| `smallint`, `integer`, `bigint` | `i16`, `i32`, `i64` |
+| `double precision` | `f64` |
+| `numeric` | `pso::Decimal` (exact; money is never a float) |
+| `text`, `varchar` | `String` (`&str` as a parameter) |
+| `uuid` | `pso::Uuid` |
+| `timestamptz` | `pso::Timestamp` (UTC) |
+| `jsonb` | `pso::json::Value` |
+| `bytea` | `Vec<u8>` |
+| a column that can be `NULL` | `Option<T>` of the above |
+
+## Errors
+
+`DataError` converts into a `Problem` with `?`, so a handler never answers with a driver message:
+
+| Database outcome | Problem |
+|---|---|
+| unique or foreign-key violation, serialization failure, deadlock | `409` "the change conflicts with the current data; read it again and retry" |
+| unreachable, no free session in time, TLS or login failure | `503` `PSO_STORAGE_UNAVAILABLE` |
+| `query_one` found no row | `404` |
+| anything else | `500`, with the cause in the log only |
+
+When a conflict needs a better message, the service checks it first, as the template does for the SKU:
+
+```rust title="src/modules/products/service.rs"
+fn sku_taken(error: DataError, sku: &str) -> Problem {
+    if error.is_unique_violation() && error.constraint() == Some("uk_products_sku") {
+        Problem::conflict().detail(format!("a product with sku {sku} already exists"))
+    } else {
+        error.into()
+    }
+}
+```
+
+## Transactions
+
+`transaction()` starts one on a connection. It is committed only by `commit()`. A transaction dropped without `commit()` (an early return through `?`, a panic) is rolled back before the session is used again:
+
+```rust title="a service function that changes two tables together"
+pub async fn place(db: &Pool, input: &OrderInput) -> Result<Order, Problem> {
+    let mut db = db.get().await?;
+    let mut tx = db.transaction().await?;
+    let order = repository::insert_order(&mut tx, input).await?;
+    repository::reserve_stock(&mut tx, &input.lines).await?;
+    tx.commit().await?;
+    Ok(order)
+}
+```
+
+A `Transaction` dereferences to a `Connection`, so the same repository functions work inside and outside one.
+
+## Optimistic concurrency
+
+The products table has a `version` column. An update reads the version, then writes only `WHERE id = $7 AND version = $8`. When another request changed the product in between, no row is written and the service answers `409`, "the product was changed by another request; read it again and retry". Nothing is overwritten without the writer having seen it.
+
+## Migrations
+
+A migration is a SQL file in `migrations/`, named `V<version>__<name>.sql`. `pso make:migration add-stock --service catalog` writes the next one (`V2__add_stock.sql`) for you to fill:
+
+```sql title="migrations/V1__create_products.sql"
+-- The products of the default CRUD. Money is numeric (exact); times are UTC; version is the optimistic lock and never leaves the service.
+CREATE TABLE products (
+    id          uuid           PRIMARY KEY,
+    sku         varchar(64)    NOT NULL,
+    name        varchar(120)   NOT NULL,
+    description text,
+    price       numeric(12, 2) NOT NULL,
+    active      boolean        NOT NULL DEFAULT true,
+    created_at  timestamptz    NOT NULL,
+    updated_at  timestamptz    NOT NULL,
+    version     bigint         NOT NULL DEFAULT 0,
+    CONSTRAINT uk_products_sku UNIQUE (sku),
+    CONSTRAINT ck_products_sku_length CHECK (char_length(sku) >= 3),
+    CONSTRAINT ck_products_price_range CHECK (price >= 0.00 AND price <= 9999999999.99)
+);
+```
+
+### When migrations run
+
+At every start, before the port opens. The service records what it applied in the `pso_schema_history` table and logs the versions it applied this time:
+
+```text evidence="verified"
+[catalog] {"ts":"2026-12-21T14:55:51.326Z","level":"info","logger":"pso.data","message":"migrations applied","service":"catalog","versions":[1]}
+```
+
+- **Each migration is all or nothing.** It runs in one transaction together with its history row. A statement PostgreSQL refuses inside a transaction, such as `CREATE INDEX CONCURRENTLY`, needs a tool of its own.
+- **History is append-only.** If an applied file changed or disappeared, the start stops. Fix forward with a new migration. The checksum ignores line endings, so a Windows checkout does not count as a change.
+- **No gaps.** A file older than the last applied version that was never applied stops the start.
+- **Replicas can start together.** A PostgreSQL advisory lock lets one of them apply the migrations, and the others then find the work done.
+
+## What goes wrong
+
+- **The start stops at the migrations.** Read the line after "the migrations cannot run". `connection refused` means the host or the port is wrong. `database authentication` means the user or the password. `database error 3D000` means the database does not exist; create it.
+- **`503 Storage unavailable` while serving.** The database went away, or every session was busy for 10 seconds. `/health/ready` reports it too.
+- **`column price is not ...`** The SQL type and the Rust type disagree. Read the [Types](#types) table.
+
+## Common mistakes
+
+- **Formatting a value into the SQL** (`format!("... WHERE sku = '{sku}'")`). Bind it: `WHERE sku = $1` with `&[&sku]`. A value in the SQL text is an injection.
+- **Editing an applied migration.** The next start refuses it. Add a new one instead.
+- **Holding a connection across a slow call.** Take it from the pool for the database work only, so a busy service does not run out of sessions.
+
+---
+
+# Rust security
+
+> How a Rust service declares who may call each route, how it validates JWTs, what a refused request looks like, and the security the experimental runtime does not have yet.
+
+> Status: PARTIALLY implemented — read the limitations.
+
+> [!STATUS]
+> **Not implemented:** token revocation lists (`PSO_JWT_REVOCATION_FILE`), RFC 7662 token introspection (`PSO_JWT_INTROSPECTION_URI`) and the ES512 algorithm in the experimental Rust runtime. A setting of either stops the start; use short-lived tokens, or a service of another runtime when a route needs them.
+
+A Rust service is deny-by-default and checks every token itself. The orchestrator may check scopes early, but that check is a convenience: the service's own access rules decide ([Security integration](backends/security-integration.md)).
+
+## Declaring access
+
+A module's routes are a `pso::routes!` table in its `routes.rs`. Each row is a method, a path, who may call it, and the handler. A row without an access rule is not a row: it does not compile.
+
+```rust title="src/modules/products/routes.rs"
+/// The routes of `/products`.
+pub fn routes() -> Router<State> {
+    pso::routes! {
+        scopes = ["products:read", "products:write"];
+
+        POST   "/products"      scopes("products:write") => controller::create,
+        GET    "/products"      scopes("products:read")  => controller::list,
+        GET    "/products/{id}" scopes("products:read")  => controller::find,
+        PUT    "/products/{id}" scopes("products:write") => controller::update,
+        DELETE "/products/{id}" scopes("products:write") => controller::delete,
+    }
+}
+```
+
+| Access in a row | Who passes |
+|---|---|
+| `public` | anyone, without a token |
+| `authenticated` | any caller with a valid token |
+| `scopes("a", "b")` | a valid token with **every** listed scope |
+| `roles("admin", "support")` | a valid token with **one** of the listed roles |
+| `scopes("orders:write") roles("admin")` | every scope, and one of the roles |
+
+### What the table checks when it compiles
+
+The mistakes that used to surface at start, or never, are compile errors on the row that has them:
+
+- a method other than `GET`, `POST`, `PUT`, `PATCH` or `DELETE`;
+- a path the router would refuse (no leading `/`, a trailing `/`, a parameter that is not a name or appears twice);
+- two rows that serve the same requests (`/products/{id}` and `/products/{sku}` with the same method). A literal row and a parameter row do not clash: `/products/latest` is matched before `/products/{id}`;
+- a scope or role no token can carry (a space or comma in a scope, a role outside `A-Z a-z 0-9 : . _ / -`), or the same one listed twice;
+- with `scopes = [...]` at the top: a scope a row uses but the list does not declare (a typo), and a declared scope no row uses;
+- a handler that does not exist, or does not take `(Arc<State>, Request)`. The Rust compiler reports it on the row.
+
+A typo in a scope, for example:
+
+```text evidence="verified"
+error: scope "orders:wirte" is not declared in `scopes = [...]` (declared: orders:read, orders:write)
+ --> src\bin\typo.rs:9:31
+  |
+9 |         POST "/orders" scopes("orders:wirte") => list,
+  |                               ^^^^^^^^^^^^^^
+```
+
+The table expands to the `Router` builder, which you can also write by hand: `Router::new().get("/products", Access::scopes(&["products:read"]), controller::list)`. Either way the type requires an access rule for every route, and the router checks the whole table again when the service starts, including the routes merged from every module.
+
+Scopes are the union of the token's `scope` and `scp` claims. Roles come from the claim path in `PSO_JWT_ROLES_CLAIM` (default `roles`; `realm_access.roles` for Keycloak).
+
+### The decision is made before the body is read
+
+The access rule is checked as soon as the request line and headers have arrived. A caller without the right token gets `401` or `403` before the service reads its body, parses JSON or opens a database session.
+
+### Who is calling
+
+In a handler, `request.principal()` is the authenticated caller (`None` on a public route). It holds `subject` (the `sub` claim), `issuer`, `scopes`, `roles` and every claim. Use it for rules a route table cannot express, such as "only the owner may read this order":
+
+```rust title="a controller handler"
+pub(super) async fn find(state: Arc<State>, request: Request) -> HandlerResult {
+    let id: Uuid = request.param_as("id")?;
+    let caller = request.principal().ok_or_else(Problem::unauthorized)?;
+    let order = service::find(&state.db, id).await?;
+    if order.owner != caller.subject && !caller.has_role("support") {
+        return Err(Problem::forbidden());
+    }
+    Ok(Response::ok(&order))
+}
+```
+
+## JWT validation
+
+With `PSO_JWT_ISSUER`, `PSO_JWT_AUDIENCE` and `PSO_JWT_JWKS_URI` set, a bearer token passes when all of these hold, in this order:
+
+1. The token is at most 8 KiB. Its algorithm is asymmetric and in `PSO_JWT_ALGORITHMS` (default `ES256,RS256`); `none` and HMAC never pass. It names a key id and has no `crit` header.
+2. The signature verifies with that key, before any claim is trusted.
+3. `exp`, `iss`, `aud` and `sub` are present. `exp` and `nbf` hold within `PSO_JWT_CLOCK_SKEW_SECONDS` (default 30). The issuer is exactly the configured one (a trailing slash makes a different issuer). The audience contains the configured one. The subject is not empty.
+
+The signing keys come from the JWKS endpoint:
+
+- **When fetched.** On first use, again on an unknown key id (at most every 30 seconds), and every hour. A failed fetch keeps the keys already known, so a provider that is down for a moment does not log every user out.
+- **Where from.** HTTPS only; plain HTTP is accepted only for a loopback provider in development. A private, link-local or cloud-metadata address is refused unless its `host:port` is listed in `PSO_JWT_JWKS_PRIVATE_HOSTS`. The connection goes to the address that was checked, so a second DNS answer cannot redirect it.
+- **How.** No redirects, 5 seconds at most, 512 KiB at most. The certificate is checked against `PSO_JWT_JWKS_CA_FILE` when it is set, otherwise against the system's certificates (the production image installs them).
+
+Without the JWT settings, every protected route answers `401`: the service fails closed. `pso dev` gives it a development identity, and `pso dev:token` issues tokens that identity signs.
+
+## Problem responses
+
+A refused request is an RFC 9457 problem with a PSO code and the correlation id, the same as in every runtime. The caller learns only that the token was refused; the reason (expired, wrong audience, unknown key) goes to the service log:
+
+```http evidence="verified"
+HTTP/1.1 401 Unauthorized
+content-type: application/problem+json
+www-authenticate: Bearer
+x-correlation-id: 6844c137-5fb0-465f-87fd-7165fc62d90f
+
+{"type":"urn:pso:problem:auth-unauthorized","title":"Authentication required","status":401,"detail":"Valid credentials are required to access this resource.","instance":"/catalog/products","code":"PSO_AUTH_UNAUTHORIZED","correlationId":"6844c137-5fb0-465f-87fd-7165fc62d90f","error":"unauthorized"}
+```
+
+A valid token without the scope gets `403` with `PSO_AUTH_FORBIDDEN`. An unknown path without a token also gets `401`, not `404`, so an anonymous caller cannot map the routes.
+
+## Security headers
+
+Every response carries `x-content-type-options: nosniff`, `referrer-policy: no-referrer`, `x-frame-options: DENY` and `cache-control: no-store`, and no `Server` header.
+
+## CORS
+
+Leave `PSO_CORS_ALLOWED_ORIGINS` empty. Browsers talk to the orchestrator, which serves the shells on its own origin, and the orchestrator calls the service server to server, where CORS does not apply. CORS is a rule for browsers: it never decides who can connect to the service. Mutual TLS and the network do (next section). Listing the orchestrator's origin would not protect anything; it would let a page on that origin call the service directly, around the orchestrator.
+
+No browser origin is allowed unless it is listed in `PSO_CORS_ALLOWED_ORIGINS`. A listed origin is echoed back (never `*`), with the methods GET, POST, PUT, PATCH and DELETE and the headers `Authorization`, `Content-Type` and the correlation header. Credentials are never allowed. A wildcard in the setting stops the start.
+
+## Inbound TLS and mutual TLS
+
+Mutual TLS is what makes the orchestrator the only client that reaches the service: a connection without a certificate from the environment's authority is refused before any HTTP is read. In containers, `"mtls": true` on the service in `pso.infra.json` turns it on and gives the orchestrator its client identity. In `pso dev` the service listens on `127.0.0.1` only.
+
+`PSO_TLS_CERT_FILE` and `PSO_TLS_KEY_FILE` (PEM) make the service listen with TLS 1.2 or 1.3 through rustls. `PSO_TLS_CLIENT_AUTH=require` with `PSO_TLS_CLIENT_CA_FILE` requires a client certificate issued by that authority (mutual TLS). The infrastructure engine writes these settings and the certificates for a service in a container stack.
+
+## Troubleshooting
+
+- **Every request is `401` with a token you trust.** Read the service log: the line of the refused request gives the reason. The usual causes are the issuer (`https://idp/realms/x` is not `https://idp/realms/x/`), the audience, or a JWKS endpoint the service cannot reach.
+- **The start stops at `PSO_JWT_JWKS_URI: must use https`.** Use HTTPS, or a loopback address in development.
+- **`403` with the right scope in the token.** The orchestrator and the service may read different claims: the scope must be in `scope` or `scp`, separated by spaces or commas.
+
+## Common mistakes
+
+- **Making a route public to test it.** Use `pso dev:token --scopes ...` instead. A public route is public in production too.
+- **Checking a role inside a handler when the route table can say it.** Put the rule in `routes.rs`, where a reviewer reads all the routes together, and keep handler checks for rules that depend on the data.
+- **Trusting a header such as `X-User-Id`.** The caller is `request.principal()`, from a verified token, and nothing else.
+
+---
+
+# Rust calls to other services
+
+> A Rust service receives calls from the orchestrator and from other services, but cannot call another service in this version. What is refused, and how to compose services without it.
+
+> Status: PARTIALLY implemented — read the limitations.
+
+> [!STATUS]
+> **Not implemented:** calling another service from the experimental Rust runtime: the service client, `PSO_UPSTREAM_*`, typed clients (`pso make:client`), retries, the circuit breaker and service credentials (`PSO_OAUTH_TOKEN_URI`).
+
+In every other runtime, a service reaches another one by name through `PSO_UPSTREAM_<NAME>`, with mutual TLS, bounded retries, an optional circuit breaker and a typed client generated from the other service's contract ([Service to service](backends/service-to-service.md)). The Rust runtime does not have that client yet.
+
+## What works: being called
+
+A Rust service is a full participant on the receiving side:
+
+- The orchestrator forwards public routes to it by name, and other services call it through their own `PSO_UPSTREAM_CATALOG`.
+- It checks every caller's token against its own access rules ([Security](backends/rust/security.md)).
+- With `PSO_TLS_CLIENT_AUTH=require`, it accepts only callers that present a certificate of the workspace's authority (mutual TLS).
+
+## What is not implemented, and how it is refused
+
+| Attempt | What happens |
+|---|---|
+| `PSO_UPSTREAM_BILLING=https://billing:8443` in the service's environment | the start stops: "calling other services (PSO_UPSTREAM_*) is not available in the experimental Rust runtime yet" |
+| `PSO_OAUTH_TOKEN_URI` | the start stops, with the same message for service credentials |
+| `pso make:client billing --service catalog` | the command stops before writing anything: "make:client is not available in the experimental Rust runtime yet (it has no service-to-service client)" |
+
+A `calls` entry for a Rust service in `pso.infra.json` makes the engine generate `PSO_UPSTREAM_*` for it, so the service will not start. Leave Rust services out of `calls` as callers. They can still be the target of another service's `calls`.
+
+## What to do instead
+
+- **Compose in the orchestrator.** An orchestrator action that needs the catalog and billing calls both ([Orchestrator clients](orchestrator/connections/upstream-clients.md)).
+- **Let the other service call the Rust one.** When billing needs product data, billing calls catalog, not the other way round.
+- **Share through events declared by the Rust service** and published by a service that has Dispatch ([Dispatch](backends/rust/dispatch.md)).
+
+Do not add a general-purpose HTTP crate to make the call yourself. It would bypass the SSRF rules, the workspace's mutual TLS, the correlation id and the problem mapping that the PSO client applies in every other runtime.
+
+---
+
+# Rust Dispatch
+
+> What a Rust service can do with PSO Dispatch in this version (declare its events and test their contracts) and what it cannot do yet (publish, consume, the transactional outbox).
+
+> Status: PARTIALLY implemented — read the limitations.
+
+> [!STATUS]
+> **Not implemented:** publishing and consuming PSO Dispatch events, the transactional outbox and `pso make:dispatch-handler` in the experimental Rust runtime. A Rust service can declare its events and test their contracts.
+
+[PSO Dispatch](dispatch/overview.md) carries events between services with the same envelope in every runtime. A Rust service can already take part in the **design** of those events, but it cannot send or receive them yet.
+
+## What works: declaring events
+
+Every service has `dispatch/<service>.events.json`, empty at first. `pso make:dispatch-event` adds an event with its payload schema, as in every runtime:
+
+```bash
+pso make:dispatch-event catalog.product-created --service catalog
+```
+
+The declaration is what other services and `pso dispatch:graph` read. Writing it before the publisher exists lets a consumer in another runtime be built and tested against the contract.
+
+## What works: contract tests
+
+`pso make:test <event> --type contract` writes `tests/contract_<event>.rs`. It checks that the event is declared with a schema, and adds a pending scenario for the payload examples consumers rely on:
+
+```bash
+pso make:test catalog.product-created --service catalog --type contract
+pso test --service catalog --type contract
+```
+
+The pending scenario is reported as incomplete until you write it ([Testing](backends/rust/testing.md)).
+
+## What is not implemented, and how it is refused
+
+Nothing here pretends to work. Each of these stops with "not available in the experimental Rust runtime yet" before it changes anything:
+
+| Attempt | Where it stops |
+|---|---|
+| `pso dispatch:install <provider> --service catalog` | the command, before it writes a file |
+| `pso make:dispatch-handler <event> --service catalog` | the command, before it writes a file |
+| `PSO_DISPATCH_ENABLED=true` in the service's environment | the service's start ([Configuration](backends/rust/configuration.md)) |
+| `pso dispatch:outbox` on a Rust service | the command reports that the service has no outbox |
+
+## What to do instead
+
+- **Publish from where the change is made.** When a product change must become an event, let the orchestrator or a service of another runtime that owns the related workflow publish it. Its outbox gives the delivery guarantee ([Outbox](dispatch/operate/outbox.md)).
+- **Consume in another runtime.** A consumer in Spring Boot, ASP.NET Core, Laravel, FastAPI or Django can call the Rust service's HTTP API when it needs the service's data.
+- Keep the event declared in the Rust service if it owns the data. When Dispatch arrives in this runtime, the declaration and its contract tests are already in place.
+
+---
+
+# Testing Rust services
+
+> The tests a new Rust service contains, the pso-testing helpers that run the real PSO pipeline in-process, how categories map to Rust modules, and how pso test runs and reports them.
+
+> Status: PARTIALLY implemented — read the limitations.
+
+> [!STATUS]
+> **Not implemented:** `pso test --coverage` and `pso test --watch` for a Rust service. Both are reported as unsupported options and the run goes on without them; run `cargo llvm-cov` or `cargo watch` yourself if you need them.
+
+A Rust service is tested with Cargo's own harness (`cargo test`), and `pso test` reads its output into the PSO report: the same categories, statuses and diagnostics as every runtime. The `pso-testing` crate adds what a PSO test needs to exercise the real pipeline without a network: an in-process client, a test identity provider and a throwaway database.
+
+## What a new service contains
+
+| File | Category | What it checks |
+|---|---|---|
+| `tests/health.rs` | unit | the service starts and `/health/live` answers through the pipeline (no database) |
+| `tests/product_request.rs` | unit | the rules of a product request and of a list query, without HTTP or a database |
+| `tests/products.rs` | integration | the API end to end, against a PostgreSQL database created for the run |
+
+## The helpers that make the pipeline real
+
+| `pso_testing::` | What it is |
+|---|---|
+| `settings(service, overrides)` | the settings a test runs with: the process environment plus the overrides |
+| `TestClient::new(app)` | sends requests to the built application in-process. Each request goes through the real parser, security, validation and problem responses (`get`, `post`, `put`, `delete`, `send`) |
+| `TestIssuer::new(issuer, audience)` | a test identity provider with a throwaway ES256 key. `token(subject, scopes)` signs a token, and `authenticator(&settings)` gives the service the **real** verifier trusting that key |
+| `TestDatabase::create(&settings)` | creates a fresh database next to the configured one (`<name>_test_<random>`). `settings(...)` points the service at it, and `drop_database()` removes it |
+| `TestResponse` | `status`, `header(name)`, `text()`, `json()` |
+
+The tokens are checked by the same code as in production. Their issuer, audience, expiry and signature are all verified; a test cannot pass with a token production would refuse.
+
+## Writing a test
+
+A unit test calls the code directly. This one is generated:
+
+```rust title="tests/health.rs"
+#[tokio::test]
+async fn the_service_is_alive() {
+    let settings = settings("catalog", &[("PSO_SERVICE_PREFIX", "/catalog"), ("PSO_LOG_LEVEL", "error")]).unwrap();
+    let app = pso::Service::new("catalog").settings(settings).build(app::routes).await.unwrap();
+    let r = TestClient::new(app).get("/health/live", &[]).await.unwrap();
+    assert_eq!(r.status, 200, "{}", r.text());
+    assert_eq!(r.header("content-type"), Some("application/json"));
+}
+```
+
+An integration test builds the service on a fresh database, with a test identity provider, then talks HTTP to it:
+
+```rust title="tests/products.rs (abridged)"
+let database = TestDatabase::create(&settings).await.unwrap().unwrap_or_else(|| panic!("PostgreSQL is not configured: ..."));
+let issuer = Arc::new(TestIssuer::new(ISSUER, AUDIENCE).unwrap());
+let service = app::service().settings(database.settings(&settings)).authenticator(issuer.authenticator(&settings).unwrap());
+let client = TestClient::new(service.build(app::routes).await.unwrap());
+
+let write = format!("Bearer {}", issuer.token("tester", &["products:write"]).unwrap());
+let r = client.post("/catalog/products", &[("authorization", write.as_str())], &body).await.unwrap();
+assert_eq!(r.status, 201, "{}", r.text());
+```
+
+`app::service()` applies the migrations to the new database, as at a real start, so the test sees the schema production has.
+
+## Categories are modules
+
+A test's category is the module it sits in, so a test file says what it is without any attribute of PSO's:
+
+```rust title="tests/products.rs"
+/// Integration tests (`pso test --type integration` selects this module): they need PostgreSQL.
+mod integration {
+    // ...
+}
+```
+
+| Module | Category | `pso test` |
+|---|---|---|
+| none (top level) | unit | `pso test --service catalog` |
+| `mod integration` | integration | `pso test --service catalog --type integration` |
+| `mod contract` | contract | `--type contract` |
+| `mod e2e` | e2e | `--type e2e` |
+
+## Generating a test
+
+`pso make:test <Name> --service catalog` finds the type or function in `src/` and writes `tests/<name>.rs` with one test per public method of `impl Name`, plus `--type` for the module. Each test starts **pending**: it is ignored with the reason `PENDING: ...`, and the report counts it as incomplete, never as passed, until you write it and remove the `#[ignore]`:
+
+```rust title="tests/orders_request.rs (generated)"
+#[test]
+#[ignore = "PENDING: write the scenario of OrdersRequest.validate"]
+fn validate() {
+    // Arrange: a OrdersRequest with the data this scenario needs
+    // Act: call app::modules::orders::request::OrdersRequest::validate
+    // Assert: assert_eq!(actual, expected);
+}
+```
+
+`pso make:test <event> --type contract` writes a contract test of a Dispatch event declared in `dispatch/catalog.events.json` ([Dispatch](backends/rust/dispatch.md)).
+
+## How `pso test` runs it
+
+`pso test` runs `cargo test --locked --no-fail-fast` with the module filters of the category, reads the harness's output and prints the PSO report:
+
+```text evidence="verified"
+PSO Testing 0.3.0
+
+Project:  catalog
+Runtime:  PSO for Rust (cargo test)
+Category: Unit
+Runner:   cargo test (libtest)
+
+PASS  health             1/1
+PASS  product_request    5/5
+
+Status:   PASSED
+```
+
+A failed assertion shows the actual and expected values (Rust's `left` and `right`) and the file and line. An unexpected panic shows its message. `--filter <text>` selects tests by name, and `--failed` runs again only the tests that failed last time.
+
+## Integration tests
+
+Integration tests need PostgreSQL. Give `pso test` the `PSO_DB_*` settings: the database named by `PSO_DB_NAME` must exist, because the test databases are created next to it. Without the settings each test fails and says what is missing:
+
+```text evidence="verified"
+FAIL  products      0/3
+
+PSO_TEST_UNEXPECTED_EXCEPTION  The test threw an exception it did not expect
+
+Location:
+  tests/products.rs:42:36
+
+Details:
+  PostgreSQL is not configured: set PSO_DB_HOST, PSO_DB_PORT, PSO_DB_USER and PSO_DB_PASSWORD
+```
+
+With them, each test gets its own database, dropped at the end:
+
+```text evidence="verified"
+Category: Integration
+Runner:   cargo test (libtest)
+
+PASS  products      3/3
+```
+
+## What goes wrong
+
+- **`database error 3D000` when an integration test starts.** The database in `PSO_DB_NAME` does not exist. Create it, or point `PSO_DB_NAME` at one that does (such as `postgres`).
+- **A test passes alone and fails with others.** Tests in one file run in parallel threads. Give each its own data, or its own `TestDatabase` as the template does.
+- **A compile error instead of a report.** `pso test` stops and shows the compiler's message; the code does not build.
+
+## Common mistakes
+
+- **Setting environment variables inside a test.** `std::env::set_var` is `unsafe` in edition 2024 and races between threads. Pass overrides to `pso_testing::settings` instead.
+- **Making a route public so a test can reach it.** Sign a token with `TestIssuer` instead.
+- **Leaving `#[ignore]` without a reason.** A plain ignored test is reported as skipped. A pending one carries `PENDING:` so the report counts it as unfinished work.
+
+---
+
 # Authentication: JWT and JWKS
 
 > How the framework-owned jwt guard verifies bearer tokens and how its policy is declared in configuration.
@@ -23286,7 +24239,7 @@ Work through the list with the **proof** column, not from memory.
 
 ## Secrets and supply chain
 
-- [ ] No secrets in source, configuration, images or logs; `.env` and private keys are git-ignored and in `.dockerignore`. *Proof: `SEC001`, `SEC008`, `SEC010` absent; `pso config:validate` has no `PSO_CONFIG_PLAINTEXT_SECRET`.*
+- [ ] No secrets in source, configuration, images or logs; `.env` and private keys are git-ignored and in `.dockerignore`. *Proof: `SEC001`, `SEC008`, `SEC010`, `SEC014` absent; `pso config:validate` has no `PSO_CONFIG_PLAINTEXT_SECRET`.*
 - [ ] Dependencies are audited: `pso security:audit --strict` (npm audit for Node; OSV-Scanner for Maven, which must be installed on the machine that runs it). *Proof: reports archived with the release.*
 - [ ] Release artifacts are immutable (no SNAPSHOT) and deployment goes through `pso deploy --yes` with a health URL; release checksums and the SBOM are kept ([distribution](operations/releases/distribution-and-installation.md)).
 
@@ -23640,8 +24593,9 @@ Limit: the Linux user mapping was verified against the principle (a `0600` file 
 | No secrets in configuration files | Secret-looking keys must be references (`${env:NAME}`, `${secret:NAME}`, `${file:path}`); a literal is `PSO_CONFIG_PLAINTEXT_SECRET` |
 | No secrets in output | `pso config:show` prints `***REDACTED***`; Studio and AI contexts scrub tokens, JWTs, private keys and `password=` style assignments; the orchestrator and Spring JSON logs redact them too |
 | No secrets in Spring YAML | `pso security:check` reports hard-coded credentials (`SEC010`); generated YAML uses `${DB_PASSWORD}` |
+| No secrets in committed environment files | `pso security:check` reads every `.env` and `.env.*` file Git does not ignore and reports a secret value in one (`SEC014`), without printing it. Secrets go in the project's `.env`, which is ignored |
 | No secrets in images | the generated `.dockerignore` excludes `keys`, `*.pem`, `.env` |
-| No secrets in git | `pso security:keys --generate` adds `keys/*.private.pem` to the workspace `.gitignore`; the orchestrator's `.gitignore` lists `.env` |
+| No secrets in git | `pso security:keys --generate` adds `keys/*.private.pem` to the workspace `.gitignore`; the workspace's `.gitignore` and every service template's list `.env` |
 | Required secrets are required | the generated Compose file uses `${PSO_JWT_ISSUER:?...}` so a missing value stops start-up instead of starting insecurely |
 
 ## What a violation looks like
@@ -23923,6 +24877,8 @@ Exit code `1` on high or critical findings (`--strict` also fails on medium).
 | SEC009 | medium | `server.host` binds all interfaces |
 | SEC010 | high | hard-coded credential in service configuration |
 | SEC011 | high | route registry invalid (`PSO_ROUTE_*` / `PSO_MODULE_*`) |
+| SEC014 | high | a secret value (a variable named `*_PASSWORD`, `*_SECRET`, `*_TOKEN`, `*_API_KEY` and the like, or `user:password@` in a URL) in an environment file Git keeps, such as a service's `.env.development`. A `${NAME}` or `secret://` reference is not a secret |
+| SEC015 | low | an environment file Git keeps points a database or an identity provider (`PSO_DB_HOST`, `DB_URL`, `*_JWKS_URI`, `*_TOKEN_URI`) off the machine: whoever runs `pso dev` sends their credentials there. Loopback and single-label container names are not reported |
 
 ### Real findings, and what to do
 
@@ -28547,18 +29503,18 @@ The development servers of shells (`pso frontend:dev`, or `--fei` above) use `de
 
 ---
 
-# The infrastructure engine (0.2.0)
+# The infrastructure engine
 
-> Why PSO 0.2.0 resolves infrastructure from declarations, what the engine does in each step, and where its responsibilities stop.
+> Why PSO resolves infrastructure from declarations, what the engine does in each step, and where its responsibilities stop.
 
 > [!STATUS]
-> **Implemented and verified (0.2.0).** Unit and CLI tests with real files, the real Docker Compose parser and the real nginx; a reference workspace (`support/fixtures/pso-reference`: one orchestrator, two Spring services, two shells, three microfrontends, Keycloak, TLS and mutual TLS) provisioned, started in containers, validated through the edge, used in real Chrome and deployed with an automatic rollback. Remote Linux hosts are a deployment target over SSH ([remote hosts](operations/servers/remote-hosts.md)).
+> **Implemented and verified (since 0.2.0).** Unit and CLI tests with real files, the real Docker Compose parser and the real nginx; a reference workspace (`support/fixtures/pso-reference`: one orchestrator, two Spring services, two shells, three microfrontends, Keycloak, TLS and mutual TLS) provisioned, started in containers, validated through the edge, used in real Chrome and deployed with an automatic rollback. Remote Linux hosts are a deployment target over SSH ([remote hosts](operations/servers/remote-hosts.md)).
 >
-> **Not validated:** a deployment to a real production server.
+> **Not validated:** a deployment to a real production server; services of the experimental Rust runtime in containers.
 >
 > **By design:** PSO creates no DNS records at a provider.
 
-In 0.1 a developer described the application declaratively (services, routes, contracts, frontends) but still wrote the infrastructure by hand: certificates, the identity provider's clients and redirect URIs, nginx server blocks, compose files, environment variables in each service, and the same host names repeated in all of them. Every new frontend or service meant editing five files consistently. 0.2.0 removes that work: **the developer declares what the application needs, PSO resolves how it is configured and run.**
+In 0.1 a developer described the application declaratively (services, routes, contracts, frontends) but still wrote the infrastructure by hand: certificates, the identity provider's clients and redirect URIs, nginx server blocks, compose files, environment variables in each service, and the same host names repeated in all of them. Every new frontend or service meant editing five files consistently. The engine, since 0.2.0, removes that work: **the developer declares what the application needs, PSO resolves how it is configured and run.**
 
 ## What you declare, and what PSO derives
 
@@ -28571,6 +29527,8 @@ In 0.1 a developer described the application declaratively (services, routes, co
 Nothing in `pso.infra.json` repeats the workspace: it only says what the application code cannot know. Without it, PSO derives a single local development environment. `pso infra:init` writes a starting contract.
 
 From these three sources the engine derives every resource of an environment: a development certificate authority and one certificate per container (with exactly the names its clients verify), the mutual-TLS client identity of the orchestrator, generated development secrets, the Keycloak realm (one OIDC client per shell, its redirect URIs and web origins computed from the hosts), the edge gateway's nginx configuration (one server per host; the edge itself runs the framework's own image, which carries its native error responses and sends no server identification), the static server of each shell, each shell's runtime configuration, the container topology, the proposed hosts entries and the environment of each service when it runs as a local process.
+
+Every service runtime gets the same contract from the engine, so a service never carries infrastructure of its own: its certificate and key, the authority it trusts, mutual TLS when the service is declared with `"mtls": true` (the service then refuses any client without a certificate from the environment's authority, and the orchestrator gets its client identity), its database, its secrets as files under `/run/secrets/`, its name and its prefix. Spring Boot services receive them as Spring properties; .NET, Laravel, FastAPI, Django and the experimental Rust runtime receive the `PSO_*` variables their configuration pages list ([Backends](backends/runtimes.md)).
 
 ## One infrastructure folder: `.infra/` (0.3.1)
 
@@ -28622,17 +29580,20 @@ A deployment host that runs these files from a checkout of the repository finds 
 - [Resource lifecycle: ownership, drift, repair, recovery](operations/engine/resource-lifecycle.md)
 - [Security model, certificates and secrets](operations/engine/security-and-certificates.md)
 - [Hosts and environments](operations/engine/hosts-and-environments.md)
+- [Identity provider reconciliation (Keycloak)](operations/engine/identity-reconciliation.md)
+- [Edge protection and native error responses](operations/engine/edge-protection.md)
 - [The container engine](operations/containers/containers.md)
 - [Local development](operations/local/local-development.md)
 - [Deployment](operations/containers/deployment.md)
+- [Remote hosts and SSH deployment](operations/servers/remote-hosts.md)
 - [Studio infrastructure console and API Client](studio/infrastructure-and-api-client.md)
 - [Migrating a 0.1 workspace](operations/engine/migration.md)
 - [Troubleshooting](operations/troubleshooting/infrastructure.md)
 
-## Limits of 0.2.0
-- Remote deployment is a reviewable bundle (or the 0.1 cloud engine); `pso deploy --env` starts containers only on a Docker Engine this machine reaches.
+## Limits
+- Remote deployment runs over SSH on a Linux host that already has Docker and Compose ([remote hosts](operations/servers/remote-hosts.md)): PSO never installs Docker or opens firewall ports there.
 - DNS records are never created; certificates for staging and production are never generated; system trust stores are never changed.
-- Keycloak changes after the first import of a staging or production realm are applied through its administration API, not by PSO.
+- After the first import, PSO keeps the Keycloak realm in line through its administration API and changes only the clients and roles it created; users, credentials, sessions and client secrets are never changed, and sensitive changes need `--yes` ([identity reconciliation](operations/engine/identity-reconciliation.md)).
 - The engine reads FEIs statically: a FEI declaration with errors is skipped until `pso frontend:validate` passes.
 
 ---
@@ -33829,7 +34790,7 @@ Create a workspace, an orchestrator, a backend service (Spring Boot by default; 
 ## Usage
 
 ```text
-pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--crud-service <service>] | service <name> [--runtime spring-boot|dotnet|laravel|fastapi|django] [--package com.example.name] [--db postgres|none] [--toolchain auto|native|docker] [--no-lock] | fei <name> [--framework react|angular|vue] | mei <name> [--framework react|angular|vue] [--host <fei>] [--register [--public | --scopes a,b]] [--install] [--template crud|empty] [--structure legacy] [--port <1024-65535>] [--prefix /path] [--dry-run] [--force] [--json]
+pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--crud-service <service>] | service <name> [--runtime spring-boot|dotnet|laravel|fastapi|django|rust] [--experimental] [--package com.example.name] [--db postgres|none] [--toolchain auto|native|docker] [--no-lock] | fei <name> [--framework react|angular|vue] | mei <name> [--framework react|angular|vue] [--host <fei>] [--register [--public | --scopes a,b]] [--install] [--template crud|empty] [--structure legacy] [--port <1024-65535>] [--prefix /path] [--dry-run] [--force] [--json]
 ```
 
 ## Flags
@@ -33839,6 +34800,7 @@ pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--cr
 | `--layout` | `create workspace` only: `standard` (default) or `flat` (the 0.1 layout, kept for compatibility). |
 | `--crud-service` | The service the orchestrator's products module calls (default: the service that serves /products). |
 | `--runtime` | See the usage line and the task guide for this option. |
+| `--experimental` | See the usage line and the task guide for this option. |
 | `--package` | The Java base package of a service (default `com.pso.<name>`). |
 | `--db` | Generate PostgreSQL support for a Spring service (the reference CRUD always uses it; `none` only with `--template empty`). |
 | `--toolchain` | See the usage line and the task guide for this option. |
@@ -40445,6 +41407,7 @@ pso security:check --json
 ## What it changes
 
 - Reads route policies, keys, Spring configuration and the security configuration of ONE environment (`--env`, else PSO_ENV, else development) from the sources the application itself reads in it: for development that includes the project's `.env` files, for production only the process environment.
+- Reads every `.env` and `.env.*` file Git keeps: a secret value in one is SEC014 (the value is never printed); a database or identity provider it points off the machine is SEC015.
 - The output names the environment and where each project's configuration came from. It does not issue a JWT or send an HTTP request.
 
 ## Verify the result
