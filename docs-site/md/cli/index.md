@@ -206,7 +206,7 @@ Start with [the CLI workflow](cli/workflow.md) to see which commands write files
 | [`pso security:rotate`](cli/security-rotate.md) | Create a new active key; the previous one stays in the JWKS as 'retiring' until retired |
 | [`pso security:validate`](cli/security-validate.md) | Validate the security configuration of the orchestrator (security.authentication.*) and of every PSO Spring service (pso.security.*) before anything runs |
 | [`pso services:graph`](cli/services-graph.md) | Show the service dependency graph and startup order |
-| [`pso services:health`](cli/services-health.md) | Probe every declared service live (exit 1 if any is DOWN) |
+| [`pso services:health`](cli/services-health.md) | Probe every declared service live: its port, or else its running container's health check (exit 1 unless all are UP) |
 | [`pso services:inspect`](cli/services-inspect.md) | Show declaration, discovered resources and live health of one service |
 | [`pso services:list`](cli/services-list.md) | List services declared in the workspace |
 | [`pso services:register`](cli/services-register.md) | Declare an existing project as a workspace service (validated before saving) |

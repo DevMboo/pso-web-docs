@@ -1,8 +1,8 @@
 # pso services:health
 
-> Probe every declared service live (exit 1 if any is DOWN)
+> Probe every declared service live: its port, or else its running container's health check (exit 1 unless all are UP)
 
-Probe every declared service live (exit 1 if any is DOWN).
+Probe every declared service live: its port, or else its running container's health check (exit 1 unless all are UP).
 
 ## Usage
 

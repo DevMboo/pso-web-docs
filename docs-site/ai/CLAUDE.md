@@ -708,7 +708,7 @@ Use only the commands below; they are generated from the installed CLI (`pso` 0.
 - `pso security:rotate [--retire <kid>] [--alg ES256|RS256] [--out keys] [--dry-run] [--json]` — Create a new active key; the previous one stays in the JWKS as 'retiring' until retired
 - `pso security:validate [--env development|test|staging|production] [--json]` — Validate the security configuration of the orchestrator (security.authentication.*) and of every PSO Spring service (pso.security.*) before anything runs
 - `pso services:graph [--mermaid] [--json]` — Show the service dependency graph and startup order
-- `pso services:health [--json]` — Probe every declared service live (exit 1 if any is DOWN)
+- `pso services:health [--json]` — Probe every declared service live: its port, or else its running container's health check (exit 1 unless all are UP)
 - `pso services:inspect <name> [--json]` — Show declaration, discovered resources and live health of one service
 - `pso services:list [--json]` — List services declared in the workspace
 - `pso services:register <name> --port N --runtime node|spring-boot [--path dir] [--depends-on a,b] [--health /path] [--dry-run] [--json]` — Declare an existing project as a workspace service (validated before saving)
@@ -1205,7 +1205,7 @@ Machine-readable copies of every page are available as `md/<page-id>.md` in the 
 - pso security:rotate — `cli/security-rotate.html`: Create a new active key; the previous one stays in the JWKS as 'retiring' until retired
 - pso security:validate — `cli/security-validate.html`: Validate the security configuration of the orchestrator (security.authentication.*) and of every PSO Spring service (pso.security.*) before anything runs
 - pso services:graph — `cli/services-graph.html`: Show the service dependency graph and startup order
-- pso services:health — `cli/services-health.html`: Probe every declared service live (exit 1 if any is DOWN)
+- pso services:health — `cli/services-health.html`: Probe every declared service live: its port, or else its running container's health check (exit 1 unless all are UP)
 - pso services:inspect — `cli/services-inspect.html`: Show declaration, discovered resources and live health of one service
 - pso services:list — `cli/services-list.html`: List services declared in the workspace
 - pso services:register — `cli/services-register.html`: Declare an existing project as a workspace service (validated before saving)

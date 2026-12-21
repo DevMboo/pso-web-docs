@@ -449,7 +449,7 @@ Version: 0.3.2. Features marked "not implemented" in a page are design notes, no
 - [pso security:rotate](md/cli/security-rotate.md): Create a new active key; the previous one stays in the JWKS as 'retiring' until retired
 - [pso security:validate](md/cli/security-validate.md): Validate the security configuration of the orchestrator (security.authentication.*) and of every PSO Spring service (pso.security.*) before anything runs
 - [pso services:graph](md/cli/services-graph.md): Show the service dependency graph and startup order
-- [pso services:health](md/cli/services-health.md): Probe every declared service live (exit 1 if any is DOWN)
+- [pso services:health](md/cli/services-health.md): Probe every declared service live: its port, or else its running container's health check (exit 1 unless all are UP)
 - [pso services:inspect](md/cli/services-inspect.md): Show declaration, discovered resources and live health of one service
 - [pso services:list](md/cli/services-list.md): List services declared in the workspace
 - [pso services:register](md/cli/services-register.md): Declare an existing project as a workspace service (validated before saving)

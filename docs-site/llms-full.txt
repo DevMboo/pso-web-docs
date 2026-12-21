@@ -4444,7 +4444,7 @@ stack runs:
    private network, so `orders` logs `upstream_timeout` and answers `504`, which the orchestrator passes on as `502`.
    `GET /orders` still works, because listing orders does not need `catalog`.
 2. `pso docker:ps` shows the `catalog` container stopped, and Studio's Overview counts one service fewer as healthy.
-   (`pso services:health` probes the ports on your machine; containers do not publish theirs, so it is the command for `pso dev`.)
+   `pso services:health` reports `catalog` `DOWN`, names its stopped container and exits `1`.
 3. `pso docker:up --service catalog`. The next `POST /orders` succeeds, with no restart of `orders` or the gateway.
 
 These pictures are from a run of this tutorial with FastAPI services, in Studio (`pso studio`). The three services are healthy:
@@ -6427,8 +6427,22 @@ process answers there. A Spring Boot `catalog` shows the same trap from the othe
 answered on 8081, just not at `/actuator/health`. When the result does not match what you started, find the owner of the port
 (`netstat -ano | findstr :8081` on Windows, `lsof -i :8081` elsewhere) before you debug your code.
 
-In Docker, `pso docker:ps` shows the containers of *this* workspace and the state of their health checks, which run inside the
-container, so another program on your machine cannot answer for them.
+In Docker, the services publish no port on your machine (only the edge does). When nothing answers on a service's port,
+`services:health` reads the workspace's own container instead and reports its Docker health check, which runs inside the container,
+so another program on your machine cannot answer for it. A port that answers still wins: that is the process `pso dev` started.
+A real run with the stack of [Your first application](tutorials/first-application.md) started by `pso docker:up`, then with `catalog` stopped:
+
+```text evidence="verified"
+$ pso services:health
+UP    catalog            container shop-local-catalog-1 (Docker health check)  healthy
+UP    gateway            container shop-local-gateway-1 (Docker health check)  healthy
+$ docker compose -f .infra/docker/local/compose.yml stop catalog
+$ pso services:health
+DOWN  catalog            http://127.0.0.1:8081/health/ready  (container shop-local-catalog-1 exited)
+UP    gateway            container shop-local-gateway-1 (Docker health check)  healthy
+```
+
+`pso docker:ps` lists the same containers with their state and ports.
 
 ### The logs
 
@@ -14681,7 +14695,11 @@ startup order: catalog -> gateway
 gateway routes GET /products -> catalog
 ```
 
-`services:health` exits 1 if any service is down, which makes it usable as a CI gate after starting the stack.
+`services:health` exits 1 if any service is down, which makes it usable as a CI gate after starting the stack. It probes each declared port; when nothing answers there and the service runs in a container of the workspace (`pso docker:up`), it reports that container's Docker health check instead.
+
+![PSO Studio Services page: catalog (FastAPI) and gateway (PSO orchestrator) both healthy, with runtime, role, port, prefix and the probe that decided, container healthy for each; below, the command to create a service in each of the five runtimes](../../assets/screenshots/studio-services.png)
+
+*PSO Studio, Services page, with the stack started by `pso docker:up`: the Probe column says which check decided, the service's port or its container's health check.*
 
 ## Validation before saving
 
@@ -31345,6 +31363,10 @@ DOWN  catalog            http://127.0.0.1:8081/actuator/health
 DOWN  gateway            http://127.0.0.1:3000/health/ready
 ```
 
+A service that runs in a container (`pso docker:up`) publishes no port on your machine. When its port does not answer,
+`services:health` reports the health check of the workspace's running container instead (`UP catalog container shop-local-catalog-1
+(Docker health check) healthy`), and names a stopped container next to `DOWN`. See [Local debugging](tutorials/local-debugging.md).
+
 | Probe | Use it for | Do not use it for |
 |---|---|---|
 | liveness (`/health/live`) | "restart me if I am stuck" | checking dependencies: a down upstream must not restart the gateway |
@@ -32619,7 +32641,7 @@ Start with [the CLI workflow](cli/workflow.md) to see which commands write files
 | [`pso security:rotate`](cli/security-rotate.md) | Create a new active key; the previous one stays in the JWKS as 'retiring' until retired |
 | [`pso security:validate`](cli/security-validate.md) | Validate the security configuration of the orchestrator (security.authentication.*) and of every PSO Spring service (pso.security.*) before anything runs |
 | [`pso services:graph`](cli/services-graph.md) | Show the service dependency graph and startup order |
-| [`pso services:health`](cli/services-health.md) | Probe every declared service live (exit 1 if any is DOWN) |
+| [`pso services:health`](cli/services-health.md) | Probe every declared service live: its port, or else its running container's health check (exit 1 unless all are UP) |
 | [`pso services:inspect`](cli/services-inspect.md) | Show declaration, discovered resources and live health of one service |
 | [`pso services:list`](cli/services-list.md) | List services declared in the workspace |
 | [`pso services:register`](cli/services-register.md) | Declare an existing project as a workspace service (validated before saving) |
@@ -40784,9 +40806,9 @@ pso services:graph --mermaid
 
 # pso services:health
 
-> Probe every declared service live (exit 1 if any is DOWN)
+> Probe every declared service live: its port, or else its running container's health check (exit 1 unless all are UP)
 
-Probe every declared service live (exit 1 if any is DOWN).
+Probe every declared service live: its port, or else its running container's health check (exit 1 unless all are UP).
 
 ## Usage
 
