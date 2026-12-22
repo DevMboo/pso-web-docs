@@ -219,6 +219,6 @@ The service owns its endpoints under its prefix and checks every token itself. T
 
 - **`--template empty`** leaves out the products module, its migration and its tests. `src/modules/mod.rs` and `src/app/routes.rs` then list no module, the service starts, and `pso test` runs `tests/health.rs`.
 - **No database, no start.** `PSO: the service cannot start: the migrations cannot run: the database is unavailable: connection refused`, then exit code 1. Give the service PostgreSQL ([Database](backends/rust/database.md)).
-- **A setting of a capability the runtime does not have** (token revocation or introspection) stops the start with "is not available in the experimental Rust runtime yet". It is never silently ignored ([Configuration](backends/rust/configuration.md)).
+- **A setting of a capability the runtime does not have** (the ES512 algorithm) stops the start with "is not available in the experimental Rust runtime yet". It is never silently ignored ([Configuration](backends/rust/configuration.md)).
 - **`pso build` fails on lints** that `cargo build` alone accepts. Read the clippy message; it names the lint and the fix.
 - What no runtime of this version generates is listed in [Runtimes: limits](backends/runtimes.md#limits-and-what-is-not-supported).
