@@ -65,6 +65,24 @@ The service applies its migrations at start, so it needs a database it can reach
 | `PSO_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
 | `PSO_LOG_FORMAT` | `json` | `json` (one object per line) or `text` |
 
+## Traces and log export
+
+Every request, call to another service and Dispatch publication or attempt is a span with W3C trace ids, so `traceparent` propagates and each log line of a request carries `traceId` and `spanId`. Spans are **sent** to an OpenTelemetry collector over OTLP/HTTP only when an endpoint is set; without one nothing leaves the process and no collector is needed. The variables are those of every runtime ([Observability](operations/observability/observability.md)):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | none | the collector (`http://collector:4318`): spans go to `<endpoint>/v1/traces`. No credentials or query in the URL; in production a remote collector must use `https://` |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf` | `http/protobuf` or `http/json`; gRPC is not supported |
+| `OTEL_EXPORTER_OTLP_HEADERS` | none | `name=value,name2=value2` sent with every request (the collector's credentials: a secret, never logged; values may be percent-encoded) |
+| `OTEL_EXPORTER_OTLP_CERTIFICATE` | the system's | the authority of an `https` collector with its own |
+| `OTEL_SERVICE_NAME` | the service name | the resource's `service.name` |
+| `PSO_OTEL_TRACES` | `true` | `false` sends no spans (log export only) |
+| `PSO_OTEL_LOGS` | `false` | `true` also sends every printed log line, redacted, to `<endpoint>/v1/logs`; any other value than `true` or `false` stops the start |
+
+Spans and log records wait in bounded queues (2048 each) and are sent every second, at most 512 per request, within 5 seconds; at shutdown the queues are sent within 5 seconds. An unreachable or failing collector costs the batch, never a request: the first failure is logged once (`warn`, logger `pso.otel`, with a code such as `status_503` or `unavailable`), and so is the recovery. The health and metrics endpoints are not traced, and a trace that arrives unsampled (flag `00`) is continued but not recorded. Metrics stay on the Prometheus `/metrics` endpoint; they are not pushed over OTLP.
+
+The exporter is PSO's own code (crate `pso-otel`: the protobuf and JSON encodings of OTLP), over the HTTP/1.1 and TLS of the service client; it is not the OpenTelemetry Rust SDK.
+
 ## Secrets in files
 
 `PSO_SECRET_FILES` lists variable names whose values are read from `/run/secrets/<NAME>`, the way Docker and the infrastructure engine mount secrets. `PSO_SECRET_FILES=PSO_DB_PASSWORD` reads the password from `/run/secrets/PSO_DB_PASSWORD`, A variable that is already set in the environment keeps its value; the file fills it only when it is unset or empty. A name that is not letters, digits and `_`, or a file that cannot be read, stops the start with that name in the message.

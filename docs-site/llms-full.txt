@@ -15102,7 +15102,7 @@ Each runtime has its own group under Backends: configuration, database, security
 
 ### The experimental runtime
 
-`rust` is **experimental**. `pso create service <name> --runtime rust` is refused until `--experimental` is added, and `--experimental` on any other runtime is refused too, so the flag always means the same thing. The runtime is built on PSO's own crates. Its only third-party crates are Tokio, ring, rustls and tokio-rustls, and PSO never writes its own cryptography or TLS. It follows the same contracts as the other runtimes for security, problems, configuration, logs, health, migrations and PSO Dispatch over Redis Streams, RabbitMQ and Kafka (with the transactional outbox). It does not call other services yet. That is refused with a message, never imitated ([its limits](backends/rust/overview.md#limits-and-what-goes-wrong)). It is not in the backend selector at the top of the docs, and the examples that follow that selector do not include it; [its own pages](backends/rust/overview.md) show its code.
+`rust` is **experimental**. `pso create service <name> --runtime rust` is refused until `--experimental` is added, and `--experimental` on any other runtime is refused too, so the flag always means the same thing. The runtime is built on PSO's own crates. Its only third-party crates are Tokio, ring, rustls and tokio-rustls, and PSO never writes its own cryptography or TLS. It follows the same contracts as the other runtimes for security, problems, configuration, logs, tracing with OTLP export, health, migrations, calls to other services and PSO Dispatch over Redis Streams, RabbitMQ and Kafka (with the transactional outbox). What it does not have yet is refused with a message, never imitated ([its limits](backends/rust/overview.md#limits-and-what-goes-wrong)). It is not in the backend selector at the top of the docs, and the examples that follow that selector do not include it; [its own pages](backends/rust/overview.md) show its code.
 
 Every direct dependency is pinned to an exact version and the full resolution is locked. No floating versions are generated. Each runtime gets the same reference Product CRUD as the Spring template, with the same API, the same Problem Details and the same scopes, so a client cannot tell them apart.
 
@@ -15332,7 +15332,7 @@ Generated services consume versioned PSO packages, never copied source: `Pso.Asp
 - **Operations.** Redacted JSON logs with correlation ids, rate limiting, health (`/health/live`, `/health/ready`), metrics, graceful shutdown, and secrets read from files (`PSO_SECRET_FILES`).
 - **Messaging.** PSO Dispatch: the same envelope, signatures, idempotency, retry and dead letters as everywhere else (see [Dispatch in the native runtimes](dispatch/native-runtimes.md)).
 
-The Rust crates implement the security, errors and operations contracts, and Dispatch over Redis Streams, RabbitMQ and Kafka with the transactional outbox. They do not yet implement the service-to-service client ([Rust Dispatch](backends/rust/dispatch.md), [Rust calls to other services](backends/rust/http-client.md)).
+The Rust crates implement the security, errors and operations contracts, tracing with their own OTLP exporter, the service-to-service client, and Dispatch over Redis Streams, RabbitMQ and Kafka with the transactional outbox ([Rust Dispatch](backends/rust/dispatch.md), [Rust calls to other services](backends/rust/http-client.md), [Rust configuration](backends/rust/configuration.md#traces-and-log-export)).
 
 All of them read the same neutral environment (`PSO_SERVICE_NAME`, `PSO_JWT_*`, `PSO_DB_*`, `PSO_DISPATCH_*` and the rest; see the [environment variables](reference/environment-variables.md)).
 
@@ -22584,15 +22584,15 @@ The generator finds the function or class in the service's applications and writ
 >
 > **Not validated:** a deployment to a server with `pso deploy`.
 
-PSO for Rust is an **experimental** runtime: the command that creates the service asks for `--experimental`, and what the runtime does not have yet is refused with a message instead of imitated. Its pages list those gaps where they belong ([Dispatch](backends/rust/dispatch.md), [Security](backends/rust/security.md), [Testing](backends/rust/testing.md)).
+PSO for Rust is an **experimental** runtime: the command that creates the service asks for `--experimental`, and what the runtime does not have yet is refused with a message instead of imitated. Its pages list those gaps where they belong ([Security](backends/rust/security.md), [Testing](backends/rust/testing.md)).
 
-A Rust service is an ordinary Cargo project on Rust 1.100 (edition 2024) and the Tokio runtime. What a client or an operator sees is the same as with every other PSO runtime: the service prefix, deny-by-default security on validated JWTs, RFC 9457 problems with the PSO codes, the correlation id, JSON logs, `/health/live`, `/health/ready` and `/metrics`.
+A Rust service is an ordinary Cargo project on Rust 1.100 (edition 2024) and the Tokio runtime. What a client or an operator sees is the same as with every other PSO runtime: the service prefix, deny-by-default security on validated JWTs, RFC 9457 problems with the PSO codes, the correlation id, JSON logs, W3C trace context with spans exported over OTLP when a collector is configured ([Configuration](backends/rust/configuration.md#traces-and-log-export)), `/health/live`, `/health/ready` and `/metrics`.
 
 The PSO crates are PSO's own code. The only third-party crates are Tokio (the async runtime), ring (cryptography) and rustls with tokio-rustls (TLS); PSO never implements cryptography or TLS itself.
 
 | Crate | What it is | What you use from it |
 |---|---|---|
-| `pso` | the service: start-up, configuration, the HTTP server and its pipeline, JWT validation, PostgreSQL, migrations, logs, calls to other services. It re-exports what a service needs | `Service`, `Context`, `Router`, `Access`, `Request`, `Response`, `HandlerResult`, `Problem`, `FieldProblem`, `Pool`, `ServiceClient`, `Caller`, `UpstreamError`, `Json` (derive), `Uuid`, `Decimal`, `Timestamp` |
+| `pso` | the service: start-up, configuration, the HTTP server and its pipeline, JWT validation, PostgreSQL, migrations, logs, spans and their OTLP export, calls to other services. It re-exports what a service needs | `Service`, `Context`, `Router`, `Access`, `Request`, `Response`, `HandlerResult`, `Problem`, `FieldProblem`, `Pool`, `ServiceClient`, `Caller`, `UpstreamError`, `Json` (derive), `Uuid`, `Decimal`, `Timestamp` |
 | `pso-json` | JSON reading and writing, and the `Json` derive's runtime | `Value`, `parse`, `FromJson`, `ToJson` |
 | `pso-testing` | test-only helpers ([Testing](backends/rust/testing.md)) | `TestClient`, `TestIssuer`, `TestDatabase`, `settings` |
 
@@ -22866,6 +22866,24 @@ The service applies its migrations at start, so it needs a database it can reach
 | `PSO_CORRELATION_HEADER` | `X-Correlation-ID` | the header that carries the correlation id |
 | `PSO_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
 | `PSO_LOG_FORMAT` | `json` | `json` (one object per line) or `text` |
+
+## Traces and log export
+
+Every request, call to another service and Dispatch publication or attempt is a span with W3C trace ids, so `traceparent` propagates and each log line of a request carries `traceId` and `spanId`. Spans are **sent** to an OpenTelemetry collector over OTLP/HTTP only when an endpoint is set; without one nothing leaves the process and no collector is needed. The variables are those of every runtime ([Observability](operations/observability/observability.md)):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | none | the collector (`http://collector:4318`): spans go to `<endpoint>/v1/traces`. No credentials or query in the URL; in production a remote collector must use `https://` |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf` | `http/protobuf` or `http/json`; gRPC is not supported |
+| `OTEL_EXPORTER_OTLP_HEADERS` | none | `name=value,name2=value2` sent with every request (the collector's credentials: a secret, never logged; values may be percent-encoded) |
+| `OTEL_EXPORTER_OTLP_CERTIFICATE` | the system's | the authority of an `https` collector with its own |
+| `OTEL_SERVICE_NAME` | the service name | the resource's `service.name` |
+| `PSO_OTEL_TRACES` | `true` | `false` sends no spans (log export only) |
+| `PSO_OTEL_LOGS` | `false` | `true` also sends every printed log line, redacted, to `<endpoint>/v1/logs`; any other value than `true` or `false` stops the start |
+
+Spans and log records wait in bounded queues (2048 each) and are sent every second, at most 512 per request, within 5 seconds; at shutdown the queues are sent within 5 seconds. An unreachable or failing collector costs the batch, never a request: the first failure is logged once (`warn`, logger `pso.otel`, with a code such as `status_503` or `unavailable`), and so is the recovery. The health and metrics endpoints are not traced, and a trace that arrives unsampled (flag `00`) is continued but not recorded. Metrics stay on the Prometheus `/metrics` endpoint; they are not pushed over OTLP.
+
+The exporter is PSO's own code (crate `pso-otel`: the protobuf and JSON encodings of OTLP), over the HTTP/1.1 and TLS of the service client; it is not the OpenTelemetry Rust SDK.
 
 ## Secrets in files
 
@@ -23361,10 +23379,12 @@ pub async fn statement(state: Arc<State>, req: Request) -> HandlerResult {
 | `get`, `post`, `put`, `patch`, `delete`, `request(service, method, path)` | the call; the path starts with `/` and is relative to the service |
 | `.query(name, value)` | a query parameter, encoded by the client |
 | `.json(&value)`, `.body(bytes, content_type)` | the body |
-| `.header(name, value)` | a header; `Host`, `Content-Length`, `Transfer-Encoding`, `Connection`, `Upgrade`, `TE` and `Trailer` are the client's and refused |
-| `.caller(&req)` | sends the correlation id and the `traceparent` of the request being handled |
+| `.header(name, value)` | a header; `Host`, `Content-Length`, `Transfer-Encoding`, `Connection`, `Upgrade`, `TE`, `Trailer`, `traceparent` and `tracestate` are the client's and refused |
+| `.caller(&req)` | sends the correlation id of the request being handled, and makes the call's span a child of the request's |
 | `.bearer(token)` | sends a token; `req.bearer_token()` is the caller's own |
 | `.send().await` | `Result<Response, UpstreamError>`: `status()`, `header(name)`, `body()`, `json::<T>()` |
+
+Every call is a client span named after the method, with `server.address` (the service name), `url.path` (without the query) and `http.response.status_code`; a call that ends in an `UpstreamError` is an error span whose `error.type` is its code. The call sends that span's `traceparent`, with the caller's `tracestate`, so the other service's span is its child; the retries of one call share it. Spans are exported with the service's others when a collector is configured ([Configuration](backends/rust/configuration.md#traces-and-log-export)). In a Dispatch consumer, `Caller::traced(&event.envelope.correlation_id, &event.traceparent, event.trace_state.as_deref())` makes the call a child of the attempt's span.
 
 Every call sends `Accept: application/json`. A token is sent only when you pass one, or when the upstream uses service credentials (below): the caller's token never leaves the service by accident. A redirect is an answer like any other, never followed.
 
@@ -23487,10 +23507,8 @@ When no token can be obtained, the call fails with `Unavailable`, and a warning 
 
 > PSO Dispatch in a Rust service - installing Redis Streams, RabbitMQ or Kafka, declaring events, publishing directly or through the transactional outbox, generated consumers, retries, idempotency, dead letters and configuration.
 
-> Status: PARTIALLY implemented — read the limitations.
-
 > [!STATUS]
-> **Not implemented:** the producer and consumer spans of Dispatch, in the experimental Rust runtime. Redis Streams, RabbitMQ, Kafka, the transactional outbox and `pso make:dispatch-handler` work.
+> **Implemented and verified (experimental).** Redis Streams, RabbitMQ and Kafka were tested against real brokers, with the transactional outbox and `pso make:dispatch-handler`. The producer and consumer spans were read back from a real collector (Jaeger) for a generated service.
 
 PSO Dispatch carries events between services: a Rust service publishes the same canonical envelope, signed the same way, as a Spring Boot, Node, ASP.NET Core, Laravel, FastAPI or Django service, and consumes theirs. The runtime is the `pso-dispatch` crate, which the `pso` crate re-exports. It speaks to Redis, RabbitMQ and Kafka with PSO's own clients (`pso-redis`, `pso-amqp` for AMQP 0-9-1 and `pso-kafka`, TLS through rustls), so a service adds no dependency. Consumers and the outbox relay start with the service and stop with it: there is no separate worker process. The cross-runtime picture is on [Dispatch in the native runtimes](dispatch/native-runtimes.md).
 
@@ -23536,6 +23554,8 @@ if let Some(dispatch) = &state.dispatch {
     dispatch.publish("catalog.product-created", payload, PublishOptions::default()).await.map_err(|_| Problem::internal())?;
 }
 ```
+
+`PublishOptions::default()` starts a new trace. In a route handler, pass `pso::publish_options(&req)` instead: the event then carries the request's correlation id and joins its trace ([Traces](#7-traces)).
 
 A failure (`PSO_DISPATCH_TIMEOUT`, `PSO_DISPATCH_PUBLISH_FAILED`) means the event was not sent: the change it describes may already be committed. When that must not happen, use the outbox. On RabbitMQ, an event no consumer group has bound a queue to yet is refused with `PSO_DISPATCH_UNROUTABLE` rather than dropped: start a consumer of the channel first, or publish through the outbox, which tries again.
 
@@ -23589,7 +23609,7 @@ async fn handle(db: &Pool, payload: &Value, event: &ConsumeContext) -> Result<()
 }
 ```
 
-`handle` is yours: the payload was already validated against the declared schema. `event.envelope` is the whole envelope (id, correlation id, trace); `event.verified_source` names the publisher only when its signature verified, so never decide on `event.envelope.source`. The command lists the consumer in `src/app/dispatch.rs`, which the service registers at start:
+`handle` is yours: the payload was already validated against the declared schema. `event.envelope` is the whole envelope (id, correlation id, trace); `event.verified_source` names the publisher only when its signature verified, so never decide on `event.envelope.source`. An event the handler publishes takes `event.publish_options()` (same correlation id, caused by this event, in this attempt's trace). The command lists the consumer in `src/app/dispatch.rs`, which the service registers at start:
 
 ```rust title="src/app/dispatch.rs"
 const CONSUMERS: &[Register] = &[
@@ -23639,9 +23659,25 @@ Production requires publisher authentication: `PSO_DISPATCH_SIGNING_KEY` on publ
 
 With Dispatch enabled, `/health/ready` has a `dispatch` check (Redis answers `PING`; the RabbitMQ connection is open, "connection lost; reconnecting" otherwise; a Kafka broker answers a metadata request), and `/metrics` adds the series of every runtime: `pso_dispatch_published_total`, `pso_dispatch_consumed_total`, `pso_dispatch_failed_total`, `pso_dispatch_retried_total`, `pso_dispatch_dead_lettered_total`, `pso_dispatch_duplicates_total`, `pso_dispatch_untrusted_total`, and the gauges `pso_dispatch_consumer_lag`, `pso_dispatch_consumer_pending` and `pso_dispatch_dead_letter_depth` (sampled every `PSO_DISPATCH_BACKLOG_INTERVAL`; on RabbitMQ the lag is the ready messages of the group's queue, and AMQP does not report pending ones; on Kafka it is the end offsets minus the group's committed offsets). `pso dispatch:health` reads them.
 
-## What is not available yet
+## 7. Traces
 
-- **Spans.** The trace context travels in the envelope (`PublishOptions::traceparent`), but the Rust runtime does not export producer and consumer spans.
+Dispatch creates the spans of every runtime ([Observability](operations/observability/observability.md)), exported with the service's other spans when `OTEL_EXPORTER_OTLP_ENDPOINT` is set ([Configuration](backends/rust/configuration.md#traces-and-log-export)):
+
+| Span | When | Parent |
+|---|---|---|
+| `<channel> publish` (PRODUCER) | `publish` | `PublishOptions::traceparent` (the request's with `pso::publish_options(&req)`, the attempt's with `event.publish_options()`), else a new trace |
+| `<channel> process` (CONSUMER, one per attempt) | a consumer runs | the envelope's `trace` (a new trace when the message has none) |
+
+The envelope carries the producer span's `traceparent` and `tracestate`, so a consumer in any runtime continues the trace. Attributes: `messaging.system` (`pso-dispatch`), `messaging.operation.type`, `messaging.destination.name`, `messaging.consumer.group.name`, `messaging.message.id`, `pso.event.type`, `pso.dispatch.attempt`, and `pso.dispatch.outcome`: `ack`, `retry`, `dead_letter`, `dropped` (dead letters off) or `requeued` (the message stays with the broker). A failed publication or attempt is an error span whose `error.type` is the error code or the handler's failure name, never a message. Payloads and metadata never become span data.
+
+The outbox stores the envelope with the trace of the request that stored it, and the relay sends the stored bytes unchanged, so there is no relay span: the consumer's span is a child of the request's. `event.traceparent` is the attempt's span; a call to another service from a handler passes it on with `Caller::traced(&event.envelope.correlation_id, &event.traceparent, event.trace_state.as_deref())`.
+
+## Common mistakes
+
+- **Publishing from a route with `PublishOptions::default()`.** The event works, but it starts a new trace and carries a new correlation id, so the consumers' spans and logs no longer meet the request's. Pass `pso::publish_options(&req)` (or `event.publish_options()` in a consumer).
+- **Deciding on `event.envelope.source`.** It is what the publisher claims; only `event.verified_source` was checked against a signature.
+- **A handler that is not idempotent.** Delivery is at least once: a crash after the handler and before the acknowledgement delivers the event again, and the claim on its id expires with its retention window.
+- **Compressing Kafka producers on a channel a Rust service consumes.** The compressed batch is refused and its partition waits; producers of the channel must not compress.
 
 ---
 
@@ -32693,7 +32729,7 @@ OTLP logs export (opt-in, `PSO_OTEL_LOGS=true`), consumer lag and dead-letter de
 > What the orchestrator measures, the authenticated diagnostics endpoint, W3C trace propagation, the opt-in OTLP export and how Studio shows it without inventing numbers.
 
 > [!STATUS]
-> Implemented and verified for the **TypeScript orchestrator** (real traffic, real OTLP collector endpoints, real Redis, RabbitMQ and Kafka for the dispatch counters, consumer lag and dead-letter depth) and for **Spring Boot services** through `pso-observability-starter`, including opt-in export of OpenTelemetry **logs**. ASP.NET Core, Laravel, FastAPI and Django export opt-in OTLP logs; ASP.NET Core, Laravel and FastAPI print the lag and dead-letter gauges on their Prometheus `/metrics`, like their other metrics. Export uses the **official OpenTelemetry SDK / Micrometer exporters**.
+> Implemented and verified for the **TypeScript orchestrator** (real traffic, real OTLP collector endpoints, real Redis, RabbitMQ and Kafka for the dispatch counters, consumer lag and dead-letter depth) and for **Spring Boot services** through `pso-observability-starter`, including opt-in export of OpenTelemetry **logs**. ASP.NET Core, Laravel, FastAPI and Django export opt-in OTLP logs; ASP.NET Core, Laravel and FastAPI print the lag and dead-letter gauges on their Prometheus `/metrics`, like their other metrics. Export uses the **official OpenTelemetry SDK / Micrometer exporters**, except in the experimental Rust runtime, whose exporter is PSO's own and was verified against Jaeger and the OpenTelemetry Collector.
 >
 > **Not validated:** the Studio **Dispatch backlog** panel in a real browser (its data is checked against a real orchestrator).
 >
@@ -32785,6 +32821,10 @@ The producer span travels in the envelope's `trace` member, so a consumer in **a
 **Logs** (opt-in, as in the orchestrator): with an endpoint and `PSO_OTEL_LOGS=true` each SDK also sends its log lines to `<endpoint>/v1/logs` through its official OpenTelemetry logs SDK (.NET logging provider, PHP logs SDK through a Monolog handler on the `pso` channel, Python `LoggerProvider` with a logging handler). The same redaction as the printed lines is applied before export, the level filter is the one of the printed lines, and records carry the severity and the trace and span ids of the current request or Dispatch span. Without the flag nothing is installed. Laravel exports them with the traces (after the response, and by the worker as it goes).
 
 **Consumer lag and dead-letter depth** are sampled with the rules of the orchestrator (`PSO_DISPATCH_BACKLOG_INTERVAL`, default `15s`, `0s` = off; `PSO_DISPATCH_BACKLOG_TIMEOUT`, default `2s` or the interval when shorter) and printed on the service's Prometheus `/metrics` as `pso_dispatch_consumer_lag{channel,group}`, `pso_dispatch_consumer_pending{channel,group}` (Redis only) and `pso_dispatch_dead_letter_depth{channel="<channel>.dlq"}`; a value the broker did not give has no line. ASP.NET Core and FastAPI sample in the process that consumes (the .NET lines also carry the `service` label of its other series). Laravel samples in the `pso:work` worker, between messages, and the web `/metrics` serves the worker's last sample; `php artisan pso:dispatch-backlog [--json] [--cached]` asks the broker now (or prints the worker's sample). PHP asks one question after another within one deadline, so an unreachable broker pauses the worker loop for about one timeout per interval. Django does not print these gauges: its consumers run in `pso_worker`, which has no HTTP endpoint, and its web process holds no broker connection, so scraping it never asks the broker. These SDKs export the gauges in Prometheus text only, not over OTLP.
+
+## Rust services (experimental)
+
+A Rust service creates the same spans: the incoming request (SERVER, a child of the caller's `traceparent`, named `<method> <route template>`), each call of `pso::ServiceClient` (CLIENT, its span id sent in `traceparent`), and Dispatch's `<channel> publish` (PRODUCER) and `<channel> process` (CONSUMER, one per attempt, with `pso.dispatch.attempt` and `pso.dispatch.outcome`). It reads the same variables, `PSO_OTEL_LOGS` included, and accepts `http/protobuf` (default) and `http/json`. The exporter is PSO's own code (crate `pso-otel`), not an OpenTelemetry SDK: it encodes OTLP itself and sends it over the service client's HTTP/1.1 and TLS. Spans and log records wait in bounded queues (2048) and are sent every second; shutdown sends what is left within 5 seconds. Spans of a generated service, in both encodings, were read back from Jaeger, and log records from the OpenTelemetry Collector. Metrics stay on Prometheus `/metrics` and are not exported over OTLP. Details: [Rust configuration](backends/rust/configuration.md#traces-and-log-export).
 
 ## Spring Boot services
 
