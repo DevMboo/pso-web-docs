@@ -14948,12 +14948,12 @@ Configuration: `PSO_UPSTREAM_<NAME>_RETRY_*` and `PSO_UPSTREAM_<NAME>_CIRCUIT_*`
 }
 ```
 
-Types: `string` (formats `uuid`, `date`, `date-time`, `decimal`), `integer` (`int64`), `number` (`decimal`), `boolean`, `array` with `items`, and `$ref` to a named schema; `nullable` and `description` on any of them. Path parameters are the `{name}` segments of the path. An operation without types gives `unknown` (TypeScript), `JsonNode` (Java), `JsonElement?` (C#), `mixed` (PHP) or `Any` (Python).
+Types: `string` (formats `uuid`, `date`, `date-time`, `decimal`), `integer` (`int64`), `number` (`decimal`), `boolean`, `array` with `items`, and `$ref` to a named schema; `nullable` and `description` on any of them. Path parameters are the `{name}` segments of the path. An operation without types gives `unknown` (TypeScript), `JsonNode` (Java), `JsonElement?` (C#), `mixed` (PHP), `Any` (Python) or `Value` (Rust).
 
 ```bash
 pso make:client orders --service gateway --module shop     # orchestrator: types + an UpstreamClient provider, registered in the module
 pso make:client orders --service billing                   # Spring (layered): records + a PsoHttpClient @Component
-pso make:client orders --service catalog                   # ASP.NET Core, Laravel, FastAPI or Django: the runtime's types + a client on its SDK's service client
+pso make:client orders --service catalog                   # ASP.NET Core, Laravel, FastAPI, Django or Rust: the runtime's types + a client on its SDK's service client
 ```
 
 ```text evidence="expected"
@@ -15013,7 +15013,15 @@ order = OrdersClient().orders_get(order_id)        # clients.orders.Order
 open_orders = OrdersClient().orders_list(status="OPEN")
 ```
 
-The calls go through `UpstreamClient`, `PsoHttpClient`, `IPsoServiceClient`, Laravel's `ServiceClient` or Python's `ServiceClient` / `SyncServiceClient`, so discovery by name, TLS, service credentials, retries, the circuit breaker and the error mapping are the ones described above: a failed call is the runtime's upstream error (`UpstreamCallError`, `PsoHttpException`, `PsoUpstreamException`, `UpstreamException`, `UpstreamError`). The TypeScript and Java types are checked by the compiler, not at run time; the native clients decode the answer into their types (System.Text.Json, `fromArray`, Pydantic, `from_json`), so an answer that does not match fails there.
+In the experimental Rust runtime ([Calls to other services](backends/rust/http-client.md)):
+
+```rust title="a Rust handler (your code)"
+// src/clients/orders.rs: #[derive(Json)] types and a client on pso::ServiceClient, kept in the state
+let order = state.orders.orders_get(Caller::request(&req), &id).await?; // clients::orders::Order
+let open = state.orders.orders_list(Caller::request(&req), &OrdersListQuery { status: Some("OPEN".into()), ..Default::default() }).await?;
+```
+
+The calls go through `UpstreamClient`, `PsoHttpClient`, `IPsoServiceClient`, Laravel's `ServiceClient`, Python's `ServiceClient` / `SyncServiceClient` or Rust's `pso::ServiceClient`, so discovery by name, TLS, service credentials, retries, the circuit breaker and the error mapping are the ones described above: a failed call is the runtime's upstream error (`UpstreamCallError`, `PsoHttpException`, `PsoUpstreamException`, `UpstreamException`, `UpstreamError`, `pso::UpstreamError`). The TypeScript and Java types are checked by the compiler, not at run time; the native clients decode the answer into their types (System.Text.Json, `fromArray`, Pydantic, `from_json`, `#[derive(Json)]`), so an answer that does not match fails there.
 
 | Runtime | Generated files | Types |
 |---|---|---|
@@ -15021,6 +15029,7 @@ The calls go through `UpstreamClient`, `PsoHttpClient`, `IPsoServiceClient`, Lar
 | Laravel | `app/Clients/<Service>Client.php`, `app/Clients/<Service>/<Type>.php` | `readonly` DTOs with `fromArray` / `toArray`, backed enums |
 | FastAPI | `app/clients/<service>.py` (async client) | Pydantic v2 models, `StrEnum` |
 | Django | `clients/<service>.py` (sync client) | frozen dataclasses with `from_json` / `to_json`, `StrEnum` |
+| Rust (experimental) | `src/clients/<service>.rs`, declared in `src/clients/mod.rs` and `src/lib.rs` | `#[derive(Json)]` structs (unknown members allowed, `None` left out) and unit enums; a query struct per operation with query parameters |
 
 In the native runtimes, `decimal` is `decimal` (C#), a `string` (PHP) or `Decimal` (Python); `date` / `date-time` are `DateOnly` / `DateTimeOffset`, `\DateTimeImmutable`, `date` / `datetime`; optional properties without a value are left out of request bodies. Method names follow the runtime (`OrdersGetAsync`, `ordersGet`, `orders_get`); each method also takes extra headers (an `Idempotency-Key`, for example) and the caller's bearer token, which the SDK forwards under its usual rules.
 
@@ -15329,7 +15338,7 @@ All of them read the same neutral environment (`PSO_SERVICE_NAME`, `PSO_JWT_*`, 
 
 ## Generators
 
-`make:*` follows the runtime. `pso make:controller invoices --service billing` writes a C# controller, a Laravel controller, a FastAPI router, a DRF view set, or a Rust module folder (`src/modules/invoices/routes.rs` and `controller.rs`, declared and added to the route table). A generator that has no meaning in a runtime (a Spring port or adapter, for example) fails **before** any file is written and names the native equivalent. Django applications are created with `pso make:app <name> --service <service>`. `pso make:client <service> --service <native service>` generates a typed client of another service from its contract in each runtime's idiom (C# records, PHP readonly DTOs, Pydantic models for FastAPI, dataclasses for Django) on top of the SDK's service client ([generated clients](backends/service-to-service.md#generated-clients)).
+`make:*` follows the runtime. `pso make:controller invoices --service billing` writes a C# controller, a Laravel controller, a FastAPI router, a DRF view set, or a Rust module folder (`src/modules/invoices/routes.rs` and `controller.rs`, declared and added to the route table). A generator that has no meaning in a runtime (a Spring port or adapter, for example) fails **before** any file is written and names the native equivalent. Django applications are created with `pso make:app <name> --service <service>`. `pso make:client <service> --service <native service>` generates a typed client of another service from its contract in each runtime's idiom (C# records, PHP readonly DTOs, Pydantic models for FastAPI, dataclasses for Django, `#[derive(Json)]` types for Rust) on top of the SDK's service client ([generated clients](backends/service-to-service.md#generated-clients)).
 
 ## Limits and what is not supported
 
@@ -22575,7 +22584,7 @@ The generator finds the function or class in the service's applications and writ
 >
 > **Not validated:** a deployment to a server with `pso deploy`.
 
-PSO for Rust is an **experimental** runtime: the command that creates the service asks for `--experimental`, and what the runtime does not have yet is refused with a message instead of imitated. Its pages list those gaps where they belong ([Dispatch](backends/rust/dispatch.md), [Calls to other services](backends/rust/http-client.md)).
+PSO for Rust is an **experimental** runtime: the command that creates the service asks for `--experimental`, and what the runtime does not have yet is refused with a message instead of imitated. Its pages list those gaps where they belong ([Dispatch](backends/rust/dispatch.md), [Security](backends/rust/security.md), [Testing](backends/rust/testing.md)).
 
 A Rust service is an ordinary Cargo project on Rust 1.100 (edition 2024) and the Tokio runtime. What a client or an operator sees is the same as with every other PSO runtime: the service prefix, deny-by-default security on validated JWTs, RFC 9457 problems with the PSO codes, the correlation id, JSON logs, `/health/live`, `/health/ready` and `/metrics`.
 
@@ -22583,7 +22592,7 @@ The PSO crates are PSO's own code. The only third-party crates are Tokio (the as
 
 | Crate | What it is | What you use from it |
 |---|---|---|
-| `pso` | the service: start-up, configuration, the HTTP server and its pipeline, JWT validation, PostgreSQL, migrations, logs. It re-exports what a service needs | `Service`, `Context`, `Router`, `Access`, `Request`, `Response`, `HandlerResult`, `Problem`, `FieldProblem`, `Pool`, `Json` (derive), `Uuid`, `Decimal`, `Timestamp` |
+| `pso` | the service: start-up, configuration, the HTTP server and its pipeline, JWT validation, PostgreSQL, migrations, logs, calls to other services. It re-exports what a service needs | `Service`, `Context`, `Router`, `Access`, `Request`, `Response`, `HandlerResult`, `Problem`, `FieldProblem`, `Pool`, `ServiceClient`, `Caller`, `UpstreamError`, `Json` (derive), `Uuid`, `Decimal`, `Timestamp` |
 | `pso-json` | JSON reading and writing, and the `Json` derive's runtime | `Value`, `parse`, `FromJson`, `ToJson` |
 | `pso-testing` | test-only helpers ([Testing](backends/rust/testing.md)) | `TestClient`, `TestIssuer`, `TestDatabase`, `settings` |
 
@@ -22779,13 +22788,13 @@ cache-control: no-store
 
 ## How it fits the workspace
 
-The service owns its endpoints under its prefix and checks every token itself. The orchestrator forwards public routes to it by name and may check scopes early, but the service's own access rules decide ([Security](backends/rust/security.md)). In this version a Rust service **receives** calls but does not **make** them: it cannot call another service ([Calls to other services](backends/rust/http-client.md)). Put the composition in the orchestrator, or in a service of another runtime. It publishes and consumes PSO Dispatch events over Redis Streams, RabbitMQ or Kafka ([Dispatch](backends/rust/dispatch.md)).
+The service owns its endpoints under its prefix and checks every token itself. The orchestrator forwards public routes to it by name and may check scopes early, but the service's own access rules decide ([Security](backends/rust/security.md)). It calls other services by name through `pso::ServiceClient` or a typed client of `pso make:client`, with mutual TLS, retries, an optional circuit breaker and service credentials ([Calls to other services](backends/rust/http-client.md)). It publishes and consumes PSO Dispatch events over Redis Streams, RabbitMQ or Kafka ([Dispatch](backends/rust/dispatch.md)).
 
 ## Limits and what goes wrong
 
 - **`--template empty`** leaves out the products module, its migration and its tests. `src/modules/mod.rs` and `src/app/routes.rs` then list no module, the service starts, and `pso test` runs `tests/health.rs`.
 - **No database, no start.** `PSO: the service cannot start: the migrations cannot run: the database is unavailable: connection refused`, then exit code 1. Give the service PostgreSQL ([Database](backends/rust/database.md)).
-- **A setting of a capability the runtime does not have** (`PSO_UPSTREAM_*`, token revocation or introspection, service credentials) stops the start with "is not available in the experimental Rust runtime yet". It is never silently ignored ([Configuration](backends/rust/configuration.md)).
+- **A setting of a capability the runtime does not have** (token revocation or introspection) stops the start with "is not available in the experimental Rust runtime yet". It is never silently ignored ([Configuration](backends/rust/configuration.md)).
 - **`pso build` fails on lints** that `cargo build` alone accepts. Read the clippy message; it names the lint and the fix.
 - What no runtime of this version generates is listed in [Runtimes: limits](backends/runtimes.md#limits-and-what-is-not-supported).
 
@@ -22864,14 +22873,16 @@ The service applies its migrations at start, so it needs a database it can reach
 
 ## What the experimental runtime refuses
 
-A setting of a capability this runtime does not have yet stops the start. It is never accepted and silently ignored, because a service that seems configured to call another service but never does is worse than one that does not start:
+A setting of a capability this runtime does not have yet stops the start. It is never accepted and silently ignored, because a service that seems configured to check revoked tokens but never does is worse than one that does not start:
 
 ```text evidence="verified"
 PSO: the service cannot start: the configuration is not valid:
-  - PSO_UPSTREAM_BILLING: calling other services (PSO_UPSTREAM_*) is not available in the experimental Rust runtime yet
+  - PSO_JWT_REVOCATION_FILE: token revocation is not available in the experimental Rust runtime yet
 ```
 
-The same happens with `PSO_JWT_REVOCATION_FILE`, `PSO_JWT_INTROSPECTION_URI` and `PSO_OAUTH_TOKEN_URI`. The pages of [Dispatch](backends/rust/dispatch.md), [Calls to other services](backends/rust/http-client.md) and [Security](backends/rust/security.md) say what is missing and what to do instead.
+The same happens with `PSO_JWT_INTROSPECTION_URI`. [Security](backends/rust/security.md) says what is missing and what to do instead.
+
+The services this one calls (`PSO_UPSTREAM_<NAME>`) and its service credentials (`PSO_OAUTH_*`) are read like every other setting: [Calls to other services](backends/rust/http-client.md) lists them.
 
 ## The settings file of the service
 
@@ -22890,7 +22901,7 @@ A new Rust service has `services/<name>/.env.development`: every variable of thi
 
 ## Settings in code
 
-Handlers do not read the environment. What they need comes through the state built in `src/app/state.rs` from the `Context`, which carries the validated settings (`context.settings`), the database pool (`context.db`), the logger (`context.logger`) and Dispatch when it is enabled (`context.dispatch`):
+Handlers do not read the environment. What they need comes through the state built in `src/app/state.rs` from the `Context`, which carries the validated settings (`context.settings`), the database pool (`context.db`), the logger (`context.logger`), the client of the services it calls (`context.services`) and Dispatch when it is enabled (`context.dispatch`):
 
 ```rust title="src/app/state.rs"
 /// What every request handler receives.
@@ -22898,6 +22909,9 @@ Handlers do not read the environment. What they need comes through the state bui
 pub struct State {
     /// The PostgreSQL pool (`PSO_DB_*`).
     pub db: Pool,
+    /// The services this one calls, by name (`PSO_UPSTREAM_<NAME>`):
+    /// `state.services.get("inventory", "/products/1").caller(&req).send().await?.json()?`.
+    pub services: ServiceClient,
     /// PSO Dispatch when `PSO_DISPATCH_ENABLED=true`: `publish` sends an event now; `store` puts it in the transactional outbox,
     /// in the transaction that changes the data.
     pub dispatch: Option<Dispatch>,
@@ -22906,7 +22920,7 @@ pub struct State {
 impl State {
     /// The state of the started service.
     pub fn new(context: Context) -> State {
-        State { db: context.db, dispatch: context.dispatch }
+        State { db: context.db, services: context.services, dispatch: context.dispatch }
     }
 }
 ```
@@ -23270,40 +23284,202 @@ Mutual TLS is what makes the orchestrator the only client that reaches the servi
 
 # Rust calls to other services
 
-> A Rust service receives calls from the orchestrator and from other services, but cannot call another service in this version. What is refused, and how to compose services without it.
-
-> Status: PARTIALLY implemented — read the limitations.
+> Calling other services from a Rust service with pso::ServiceClient or a typed client generated by pso make:client, the PSO_UPSTREAM_<NAME> declaration, retries, the circuit breaker, service credentials and error mapping.
 
 > [!STATUS]
-> **Not implemented:** calling another service from the experimental Rust runtime: the service client, `PSO_UPSTREAM_*`, typed clients (`pso make:client`), retries, the circuit breaker and service credentials (`PSO_OAUTH_TOKEN_URI`).
+> **Implemented and verified (experimental).** The client was tested against local servers over plain HTTP, TLS and mutual TLS, and against a local token endpoint. Those tests cover retries, the circuit breaker, connections the server closed, oversized answers and timeouts. A typed client generated by `pso make:client` passed `cargo fmt --check` and `cargo clippy -- -D warnings` under the service's own lints, then called a local server. **Not validated:** a call between two containers of `pso docker:up`.
 
-In every other runtime, a service reaches another one by name through `PSO_UPSTREAM_<NAME>`, with mutual TLS, bounded retries, an optional circuit breaker and a typed client generated from the other service's contract ([Service to service](backends/service-to-service.md)). The Rust runtime does not have that client yet.
+A Rust service calls another service **by its name**, never by a URL in code. `pso::ServiceClient` resolves the name from `PSO_UPSTREAM_<NAME>`, applies TLS or mutual TLS, the service's endpoint prefix, timeouts, a response size limit, retries and an optional circuit breaker, and turns every failure into a PSO problem. The client is PSO's own code: HTTP/1.1, connection reuse, retries and OAuth are written in the `pso-client` crate, TLS is rustls, as for the server. Calls between services are a design choice with costs; prefer the orchestrator or events when they fit ([Service-to-service communication](backends/service-to-service.md)).
 
-## What works: being called
+## Declare the upstream
 
-A Rust service is a full participant on the receiving side:
+The client knows only the services declared in its environment. For a service named `orders`:
 
-- The orchestrator forwards public routes to it by name, and other services call it through their own `PSO_UPSTREAM_CATALOG`.
-- It checks every caller's token against its own access rules ([Security](backends/rust/security.md)).
-- With `PSO_TLS_CLIENT_AUTH=require`, it accepts only callers that present a certificate of the workspace's authority (mutual TLS).
+| Variable | Default | Meaning |
+|---|---|---|
+| `PSO_UPSTREAM_ORDERS` | none | `host:port`; the name is the variable's suffix in lower case with `-` for `_` (`PSO_UPSTREAM_BILLING_API` is `billing-api`) |
+| `PSO_UPSTREAM_ORDERS_TLS` | `true` | `false` only for local work; refused in production |
+| `PSO_UPSTREAM_ORDERS_TLS_CA_FILE` | system trust store | the workspace certificate authority |
+| `PSO_UPSTREAM_ORDERS_TLS_CERT_FILE` / `_TLS_KEY_FILE` | none | this service's client certificate, for an upstream that requires mutual TLS |
+| `PSO_UPSTREAM_ORDERS_PREFIX` | none | the upstream's endpoint prefix, prepended to every path (`/orders`) |
 
-## What is not implemented, and how it is refused
+The files are read when the service starts: a certificate or key that cannot be used stops the start with the variable's name. A name that is not declared fails before any network I/O with `502` `PSO_UPSTREAM_UNKNOWN_SERVICE`. For a local process, uncomment the declaration in `services/<name>/.env.development`, where every variable of this page is listed.
 
-| Attempt | What happens |
+The system trust store is a file: `SSL_CERT_FILE`, else the usual Linux and macOS locations (`/etc/ssl/certs/ca-certificates.crt`, ...). On a machine without one, such as Windows, an upstream with TLS needs `_TLS_CA_FILE`, and the start says so.
+
+In a container, declare the services this one calls in `pso.infra.json`. The infrastructure engine then writes `PSO_UPSTREAM_ORDERS`, `_PREFIX`, `_TLS=true` and `_TLS_CA_FILE` into the service's container, plus `_TLS_CERT_FILE` and `_TLS_KEY_FILE` with a client certificate of its own when the target requires mutual TLS:
+
+```json title="pso.infra.json (excerpt)"
+{
+  "services": {
+    "ledger": { "calls": ["orders"] }
+  }
+}
+```
+
+`pso infra:plan` refuses a name that is not a service of the workspace, the service itself, or the orchestrator (`PSO_INFRA_CALLS`). The address, prefix and TLS variables stay reserved in `environment`. How the service calls the upstream stays yours: `_AUTH`, `_AUTH_SCOPE`, `_AUTH_AUDIENCE`, `_AUTH_RESOURCE`, `_RETRY_*` and `_CIRCUIT_*` may be set there.
+
+## Call with the service client
+
+The service receives one client when it starts (`Context::services`), with a pool of connections and a breaker per upstream. The state of a new service already keeps it:
+
+```rust title="src/app/state.rs"
+pub struct State {
+    pub db: Pool,
+    pub services: ServiceClient,
+    pub dispatch: Option<Dispatch>,
+}
+
+impl State {
+    pub fn new(context: Context) -> State {
+        State { db: context.db, services: context.services, dispatch: context.dispatch }
+    }
+}
+```
+
+A handler builds the call, sends it and reads the answer:
+
+```rust title="a handler (your code)"
+use pso::json::Value;
+
+pub async fn statement(state: Arc<State>, req: Request) -> HandlerResult {
+    let customer = req.param("customer").unwrap_or_default();
+    let orders: Value = state
+        .services
+        .get("orders", "/orders")
+        .query("customer", customer)
+        .caller(&req)
+        .send()
+        .await?
+        .json()?;
+    Ok(Response::ok(&orders))
+}
+```
+
+| Builder | What it does |
 |---|---|
-| `PSO_UPSTREAM_BILLING=https://billing:8443` in the service's environment | the start stops: "calling other services (PSO_UPSTREAM_*) is not available in the experimental Rust runtime yet" |
-| `PSO_OAUTH_TOKEN_URI` | the start stops, with the same message for service credentials |
-| `pso make:client billing --service catalog` | the command stops before writing anything: "make:client is not available in the experimental Rust runtime yet (it has no service-to-service client)" |
+| `get`, `post`, `put`, `patch`, `delete`, `request(service, method, path)` | the call; the path starts with `/` and is relative to the service |
+| `.query(name, value)` | a query parameter, encoded by the client |
+| `.json(&value)`, `.body(bytes, content_type)` | the body |
+| `.header(name, value)` | a header; `Host`, `Content-Length`, `Transfer-Encoding`, `Connection`, `Upgrade`, `TE` and `Trailer` are the client's and refused |
+| `.caller(&req)` | sends the correlation id and the `traceparent` of the request being handled |
+| `.bearer(token)` | sends a token; `req.bearer_token()` is the caller's own |
+| `.send().await` | `Result<Response, UpstreamError>`: `status()`, `header(name)`, `body()`, `json::<T>()` |
 
-A `calls` entry for a Rust service in `pso.infra.json` is refused by the infrastructure engine, before anything is generated: `pso infra:plan`, `pso infra:validate` and `pso infra:apply` stop with `PSO_INFRA_CALLS` (`service "ledger" cannot call "catalog" directly: the PSO for Rust runtime has no client for calling other services yet`). A Rust service can still be the target of another service's `calls`.
+Every call sends `Accept: application/json`. A token is sent only when you pass one, or when the upstream uses service credentials (below): the caller's token never leaves the service by accident. A redirect is an answer like any other, never followed.
 
-## What to do instead
+## Generate a typed client
 
-- **Compose in the orchestrator.** An orchestrator action that needs the catalog and billing calls both ([Orchestrator clients](orchestrator/connections/upstream-clients.md)).
-- **Let the other service call the Rust one.** When billing needs product data, billing calls catalog, not the other way round.
-- **Share through events**: the Rust service publishes and consumes them over Redis Streams, RabbitMQ or Kafka ([Dispatch](backends/rust/dispatch.md)).
+`pso make:client` writes a typed client from the upstream's service contract, the same contract the orchestrator and the other runtimes use ([Service contracts](backends/service-contracts.md)):
 
-Do not add a general-purpose HTTP crate to make the call yourself. It would bypass the SSRF rules, the workspace's mutual TLS, the correlation id and the problem mapping that the PSO client applies in every other runtime.
+```bash
+pso make:client orders --service ledger
+```
+
+It writes `src/clients/orders.rs` and declares it in `src/clients/mod.rs` and `src/lib.rs`. The file has a `#[derive(Json)]` struct or enum per schema of the contract and an `OrdersClient` with one method per operation. Each method takes a `Caller`, the path parameters, the body and, when the operation has some, a struct of query parameters:
+
+```rust title="src/clients/orders.rs (generated, excerpt)"
+pub struct OrdersClient {
+    client: ServiceClient,
+}
+
+impl OrdersClient {
+    pub async fn orders_get(&self, caller: Caller<'_>, id: &impl std::fmt::Display) -> Result<Order, UpstreamError> {
+        let path = format!("/orders/{}", path_segment(id));
+        let call = self.client.request(SERVICE, "GET", &path).with(caller);
+        call.send().await?.json()
+    }
+}
+```
+
+Keep one in the state (`OrdersClient::new(context.services.clone())`) and call it with `Caller::request(&req)` in a handler, `Caller::background()` in a consumer or a scheduled task, and `.bearer(token)` when the upstream expects a token. A path parameter is percent-encoded, so `a/b` stays one segment.
+
+- Responses are read with `allow_unknown`: the upstream may add members without breaking this service.
+- An optional member left at `None` is not sent (`#[json(omit_null)]`), as the other runtimes do, because many services refuse `null` where they accept an absent member.
+- The file starts with a `@pso-generated` marker and a digest. Running the command again rewrites it when the contract changed and leaves it untouched otherwise; an edited file is a conflict, and nothing is written unless you pass `--force`.
+
+## Errors
+
+A failed call is a `pso::UpstreamError`. Its `kind` is a kind of the problem catalog, and `?` in a handler answers with that problem:
+
+| Upstream outcome | `kind` | Your service answers |
+|---|---|---|
+| `404` | `NotFound` | `404` `PSO_UPSTREAM_NOT_FOUND` |
+| `409` | `Conflict` | `409` `PSO_UPSTREAM_CONFLICT` |
+| another `4xx` | `Rejected` | `502` `PSO_UPSTREAM_REJECTED` |
+| `500`, `502` or another `5xx`, or an answer that is not valid HTTP or not the expected JSON | `BadGateway` | `502` `PSO_UPSTREAM_BAD_GATEWAY` |
+| `503`, connection refused, open circuit, no service token | `Unavailable` | `503` `PSO_UPSTREAM_UNAVAILABLE` |
+| `504` or a timeout | `Timeout` | `504` `PSO_UPSTREAM_TIMEOUT` |
+| TLS handshake or verification failure | `Tls` | `502` `PSO_UPSTREAM_TLS` |
+| an answer larger than 2 MiB | `ResponseTooLarge` | `502` `PSO_UPSTREAM_RESPONSE_TOO_LARGE` |
+| an undeclared service | `UnknownService` | `502` `PSO_UPSTREAM_UNKNOWN_SERVICE` |
+| a call the client refuses (an absolute path, a header the client sets, the credentials policy) | `Policy` | `500` `PSO_UPSTREAM_POLICY` |
+
+The upstream's own body is never relayed to your caller. To translate on purpose, match the kind:
+
+```rust title="a handler (your code)"
+use pso::{Problem, UpstreamKind};
+
+let order = match orders.orders_get(Caller::request(&req), &id).await {
+    Err(e) if e.kind == UpstreamKind::NotFound => return Err(Problem::named("not_found")),
+    other => other?,
+};
+```
+
+Connecting has 2 seconds and every read 5 seconds. A connection is kept for the next call (at most 8 per upstream, 15 seconds). Before a kept connection is used, the client checks that the server has not closed it. A call that may not be repeated only uses one that has been idle for less than 2 seconds.
+
+## Retries and the circuit breaker
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PSO_UPSTREAM_ORDERS_RETRY_MAX_ATTEMPTS` | `2` | attempts of a call that may be repeated (1 to 5) |
+| `PSO_UPSTREAM_ORDERS_RETRY_BACKOFF_MS` | `100` | the first wait; it doubles, with full jitter |
+| `PSO_UPSTREAM_ORDERS_RETRY_MAX_BACKOFF_MS` | `2000` | the longest wait |
+| `PSO_UPSTREAM_ORDERS_RETRY_NON_IDEMPOTENT` | `false` | `true`: `POST` and `PATCH` are repeated too, when they carry an `Idempotency-Key` header |
+| `PSO_UPSTREAM_ORDERS_CIRCUIT_BREAKER` | `false` | `true` turns the breaker on |
+| `PSO_UPSTREAM_ORDERS_CIRCUIT_FAILURE_THRESHOLD` | `5` | failures in a row that open the circuit |
+| `PSO_UPSTREAM_ORDERS_CIRCUIT_OPEN_MS` | `30000` | how long it stays open |
+| `PSO_UPSTREAM_ORDERS_CIRCUIT_HALF_OPEN_PROBES` | `1` | calls let through to test the upstream again |
+
+`GET`, `HEAD`, `OPTIONS`, `PUT` and `DELETE` are repeated after a failure without an answer (no connection, a timeout or a broken connection before the answer) and after `502`, `503` or `504`. A readable `Retry-After` replaces the wait, and every attempt of one call fits in attempts × 7 seconds.
+
+While the circuit is open, a call fails at once with `Unavailable`, `circuit_open: true` and `retry_after` in seconds, and nothing is sent. Changes of state are logged (`circuit of upstream orders open`, `half-open`, `closed`). `ServiceClient::circuit_states()` and `retry_counts()` give the current state and the retries per upstream. As in the other native runtimes, they are not on `/metrics`.
+
+## Service credentials
+
+With `PSO_UPSTREAM_ORDERS_AUTH`, the service sends its **own** token to that upstream instead of the caller's:
+
+| `_AUTH` | The token sent |
+|---|---|
+| `none` (default) | the one you pass with `.bearer(token)`, or none |
+| `client-credentials` | a token for this service (OAuth 2.0 client credentials); passing `.bearer` is refused |
+| `token-exchange` | a token exchanged for the caller's (RFC 8693); `.bearer(caller_token)` is required |
+
+The service's OAuth client is `PSO_OAUTH_TOKEN_URI`, `PSO_OAUTH_CLIENT_ID` and `PSO_OAUTH_CLIENT_SECRET` or `PSO_OAUTH_CLIENT_SECRET_FILE`, with `PSO_OAUTH_AUTH_METHOD` (`client_secret_basic` or `client_secret_post`), `_TIMEOUT_MS`, `_REFRESH_SKEW_SECONDS`, `_CACHE_MAX_ENTRIES`, `_CA_FILE` and `_PRIVATE_HOSTS`. The rules are those of every runtime ([Service identity](security/transport/service-identity.md)):
+
+- the token URI is https, or http to this machine outside production; a private address needs https and an approved `host:port` in `PSO_OAUTH_PRIVATE_HOSTS`;
+- `_AUTH_SCOPE`, `_AUTH_AUDIENCE` and `_AUTH_RESOURCE` go into the token request;
+- a token is cached until it expires, minus the refresh skew. An exchanged token is never kept beyond the caller's token, and calls that need the same token share one request;
+- service credentials need TLS to the upstream, except to this machine.
+
+When no token can be obtained, the call fails with `Unavailable`, and a warning says why (`code`, and the endpoint's `oauthError` when it gave a safe one). The secret and the tokens are never logged.
+
+## Troubleshooting
+
+| Symptom | Cause |
+|---|---|
+| the start stops: `PSO_UPSTREAM_ORDERS_TLS_CA_FILE ...` | the file does not exist or holds no certificate |
+| the start stops: `no system certificate bundle was found` | the machine has no trust store file: set `_TLS_CA_FILE` (or `SSL_CERT_FILE`), or `_TLS=false` for local work |
+| `502` `PSO_UPSTREAM_UNKNOWN_SERVICE` | the service name in code is not declared (`PSO_UPSTREAM_<NAME>`) |
+| `500` `PSO_UPSTREAM_POLICY` | an absolute path or a reserved header, or a `.bearer` that the upstream's `_AUTH` refuses |
+| `502` `PSO_UPSTREAM_TLS` | the upstream's certificate is not signed by `_TLS_CA_FILE`, or its name does not match the host |
+| `503` with `circuit_open` | the breaker opened after failures in a row; it lets a call through after `_CIRCUIT_OPEN_MS` |
+
+## Common mistakes
+
+- Adding a general-purpose HTTP crate to make the call yourself. It bypasses the workspace's mutual TLS, the correlation id, the retries and the problem mapping.
+- Passing the caller's token to an upstream that does not need it. Pass it only to a service that checks it, or use service credentials.
+- Forgetting `.caller(&req)` (or `Caller::request(&req)`): the call still works, but the logs and traces of the two services no longer meet.
 
 ---
 
