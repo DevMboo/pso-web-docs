@@ -155,7 +155,7 @@ Version: 0.3.2. Features marked "not implemented" in a page are design notes, no
 - [Rust persistence and migrations](md/backends/rust/database.md): How a Rust service talks to PostgreSQL through PSO's own driver, where the SQL goes, how transactions and errors work, and how SQL migrations are applied at start.
 - [Rust security](md/backends/rust/security.md): How a Rust service declares who may call each route, how it validates JWTs, what a refused request looks like, and the security the experimental runtime does not have yet.
 - [Rust calls to other services](md/backends/rust/http-client.md): A Rust service receives calls from the orchestrator and from other services, but cannot call another service in this version. What is refused, and how to compose services without it.
-- [Rust Dispatch](md/backends/rust/dispatch.md): PSO Dispatch in a Rust service - installing Redis Streams or RabbitMQ, declaring events, publishing directly or through the transactional outbox, generated consumers, retries, idempotency, dead letters and configuration.
+- [Rust Dispatch](md/backends/rust/dispatch.md): PSO Dispatch in a Rust service - installing Redis Streams, RabbitMQ or Kafka, declaring events, publishing directly or through the transactional outbox, generated consumers, retries, idempotency, dead letters and configuration.
 - [Testing Rust services](md/backends/rust/testing.md): The tests a new Rust service contains, the pso-testing helpers that run the real PSO pipeline in-process, how categories map to Rust modules, and how pso test runs and reports them.
 
 ## Security

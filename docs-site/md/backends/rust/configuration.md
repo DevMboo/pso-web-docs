@@ -78,7 +78,7 @@ PSO: the service cannot start: the configuration is not valid:
   - PSO_UPSTREAM_BILLING: calling other services (PSO_UPSTREAM_*) is not available in the experimental Rust runtime yet
 ```
 
-The same happens with `PSO_JWT_REVOCATION_FILE`, `PSO_JWT_INTROSPECTION_URI` and `PSO_OAUTH_TOKEN_URI`, and with `PSO_DISPATCH_PROVIDER=kafka` (Dispatch works over Redis Streams and RabbitMQ). The pages of [Dispatch](backends/rust/dispatch.md), [Calls to other services](backends/rust/http-client.md) and [Security](backends/rust/security.md) say what is missing and what to do instead.
+The same happens with `PSO_JWT_REVOCATION_FILE`, `PSO_JWT_INTROSPECTION_URI` and `PSO_OAUTH_TOKEN_URI`. The pages of [Dispatch](backends/rust/dispatch.md), [Calls to other services](backends/rust/http-client.md) and [Security](backends/rust/security.md) say what is missing and what to do instead.
 
 ## The settings file of the service
 
