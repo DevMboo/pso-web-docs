@@ -1,8 +1,8 @@
 # pso dispatch:outbox
 
-> Enable the transactional outbox in a Spring service with PostgreSQL: adds the pso_outbox Flyway migration and sets pso.dispatch.outbox.enabled (idempotent)
+> Enable the transactional outbox: in Spring Boot the pso_outbox Flyway migration and pso.dispatch.outbox.enabled; in Rust the pso_outbox migration and outbox in dispatch/pso.dispatch.json; the other native runtimes are checked (idempotent)
 
-Enable the transactional outbox in a Spring service with PostgreSQL: adds the pso_outbox Flyway migration and sets pso.dispatch.outbox.enabled (idempotent).
+Enable the transactional outbox: in Spring Boot the pso_outbox Flyway migration and pso.dispatch.outbox.enabled; in Rust the pso_outbox migration and outbox in dispatch/pso.dispatch.json; the other native runtimes are checked (idempotent).
 
 ## Usage
 

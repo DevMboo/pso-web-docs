@@ -155,7 +155,7 @@ Version: 0.3.2. Features marked "not implemented" in a page are design notes, no
 - [Rust persistence and migrations](md/backends/rust/database.md): How a Rust service talks to PostgreSQL through PSO's own driver, where the SQL goes, how transactions and errors work, and how SQL migrations are applied at start.
 - [Rust security](md/backends/rust/security.md): How a Rust service declares who may call each route, how it validates JWTs, what a refused request looks like, and the security the experimental runtime does not have yet.
 - [Rust calls to other services](md/backends/rust/http-client.md): A Rust service receives calls from the orchestrator and from other services, but cannot call another service in this version. What is refused, and how to compose services without it.
-- [Rust Dispatch](md/backends/rust/dispatch.md): What a Rust service can do with PSO Dispatch in this version (declare its events and test their contracts) and what it cannot do yet (publish, consume, the transactional outbox).
+- [Rust Dispatch](md/backends/rust/dispatch.md): PSO Dispatch in a Rust service - installing Redis Streams or RabbitMQ, declaring events, publishing directly or through the transactional outbox, generated consumers, retries, idempotency, dead letters and configuration.
 - [Testing Rust services](md/backends/rust/testing.md): The tests a new Rust service contains, the pso-testing helpers that run the real PSO pipeline in-process, how categories map to Rust modules, and how pso test runs and reports them.
 
 ## Security
@@ -318,7 +318,7 @@ Version: 0.3.2. Features marked "not implemented" in a page are design notes, no
 - [pso dispatch:inspect](md/cli/dispatch-inspect.md): Show the declared dispatch setup of each service: provider, enabled state, events, consumers and settings (secrets redacted; no broker is contacted)
 - [pso dispatch:install](md/cli/dispatch-install.md): Install a dispatch provider into a backend service (Spring Boot, ASP.NET Core, Laravel, FastAPI, Django) or the orchestrator: the ecosystem's own dependency, its wiring, the configuration and a local broker file. Dispatch stays disabled until you enable it
 - [pso dispatch:lock](md/cli/dispatch-lock.md): Record the current event contracts in pso.dispatch.lock.json so later schema changes are checked for compatibility
-- [pso dispatch:outbox](md/cli/dispatch-outbox.md): Enable the transactional outbox in a Spring service with PostgreSQL: adds the pso_outbox Flyway migration and sets pso.dispatch.outbox.enabled (idempotent)
+- [pso dispatch:outbox](md/cli/dispatch-outbox.md): Enable the transactional outbox: in Spring Boot the pso_outbox Flyway migration and pso.dispatch.outbox.enabled; in Rust the pso_outbox migration and outbox in dispatch/pso.dispatch.json; the other native runtimes are checked (idempotent)
 - [pso dispatch:providers](md/cli/dispatch-providers.md): List the supported dispatch providers, their guarantees and which service has which adapter installed
 - [pso dispatch:remove](md/cli/dispatch-remove.md): Remove the installed dispatch provider from a service and disable dispatch (event declarations and handlers are never deleted)
 - [pso dispatch:validate](md/cli/dispatch-validate.md): Statically validate event declarations, schemas, consumers, providers and the contract lock (exit 1 on errors)
