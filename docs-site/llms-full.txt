@@ -23736,12 +23736,10 @@ The outbox stores the envelope with the trace of the request that stored it, and
 
 # Testing Rust services
 
-> The tests a new Rust service contains, the pso-testing helpers that run the real PSO pipeline in-process, how categories map to Rust modules, and how pso test runs and reports them.
-
-> Status: PARTIALLY implemented — read the limitations.
+> The tests a new Rust service contains, the pso-testing helpers that run the real PSO pipeline in-process, how categories map to Rust modules, how pso test runs and reports them, line coverage and the watch mode.
 
 > [!STATUS]
-> **Not implemented:** `pso test --coverage` and `pso test --watch` for a Rust service. Both are reported as unsupported options and the run goes on without them; run `cargo llvm-cov` or `cargo watch` yourself if you need them.
+> **Implemented and verified (experimental).** `pso test`, `--coverage` (natively and in the PSO toolchain image) and `--watch` were run on a generated service. Branch coverage is not available: it needs a nightly Rust compiler.
 
 A Rust service is tested with Cargo's own harness (`cargo test`), and `pso test` reads its output into the PSO report: the same categories, statuses and diagnostics as every runtime. The `pso-testing` crate adds what a PSO test needs to exercise the real pipeline without a network: an in-process client, a test identity provider and a throwaway database.
 
@@ -23849,6 +23847,59 @@ Status:   PASSED
 
 A failed assertion shows the actual and expected values (Rust's `left` and `right`) and the file and line. An unexpected panic shows its message. `--filter <text>` selects tests by name, and `--failed` runs again only the tests that failed last time.
 
+## Coverage
+
+`pso test --coverage` measures line coverage with the Rust project's own tools, without a third-party cargo subcommand:
+
+1. The tests are built with rustc's `-C instrument-coverage` into `target/pso-coverage`, so the instrumented build never replaces the one `cargo build` and `pso dev` use. `RUSTFLAGS` you set yourself are kept.
+2. Each test process writes a raw profile into the run's folder under `.pso/test-results`.
+3. `llvm-profdata` merges the profiles and `llvm-cov` exports them as LCOV, which the PSO report reads. Both come from the `llvm-tools` component of the toolchain the service pins in `rust-toolchain.toml`. The first coverage run installs that component with `rustup` when it is missing; the PSO toolchain image (`--toolchain docker`) already has it.
+
+Only the service's own code is counted: the vendored PSO crates in `.pso/vendor`, `target`, the integration tests in `tests/` and the standard library are left out. Captured on a generated service:
+
+```text evidence="verified"
+Runner:   cargo test (libtest, -C instrument-coverage)
+
+PASS  health             1/1
+PASS  product_request    5/5
+
+Coverage (lcov): lines 25.56% (69/270), branches unavailable
+```
+
+The first run builds everything with instrumentation (about a minute and a half here, with the llvm-tools download); the next ones rebuild only what changed (5 seconds). `--threshold-lines` fails the run when the service is below:
+
+```text evidence="verified"
+PSO_TEST_COVERAGE_BELOW_THRESHOLD  Coverage is below the configured threshold
+
+Details:
+  coverage below the threshold: lines 25.56% (min 50), branches unavailable% (min -)
+```
+
+Branch coverage needs a nightly compiler (`-Z coverage-options=branch`), so it is reported as *unavailable*, and `--threshold-branches` is not compared for a Rust service.
+
+## Watch mode
+
+Cargo's harness has no watch mode, so PSO watches for it: `pso test --service catalog --watch` runs the tests, then runs them again after each change to `src`, `tests`, `migrations`, `dispatch`, `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`, until Ctrl+C. Several files saved together start one run, and a change during a run starts one more when it ends. `target`, `.pso` and editor swap files never start a run, and neither does a file a tool only read: a file counts as changed when its size or modification time changed. Every run is recorded like any other (`pso test:history`). Captured with a source file touched, then a test broken, then both restored:
+
+```text evidence="verified"
+Watching src, tests, migrations, dispatch, Cargo.toml, Cargo.lock, rust-toolchain.toml in catalog: the tests run again after each change (Ctrl+C stops)
+
+Changed: src/app/state.rs
+Status:   PASSED
+
+Changed: tests/health.rs
+FAIL  health             0/1
+  assertion `left == right` failed: {"status":"UP"}
+    left: 200
+   right: 201
+Status:   FAILED
+
+Changed: src/app/state.rs, tests/health.rs
+Status:   PASSED
+```
+
+`--watch` runs one service and one test type, as for every runtime. It can be combined with `--filter` and `--coverage`.
+
 ## Integration tests
 
 Integration tests need PostgreSQL. Give `pso test` the `PSO_DB_*` settings: the database named by `PSO_DB_NAME` must exist, because the test databases are created next to it. Without the settings each test fails and says what is missing:
@@ -23879,6 +23930,8 @@ PASS  products      3/3
 - **`database error 3D000` when an integration test starts.** The database in `PSO_DB_NAME` does not exist. Create it, or point `PSO_DB_NAME` at one that does (such as `postgres`).
 - **A test passes alone and fails with others.** Tests in one file run in parallel threads. Give each its own data, or its own `TestDatabase` as the template does.
 - **A compile error instead of a report.** `pso test` stops and shows the compiler's message; the code does not build.
+- **`PSO_TEST_DEPENDENCY_MISSING` with `--coverage`.** The `llvm-tools` component could not be installed (no network, or a toolchain not managed by rustup). Run `rustup component add llvm-tools` in the service, or use `--toolchain docker`.
+- **The watch mode does not react to a change.** Only the folders and files listed above are watched; a change elsewhere (a `.env` file, a fixture outside `tests`) needs a run of its own.
 
 ## Common mistakes
 
@@ -28495,7 +28548,7 @@ A test that replaces the database or the broker with a mock is a unit test, what
 ## Limits and what is not provided
 
 - Browser end-to-end tests (Playwright against a deployed stack) are not run by `pso test`; the `e2e` category runs whatever the project tags as e2e with its own runner.
-- `--watch` is supported for Node projects (the orchestrator and the frontends). The JVM, .NET, PHP and Python runners have no watch mode that `pso test` drives; it says so instead of ignoring the option.
+- `--watch` is supported for Node projects (the orchestrator and the frontends, with Node's own watch mode) and for Rust services (PSO watches the sources and runs `cargo test` again). The JVM, .NET, PHP and Python runners have no watch mode that `pso test` drives; it says so instead of ignoring the option.
 - Coverage numbers are the project's own tool's numbers. A metric a tool does not measure (branches with pytest-cov's default, PHPUnit's Clover branches) is reported as *unavailable*, never as 0%.
 - PSO Testing does not replace a CI system. It produces JUnit XML and a JSON report a CI system reads ([Running tests](testing/running.md)).
 
@@ -28515,6 +28568,7 @@ Every project created by PSO 0.3.0 already contains PSO Testing. A project creat
 | ASP.NET Core | `Pso.Testing`, `Microsoft.Testing.Extensions.CodeCoverage` in `Directory.Packages.props` | API tests on SQLite in memory, a contract test of the problem format | Cobertura |
 | Laravel | `pso/testing` in `require-dev`; a `Unit` suite and a `<source>` in `phpunit.xml` | feature tests of the API, unit tests of the rules | Clover (pcov in the PHP toolchain image) |
 | FastAPI, Django | `pso-testing` and `pytest-cov` in the `dev` dependency group | API tests with a test identity provider, schema or rule tests | Cobertura |
+| Rust (experimental) | the `pso-testing` crate in `[dev-dependencies]`, vendored with the PSO kit | a health test, request rule tests, integration tests of the products API on a throwaway database | LCOV, from the toolchain's llvm-tools (installed on the first `pso test --coverage`) |
 | Orchestrator | `@pso/testing` in `devDependencies` | security test on the real security runtime, CRUD provider test | LCOV |
 | FEI, MEI (React, Angular, Vue) | `@pso/testing`, `jsdom`, Testing Library or Vue Test Utils | the shell redirects a visitor and lets a signed-in user in; the MEI page lists, shows a 403 problem and unmounts | LCOV |
 
@@ -28575,7 +28629,7 @@ pso test --all --type integration       # another category; --type unit,contract
 pso test --filter reserve               # tests whose name contains "reserve" (case-insensitive where the runner allows)
 pso test --failed                       # only the tests that failed in the last recorded run
 pso test --coverage --threshold-lines 80
-pso test --orchestrator gateway --watch # Node projects only
+pso test --orchestrator gateway --watch # Node projects and Rust services
 pso test --json > report.json           # the canonical report on stdout
 pso test --report junit --out build/junit.xml
 ```
@@ -28628,7 +28682,7 @@ Every run is recorded in `.infra/work/testing/runs/<run id>.json` (schema `pso.t
 
 ## Coverage
 
-`--coverage` asks each runner's own coverage tool: JaCoCo for Spring Boot (through Maven goals, no pom change), `Microsoft.Testing.Extensions.CodeCoverage` for .NET, pcov with PHPUnit's Clover report for Laravel, pytest-cov for FastAPI and Django, and Node's built-in coverage (LCOV) for the orchestrator and the frontends. Totals are sums of covered and total lines across projects, never an average of percentages. `--threshold-lines` and `--threshold-branches` fail the run (exit code 1) when a project is below; a metric the tool does not measure is *unavailable* and is not compared.
+`--coverage` asks each runner's own coverage tool: JaCoCo for Spring Boot (through Maven goals, no pom change), `Microsoft.Testing.Extensions.CodeCoverage` for .NET, pcov with PHPUnit's Clover report for Laravel, pytest-cov for FastAPI and Django, rustc's `-C instrument-coverage` with the toolchain's llvm-tools (LCOV) for Rust, and Node's built-in coverage (LCOV) for the orchestrator and the frontends. Totals are sums of covered and total lines across projects, never an average of percentages. `--threshold-lines` and `--threshold-branches` fail the run (exit code 1) when a project is below; a metric the tool does not measure is *unavailable* and is not compared.
 
 ## Resource limits
 
