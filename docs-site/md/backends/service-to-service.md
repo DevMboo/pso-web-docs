@@ -17,7 +17,7 @@ There are three ways for work to cross a service boundary. They have different g
 | **Service clients** (`PsoHttpClient` and the native SDKs' clients) | service to service, synchronous | a service needs another service's answer | declared destinations only, strict URL rules, no redirects, optional TLS/mTLS, bounded retries, optional circuit breaker, correlation propagation |
 | **Dispatch events** | service to any number of services, asynchronous | announcing facts | at-least-once delivery, retries, dead letters, optional transactional outbox ([Dispatch](dispatch/overview.md)) |
 
-**Distributed communication.** One public entry point. Services are declared, never discovered by scanning, and discovery never grants authorization.
+**Distributed communication.** Only an orchestrator is public. Services are declared, never discovered by scanning, and discovery never grants authorization.
 
 1. **Client** (browser, app, API consumer): Talks only to the orchestrator. Services are not published outside the private network.
 2. **PSO orchestrator** (Node.js + TypeScript): Validates tokens, applies route policy, then forwards the request with hygienic headers (spoofed x-pso-* headers dropped, Authorization forwarded only on guarded routes, timeouts and body limits).

@@ -7,7 +7,7 @@ Generate a complete CRUD resource in the official structures: in a Spring servic
 ## Usage
 
 ```text
-pso make:crud <resource> [--service <spring-service>] [--orchestrator] [--to <service>] [--plural <name>] [--fields "code:string:unique:filter:sort,total:decimal:precision=12:scale=2:min=0"] [--module <name>] [--dry-run] [--json]
+pso make:crud <resource> [--service <spring-service>] [--orchestrator[=<name>]] [--to <service>] [--plural <name>] [--fields "code:string:unique:filter:sort,total:decimal:precision=12:scale=2:min=0"] [--module <name>] [--dry-run] [--json]
 ```
 
 ## Flags

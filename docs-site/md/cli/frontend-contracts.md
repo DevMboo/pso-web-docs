@@ -7,12 +7,12 @@ Generate typed frontend contracts from the orchestrator's real route metadata, D
 ## Usage
 
 ```text
-pso frontend:contracts [--check] [--fail-on-breaking] [--json]
+pso frontend:contracts [--orchestrator <name>] [--check] [--fail-on-breaking] [--json]
 ```
 
 ## Flags
 
-`--check`, `--fail-on-breaking`, `--json`.
+`--orchestrator`, `--check`, `--fail-on-breaking`, `--json`.
 
 ## Examples
 

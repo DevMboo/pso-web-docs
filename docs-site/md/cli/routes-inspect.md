@@ -7,12 +7,12 @@ Show one orchestrator route in full: target, access policy, contract and the ser
 ## Usage
 
 ```text
-pso routes:inspect <id-or-path> [--json]
+pso routes:inspect <id-or-path> [--orchestrator <name>] [--json]
 ```
 
 ## Flags
 
-`--json`.
+`--orchestrator`, `--json`.
 
 ## Examples
 

@@ -7,12 +7,12 @@ List the routes declared in ROUTES.pso.ts files with their effective policy; fai
 ## Usage
 
 ```text
-pso routes:list [--json] [--out <file>]
+pso routes:list [--orchestrator <name>] [--json] [--out <file>]
 ```
 
 ## Flags
 
-`--json`, `--out`.
+`--orchestrator`, `--json`, `--out`.
 
 ## Examples
 

@@ -7,12 +7,12 @@ Write src/pso-types.d.ts in the orchestrator: the registered service names and t
 ## Usage
 
 ```text
-pso types [--check] [--dry-run] [--json]
+pso types [--orchestrator <name>] [--check] [--dry-run] [--json]
 ```
 
 ## Flags
 
-`--check`, `--dry-run`, `--json`.
+`--orchestrator`, `--check`, `--dry-run`, `--json`.
 
 ## Examples
 

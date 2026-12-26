@@ -1,6 +1,6 @@
 # Downloads
 
-> Download PSO Web (0.3.0-rc.1) for Windows x64 - the recommended portable ZIP and the experimental, Authenticode-unsigned installer - verify them, install, update and roll back.
+> Download PSO Web (0.3.2) for Windows x64 - the recommended portable ZIP and the experimental, Authenticode-unsigned installer - verify them, install, update and roll back.
 
 > [!STATUS]
 > **Distribution:** the Windows installer and the portable ZIP are **not Authenticode-signed**, and the installer flow has not been validated end to end on other Windows versions or under corporate application control. `SHA256SUMS` and the packages are signed with the project's Ed25519 release key (below).
@@ -12,13 +12,13 @@
 PSO Web Framework is free and open-source software, licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). It has no telemetry, license check or paid tier ([privacy policy](downloads/privacy-policy.md)). The maintainer is [DevMboo](https://github.com/DevMboo). The source code is public at [github.com/DevMboo/pso-web-framework](https://github.com/DevMboo/pso-web-framework).
 
 > [!NOTE]
-> **The current release is PSO Web `0.3.0-rc.1`** (release candidate, GitHub prerelease of the source repository; `0.2.0-rc.4`
+> **The current release is PSO Web `0.3.2`** (GitHub prerelease of the source repository, because its Windows files are unsigned; `0.2.0-rc.4`
 > was the first public release). It is the release this documentation describes: the official application structures, the reference Product CRUD, the
-> infrastructure engine, FEI/MEI with React, Angular and Vue, the Spring Boot, ASP.NET Core, Laravel, FastAPI and Django runtimes, and the cloud engine. The CLI reports version `0.3.0`; its Java libraries are `com.pso:*:0.3.0-rc.1`
+> infrastructure engine, FEI/MEI with React, Angular and Vue, the Spring Boot, ASP.NET Core, Laravel, FastAPI, Django and Rust runtimes, and the cloud engine. Its Java libraries are `com.pso:*:0.3.2`
 > and are included.
 
 > [!WARNING]
-> **The Windows installer and the portable ZIP are NOT Authenticode-signed.** This is a release candidate published by the maintainer
+> **The Windows installer and the portable ZIP are NOT Authenticode-signed.** This is a prerelease published by the maintainer
 > without a code-signing certificate; it is not a SignPath-signed production release. Windows Smart App Control or SmartScreen may
 > block the installer. Never disable those protections: use the portable ZIP, or wait for a signed release.
 
@@ -26,32 +26,32 @@ PSO Web Framework is free and open-source software, licensed under the [Apache L
 sign its Windows executables. The application is pending: until it is accepted, no release is signed through SignPath. What will be
 signed, how each signing request is approved and who approves it are described in the [code signing policy](downloads/code-signing-policy.md).
 
-## Download PSO Web (0.3.0-rc.1)
+## Download PSO Web (0.3.2)
 
 | Release detail | Value |
 | --- | --- |
-| Release | [`v0.3.0-rc.1`](https://github.com/DevMboo/pso-web-framework/releases/tag/v0.3.0-rc.1) (public prerelease of the source repository) |
+| Release | [`v0.3.2`](https://github.com/DevMboo/pso-web-framework/releases/tag/v0.3.2) (public prerelease of the source repository) |
 | Platform | Windows 10/11 x64 |
-| Recommended asset | `PSO-Web-0.3.0-rc.1-win-x64-portable.zip` |
-| Experimental asset | `PSO-Web-0.3.0-rc.1-win-x64.exe`, **Authenticode-unsigned** |
-| Also on the release page | the npm tarballs of the 16 `@pso/*` packages (0.3.0) and the `com.pso:*:0.3.0-rc.1` Maven file repository, with their SBOMs |
+| Recommended asset | `PSO-Web-0.3.2-win-x64-portable.zip` |
+| Experimental asset | `PSO-Web-0.3.2-win-x64.exe`, **Authenticode-unsigned** |
+| Also on the release page | the npm tarballs of the 16 `@pso/*` packages (0.3.2) and the `com.pso:*:0.3.2` Maven file repository, with their SBOMs |
 | Node.js requirement | Bundled private runtime; no system Node.js installation |
 | Java | JDK 21 or newer for Spring services; the matching `com.pso` Maven repository is included (`pso java:install`) |
 | Access | public: no GitHub account needed |
 | Security | No Authenticode signature; `SHA256SUMS` and the package are signed with the project's Ed25519 release key (below) |
 
-:::download-button url="https://github.com/DevMboo/pso-web-framework/releases/download/v0.3.0-rc.1/PSO-Web-0.3.0-rc.1-win-x64-portable.zip" label="Download PSO Web — Windows x64 portable (0.3.0-rc.1, recommended)"
+:::download-button url="https://github.com/DevMboo/pso-web-framework/releases/download/v0.3.2/PSO-Web-0.3.2-win-x64-portable.zip" label="Download PSO Web — Windows x64 portable (0.3.2, recommended)"
 
 The **portable ZIP is the recommended download**. It installs nothing: extract it and run `pso.cmd`
 ([Installation](getting-started/installation.md)).
 
-:::download-button url="https://github.com/DevMboo/pso-web-framework/releases/download/v0.3.0-rc.1/PSO-Web-0.3.0-rc.1-win-x64.exe" label="Download the experimental, Authenticode-unsigned Windows x64 installer (0.3.0-rc.1)"
+:::download-button url="https://github.com/DevMboo/pso-web-framework/releases/download/v0.3.2/PSO-Web-0.3.2-win-x64.exe" label="Download the experimental, Authenticode-unsigned Windows x64 installer (0.3.2)"
 
 The **installer is experimental and unsigned**: it carries the same content, but its real Windows installation flow (wizard, PATH
 entry, uninstaller) has not been validated end to end, because Smart App Control on the validation machine refuses unsigned
 installers. It may block it on your machine too. Read `INSTALL.md` on the release page first.
 
-The [release page](https://github.com/DevMboo/pso-web-framework/releases/tag/v0.3.0-rc.1) also holds `PORTABLE.md`, `INSTALL.md`, the checksums, the detached signature, the public key, the
+The [release page](https://github.com/DevMboo/pso-web-framework/releases/tag/v0.3.2) also holds `PORTABLE.md`, `INSTALL.md`, the checksums, the detached signature, the public key, the
 release manifest, the SBOMs and the notices.
 
 ## Verify before use
@@ -59,7 +59,7 @@ release manifest, the SBOMs and the notices.
 Download `SHA256SUMS`, `SHA256SUMS.sig` and `release-signing-key.public.pem` from the same release, then compare:
 
 ```powershell
-Get-FileHash .\PSO-Web-0.3.0-rc.1-win-x64-portable.zip -Algorithm SHA256
+Get-FileHash .\PSO-Web-0.3.2-win-x64-portable.zip -Algorithm SHA256
 Get-Content .\SHA256SUMS
 ```
 
@@ -75,7 +75,7 @@ signature differs.
 
 ## Code signing policy
 
-No PSO Web release is Authenticode-signed yet, including 0.3.0-rc.1. The [code signing policy](downloads/code-signing-policy.md) describes how signed releases
+No PSO Web release is Authenticode-signed yet, including 0.3.2. The [code signing policy](downloads/code-signing-policy.md) describes how signed releases
 will be built, approved and verified, and who is responsible for them; the [privacy policy](downloads/privacy-policy.md) states what PSO Web
 transfers over the network (nothing unless you ask for it).
 
@@ -84,7 +84,7 @@ transfers over the network (nothing unless you ask for it).
 - **New installation:** extract the ZIP into a writable folder (for example `C:\Tools\pso`), run `.\pso.cmd --version` and
   `.\pso.cmd doctor`, and optionally add its `bin` directory to your user PATH. Then `pso java:install` for Spring services. See
   [Installation](getting-started/installation.md).
-- **Update an existing portable installation** that trusts the same key: `pso update install --package <extracted-zip>\.pso-install\packages\0.3.0-rc.1.psopkg`,
+- **Update an existing portable installation** that trusts the same key: `pso update install --package <extracted-zip>\.pso-install\packages\0.3.2.psopkg`,
   then `pso integrity check --full` and `pso java:install`. The previous version is kept side by side.
 - **Roll back:** `pso update rollback` returns to the previous version; `pso update list` shows the installed versions and `pso update rollback --to <version>` selects one of them (checked against its recorded hashes first). Workspaces live outside the installation and are not touched
   by an update, a rollback or removal of the folder; migrate them separately ([migration](reference/migration.md)).
@@ -96,14 +96,14 @@ your administrator or wait for a signed release. See [Release integrity and sign
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| the download button answers `404` | the asset name changed or the release is not reachable | open the [release page](https://github.com/DevMboo/pso-web-framework/releases/tag/v0.3.0-rc.1) and download from there |
+| the download button answers `404` | the asset name changed or the release is not reachable | open the [release page](https://github.com/DevMboo/pso-web-framework/releases/tag/v0.3.2) and download from there |
 | the SHA-256 differs from `SHA256SUMS` | an incomplete or altered download | delete the file and download it again from the release page; never run a file whose hash differs |
 | Windows blocks the installer ("An Application Control policy blocked this file") | Smart App Control or another policy refuses unsigned files | use the portable ZIP, or ask your administrator; do not switch the protection off |
 | `pso update install` refuses the package | the installation trusts another signing key | that is the protection working: extract the ZIP into a new folder instead |
 
 ## Previous releases (historical)
 
-The earlier public release candidates `v0.2.0-rc.4` to `v0.2.0-rc.8` stay on the [releases page](https://github.com/DevMboo/pso-web-framework/releases) for rollback.
+The earlier public release candidates, `v0.3.0-rc.1` and `v0.2.0-rc.4` to `v0.2.0-rc.8`, stay on the [releases page](https://github.com/DevMboo/pso-web-framework/releases) for rollback.
 Earlier releases (rc.1 to rc.3 of 0.2.0 and the 0.1 alphas) were private prereleases in the maintainer's release archive; they are kept
 unchanged for rollback but are not public. They are not recommended for new work; the 0.1 alphas describe the 0.1 framework.
 

@@ -25,7 +25,7 @@ internet (client)
     orders, Spring Boot (service) # forwards, token checked again downstream | owns the data and the business rules
 ```
 
-**Distributed communication.** One public entry point. Services are declared, never discovered by scanning, and discovery never grants authorization.
+**Distributed communication.** Only an orchestrator is public. Services are declared, never discovered by scanning, and discovery never grants authorization.
 
 1. **Client** (browser, app, API consumer): Talks only to the orchestrator. Services are not published outside the private network.
 2. **PSO orchestrator** (Node.js + TypeScript): Validates tokens, applies route policy, then forwards the request with hygienic headers (spoofed x-pso-* headers dropped, Authorization forwarded only on guarded routes, timeouts and body limits).

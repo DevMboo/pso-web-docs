@@ -7,12 +7,12 @@ Bind a CRUD module of the orchestrator to the microservice that serves its resou
 ## Usage
 
 ```text
-pso crud:bind <module> --to <service> [--json]
+pso crud:bind <module> --to <service> [--orchestrator <name>] [--json]
 ```
 
 ## Flags
 
-`--to`, `--json`.
+`--to`, `--orchestrator`, `--json`.
 
 ## Examples
 

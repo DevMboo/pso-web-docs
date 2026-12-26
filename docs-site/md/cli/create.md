@@ -7,7 +7,7 @@ Create a workspace, an orchestrator, a backend service (Spring Boot by default; 
 ## Usage
 
 ```text
-pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--crud-service <service>] | service <name> [--runtime spring-boot|dotnet|laravel|fastapi|django|rust] [--experimental] [--package com.example.name] [--db postgres|none] [--toolchain auto|native|docker] [--no-lock] | fei <name> [--framework react|angular|vue] | mei <name> [--framework react|angular|vue] [--host <fei>] [--register [--public | --scopes a,b]] [--install] [--template crud|empty] [--structure legacy] [--port <1024-65535>] [--prefix /path] [--dry-run] [--force] [--json]
+pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--crud-service <service>] | service <name> [--runtime spring-boot|dotnet|laravel|fastapi|django|rust] [--experimental] [--package com.example.name] [--db postgres|none] [--toolchain auto|native|docker] [--no-lock] | fei <name> [--orchestrator <name>] [--framework react|angular|vue] | mei <name> [--framework react|angular|vue] [--host <fei>] [--register [--public | --scopes a,b]] [--install] [--template crud|empty] [--structure legacy] [--port <1024-65535>] [--prefix /path] [--dry-run] [--force] [--json]
 ```
 
 ## Flags
@@ -22,6 +22,7 @@ pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--cr
 | `--db` | Generate PostgreSQL support for a Spring service (the reference CRUD always uses it; `none` only with `--template empty`). |
 | `--toolchain` | See the usage line and the task guide for this option. |
 | `--no-lock` | See the usage line and the task guide for this option. |
+| `--orchestrator` | See the usage line and the task guide for this option. |
 | `--framework` | See the usage line and the task guide for this option. |
 | `--host` | See the usage line and the task guide for this option. |
 | `--register` | See the usage line and the task guide for this option. |
@@ -72,7 +73,7 @@ registered "gateway" in pso.workspace.json (port 3000)
 
 ## Failure cases
 
-- `A workspace has exactly one public entry point`: a second orchestrator is refused.
+- `This workspace has 2 orchestrators`: a shell talks to one of them; name it with `--orchestrator <name>`.
 - `Invalid service name`: names are kebab-case; `../x` and absolute paths are rejected before anything is written.
 - Existing files with different content are reported as conflicts and left untouched unless you pass `--force`.
 

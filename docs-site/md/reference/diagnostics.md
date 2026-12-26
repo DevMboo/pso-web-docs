@@ -101,7 +101,7 @@ Duplicate service "…"
 
 ### PSO_FEI_ORCHESTRATOR_UNKNOWN
 
-…: … names orchestrator "…" but the workspace's orchestrator is "…"
+…: … names orchestrator "…" but the workspace's … ${orchs.map((s) => 
 
 
 ### PSO_FRONTEND_CONTRACT_STALE
@@ -332,6 +332,11 @@ Service "…": dev.command must be a non-empty array of strings
 ### PSO_SERVICE_MISSING
 
 Service "…" path "…" does not exist
+
+
+### PSO_SERVICE_NAME
+
+PSO_SERVICE_PREFIX
 
 
 ### PSO_SERVICE_PATH

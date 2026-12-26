@@ -7,7 +7,7 @@ Generate a connected route + contract in the orchestrator and controller + DTO +
 ## Usage
 
 ```text
-pso make:resource <name> --service <spring-service> [--route /customers] [--method GET|POST] [--guard jwt] [--scopes a,b] [--public] [--dry-run] [--force] [--json]
+pso make:resource <name> --service <spring-service> [--orchestrator <name>] [--route /customers] [--method GET|POST] [--guard jwt] [--scopes a,b] [--public] [--dry-run] [--force] [--json]
 ```
 
 ## Flags
@@ -15,6 +15,7 @@ pso make:resource <name> --service <spring-service> [--route /customers] [--meth
 | Flag | What it does |
 |---|---|
 | `--service` | Choose the owning Spring service already registered in the workspace. |
+| `--orchestrator` | See the usage line and the task guide for this option. |
 | `--route` | Set the public gateway path. |
 | `--method` | Choose the generated GET collection or POST operation. |
 | `--guard` | Name the route guard; `jwt` is the generated default. |

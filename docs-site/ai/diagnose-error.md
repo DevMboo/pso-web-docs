@@ -186,7 +186,7 @@ Diagnostic codes of this version:
 - `PSO_DUPLICATE_ID` — Duplicate … "…" (also declared in …)
 - `PSO_DUPLICATE_SERVICE` — Duplicate service "…"
 - `PSO_FEI_ORCHESTRATOR_MISSING` — … talks to orchestrator "…" but this workspace has none
-- `PSO_FEI_ORCHESTRATOR_UNKNOWN` — …: … names orchestrator "…" but the workspace's orchestrator is "…"
+- `PSO_FEI_ORCHESTRATOR_UNKNOWN` — …: … names orchestrator "…" but the workspace's … ${orchs.map((s) => 
 - `PSO_FRONTEND_CONTRACT_STALE` — …: … is from orchestrator contract …, the orchestrator is now at …
 - `PSO_FRONTEND_PATH` — Frontend "…": path must be relative and stay inside the workspace
 - `PSO_FRONTEND_PORT` — Frontend "…": port must be an integer between 1024 and 65535
@@ -233,6 +233,7 @@ Diagnostic codes of this version:
 - `PSO_SCHEMA_VERSION` — Unsupported schemaVersion … (this CLI supports 1)
 - `PSO_SERVICE_DEV` — Service "…": dev.command must be a non-empty array of strings
 - `PSO_SERVICE_MISSING` — Service "…" path "…" does not exist
+- `PSO_SERVICE_NAME` — PSO_SERVICE_PREFIX
 - `PSO_SERVICE_PATH` — Service "…": path must be relative and stay inside the workspace
 - `PSO_SERVICE_PORT` — Service "…": port must be an integer between 1024 and 65535
 - `PSO_SERVICE_PREFIX` — Service "…": …
