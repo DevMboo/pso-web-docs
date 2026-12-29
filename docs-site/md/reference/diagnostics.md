@@ -139,6 +139,11 @@ PSO_JWT_AUDIENCE
 publicKey.file
 
 
+### PSO_LAYER_DATABASE
+
+a … imports "…": the database is queried in repositories only
+
+
 ### PSO_MEI_DIRECT_URL
 
 …: … calls an absolute URL with fetch: backend calls go through usePsoContext().api (orchestrator only)
@@ -197,6 +202,11 @@ Circular provider dependency.
 ### PSO_MODULE_008
 
 Imported module not found.
+
+
+### PSO_MODULE_UNLISTED
+
+… is not in …: the service does not have it
 
 
 ### PSO_NO_SOURCE_ROOT

@@ -1,8 +1,8 @@
 # pso dev:token
 
-> Sign a development access token for the services `pso dev` starts in a workspace without pso.infra.json (level 0). Default: every scope the orchestrator's routes require, subject "dev", valid 1 hour. --service <name>: the scopes that service's own route tables use, to call it directly (Rust services)
+> Sign a development access token for the services `pso dev` starts in a workspace without pso.infra.json (level 0). Default: every scope the orchestrator's routes require, subject "dev", valid 1 hour. --service <name>: the scopes that service's own route tables use, to call it directly (Rust and NestJS services)
 
-Sign a development access token for the services `pso dev` starts in a workspace without pso.infra.json (level 0). Default: every scope the orchestrator's routes require, subject "dev", valid 1 hour. --service <name>: the scopes that service's own route tables use, to call it directly (Rust services).
+Sign a development access token for the services `pso dev` starts in a workspace without pso.infra.json (level 0). Default: every scope the orchestrator's routes require, subject "dev", valid 1 hour. --service <name>: the scopes that service's own route tables use, to call it directly (Rust and NestJS services).
 
 ## Usage
 
@@ -34,7 +34,7 @@ pso dev:token --json
 
 - Signs an ES256 access token with the workspace's development key (`.infra/identity/dev/`, created on first use, never committed): the key `pso dev` gives the services of a workspace without `pso.infra.json`.
 - By default the token carries every scope the orchestrator's routes require, for the subject `dev`, valid one hour; only the token is printed, so `TOKEN=$(pso dev:token)` captures it.
-- `--service <name>` gives the scopes that service's own route tables use instead, to call it directly on its port: the strings of `scopes = [...]` and `scopes(...)` in the `pso::routes!` tables of a Rust service (the macro keeps both equal at compile time).
+- `--service <name>` gives the scopes that service's own route tables use instead, to call it directly on its port: the strings of `scopes = [...]` and `scopes(...)` in the `pso::routes!` tables of a Rust service (the macro keeps both equal at compile time), or of `@RequireScopes(...)` in the controllers of a NestJS service.
 
 ## Verify the result
 

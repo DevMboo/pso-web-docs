@@ -7,7 +7,7 @@ Create a workspace, an orchestrator, a backend service (Spring Boot by default; 
 ## Usage
 
 ```text
-pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--crud-service <service>] | service <name> [--runtime spring-boot|dotnet|laravel|fastapi|django|rust] [--experimental] [--package com.example.name] [--db postgres|none] [--toolchain auto|native|docker] [--no-lock] | fei <name> [--orchestrator <name>] [--framework react|angular|vue] | mei <name> [--framework react|angular|vue] [--host <fei>] [--register [--public | --scopes a,b]] [--install] [--template crud|empty] [--structure legacy] [--port <1024-65535>] [--prefix /path] [--dry-run] [--force] [--json]
+pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--crud-service <service>] | service <name> [--runtime spring-boot|dotnet|laravel|fastapi|django|rust|nestjs] [--experimental] [--package com.example.name] [--db postgres|none] [--toolchain auto|native|docker] [--no-lock] | fei <name> [--orchestrator <name>] [--framework react|angular|vue] | mei <name> [--framework react|angular|vue] [--host <fei>] [--register [--public | --scopes a,b]] [--install] [--template crud|empty] [--structure legacy] [--port <1024-65535>] [--prefix /path] [--dry-run] [--force] [--json]
 ```
 
 ## Flags

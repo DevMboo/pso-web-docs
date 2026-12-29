@@ -5,7 +5,7 @@
   "files": [
     {
       "file": "ai/complete.md",
-      "sha256": "b96cb2b68a585a2177d1355e90f07754cd5b0bb3574ed824f3fd7cf1d11a6a2b",
+      "sha256": "81b8e58019b284925353b53401b72ad06a3274d1beb1a7b07c928701212488ff",
       "scopes": [
         "core",
         "architecture",
@@ -62,7 +62,7 @@
     },
     {
       "file": "ai/cli.md",
-      "sha256": "f7287da6cebd48e7423f3ae2da672fce0df7a751a20d0c34a4e1bf039d1bf232",
+      "sha256": "f7fa59a14cac57090425eb937137fb747c97fc3f3c1a8e65da4243b67b372981",
       "scopes": [
         "core",
         "cli"
@@ -86,7 +86,7 @@
     },
     {
       "file": "ai/docs-refs.md",
-      "sha256": "82dc43b437e7e56a60d76610a6576f18047474a33867e65116bd30338aefa03e",
+      "sha256": "0591a9dc55568a006ac78a7fa6d7b94ede9e1ebfafed7893e064600a275c513b",
       "scopes": [
         "core",
         "docs-refs"
@@ -178,7 +178,7 @@
     },
     {
       "file": "ai/diagnose-error.md",
-      "sha256": "594729893a4ee2e7a507a1285ad844cc8915c35c109ec834aada62491003d6bb",
+      "sha256": "f9f83940adb100e5620e40bdaf3a1d23ce1783bb053635e7664c635d724fdff5",
       "scopes": [
         "core",
         "module-routes",
@@ -206,7 +206,7 @@
     },
     {
       "file": "ai/infrastructure.md",
-      "sha256": "7dfcd17fa748610ff5b35181c10b31ee3d4515f0a90817588bd96e0c2a65847e",
+      "sha256": "274e26f4e2bfb223dee0cbbbfea44956a39a34a2026cf7d8e05b88bb0b45dfef",
       "scopes": [
         "core",
         "orchestrator",
@@ -226,7 +226,7 @@
     },
     {
       "file": "ai/native-runtimes.md",
-      "sha256": "dfdef39ac6dd204d466a919bf0cb424a3c0bb3fa8d65cfd43db6a889818c7393",
+      "sha256": "0d477263443a96e59c7b7cdcc11341df61d0bf817cebdb403dac791ca6e17557",
       "scopes": [
         "core",
         "microservices",
@@ -244,7 +244,7 @@
     },
     {
       "file": "ai/testing.md",
-      "sha256": "374c2798ec783abd1858a1f2a134767fe0edf68094fea41e34d440fb06d25b9d",
+      "sha256": "7f2fc1071004b0a357f2c2c4620942728a22679b96ede4088bcaa9c4b072f458",
       "scopes": [
         "core",
         "cli",
@@ -253,21 +253,21 @@
     },
     {
       "file": "ai/AGENTS.md",
-      "sha256": "c72fcd558f271d3c28d9c848f00ae16a99ddf46d58f8a087245ff3938ee30910",
+      "sha256": "05e046bc4147dbfbb1cf92fa30e941fd256f309b3b92ef889ed2952054ffa877",
       "scopes": [
         "complete"
       ]
     },
     {
       "file": "ai/CLAUDE.md",
-      "sha256": "39705f8b00898215803e681019c0cf3f0a03763026d3754acfe2a8725ae3ee10",
+      "sha256": "04e4e5d59d21390b528401318d319d1cd8f49cba9f53cbe78cfb0e0f5ab0b31f",
       "scopes": [
         "complete"
       ]
     },
     {
       "file": "ai/copilot-instructions.md",
-      "sha256": "37f387caf8b7fd080be28c7b4f375b92632fb396d13e99bf6ec3485ecab1df0b",
+      "sha256": "00a29e85d0235f98d7cd8ae2cecd408fc96ee6bba529afdce48ed408e4b01886",
       "scopes": [
         "complete"
       ]

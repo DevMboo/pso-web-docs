@@ -7,7 +7,7 @@ Generate a JPA entity in infrastructure/entity (layered Spring service); add its
 ## Usage
 
 ```text
-pso make:entity <name> [--service <name>] [--app <django-app>] [--dry-run] [--force] [--json]
+pso make:entity <name> [--service <name>] [--app <django-app>] [--dry-run] [--force] [--json] (NestJS: pso make:entity <module> <name>)
 ```
 
 ## Flags
