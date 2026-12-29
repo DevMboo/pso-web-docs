@@ -1873,7 +1873,7 @@ transfers over the network (nothing unless you ask for it).
   [Installation](getting-started/installation.md).
 - **Update an existing portable installation** that trusts the same key: `pso update install --package <extracted-zip>\.pso-install\packages\0.3.2.psopkg`,
   then `pso integrity check --full` and `pso java:install`. The previous version is kept side by side.
-- **You installed 0.3.2 before 2026-12-29:** its files were replaced on that day, with the same number, to include the NestJS orchestrator. `pso update install` refuses a version that is already installed (`INSTALL_EXISTS`): extract the new ZIP into a new folder and use that one. In the old files, `pso create orchestrator` creates the PSO orchestrator and does not know `--runtime pso`.
+- **You already have a 0.3.2:** its files were replaced on 2026-12-29, with the same number, to include the NestJS orchestrator, and again later that day to correct `pso release:logs`. You have the current files if the SHA-256 of your ZIP is the one in `SHA256SUMS`. `pso update install` refuses a version that is already installed (`INSTALL_EXISTS`): extract the new ZIP into a new folder and use that one. In the files of 2026-12-26, `pso create orchestrator` creates the PSO orchestrator and does not know `--runtime pso`.
 - **Roll back:** `pso update rollback` returns to the previous version; `pso update list` shows the installed versions and `pso update rollback --to <version>` selects one of them (checked against its recorded hashes first). Workspaces live outside the installation and are not touched
   by an update, a rollback or removal of the folder; migrate them separately ([migration](reference/migration.md)).
 
@@ -12945,9 +12945,9 @@ Both in `providers` (or one exported by an imported module), `@Injectable()` on 
 > Status: PARTIALLY implemented — read the limitations.
 
 > [!STATUS]
-> **Implemented and verified.** A generated NestJS orchestrator ran in development and as its container with a Spring Boot service, PostgreSQL and Keycloak, behind the edge and with mutual TLS to the service, and a React shell with a microfrontend called it from a browser.
+> **Implemented and verified.** A generated NestJS orchestrator ran in development and as its container with a Spring Boot service, PostgreSQL and Keycloak, behind the edge and with mutual TLS to the service, and a React shell with a microfrontend called it from a browser. It was also published over SSH to a disposable Linux server (systemd and nginx, a container and not an external cloud), updated and rolled back under traffic.
 >
-> **Not validated:** a deployment to a server (`pso release:deploy`) or to Kubernetes.
+> **Not validated:** a deployment to Kubernetes.
 >
 > **Not implemented:** PSO Channels, file uploads and downloads, and PSO Dispatch. The commands refuse, and an application that uses them does not start.
 
@@ -13282,6 +13282,33 @@ The container is the one of every PSO orchestrator: user `1000`, read-only file 
 | orchestrator to `catalog` | mutual TLS: `catalog` refuses a caller without a client certificate |
 
 Without an identity provider the orchestrator does not start (`PSO_SEC_MISSING`): protected routes are never opened by a missing setting.
+
+## Publish to a server
+
+The deployment is the one of every PSO application ([deploy to a VPS](operations/servers/deploy-to-a-vps.md)). The artifact holds the compiled project and its production packages:
+
+```bash
+pso docker:init --vendor                  # the PSO packages go into vendor/pso
+pso build --service gateway
+mkdir -p artifacts/gateway
+cp -r orchestrators/gateway/{dist,vendor,package.json,.npmrc} artifacts/gateway/
+(cd artifacts/gateway && npm install --omit=dev)
+tar -czf artifacts/gateway.tgz -C artifacts/gateway .
+```
+
+```ts title="deploy/gateway.deployment.pso.ts (the service)"
+service: {
+  name: "app", runtime: "node", start: ["node", "dist/main.js"], route: { path: "/" },
+  health: { readyPath: "/health/ready", timeoutSeconds: 60 }, shutdownGraceSeconds: 15,
+  env: {
+    PSO_UPSTREAM_CATALOG: "127.0.0.1:8101",       // the internalPort of the service
+    PSO_UPSTREAM_CATALOG_PREFIX: "/catalog",      // its prefix in pso.workspace.json; without it every call is a 404
+    PSO_JWT_ISSUER: "https://idp.example.com", PSO_JWT_AUDIENCE: "shop-api", PSO_JWT_JWKS_URI: "https://idp.example.com/.well-known/jwks.json",
+  },
+},
+```
+
+A Spring service counts requests by the address of its caller, and behind an orchestrator every user has the same one. Its default in `staging` and `prod` is 300 requests per minute in total: raise `PSO_RATE_LIMIT_PER_MINUTE` of the service, or the orchestrator answers `502` (`PSO_UPSTREAM_REJECTED`) above it.
 
 ## Configuration
 
@@ -32442,7 +32469,7 @@ service: { name: "catalog", runtime: "java", build: [["mvn", "-B", "-DskipTests"
   health: { readyPath: "/actuator/health", timeoutSeconds: 120 }, shutdownGraceSeconds: 30, internalPort: 21001 }
 ```
 
-The orchestrator's declaration sets `env: { CATALOG_URL: "http://127.0.0.1:21001" }`. Deploying a new catalog changes nothing in the orchestrator, and the orchestrator is neither rebuilt nor restarted. `pso release:service production restart catalog --yes` restarts one service; PSO signals only processes it started and can prove it started.
+The orchestrator's declaration sets `env: { PSO_UPSTREAM_CATALOG: "127.0.0.1:21001", PSO_UPSTREAM_CATALOG_PREFIX: "/catalog" }`. Deploying a new catalog changes nothing in the orchestrator, and the orchestrator is neither rebuilt nor restarted. `pso release:service production restart catalog --yes` restarts one service; PSO signals only processes it started and can prove it started.
 
 ## Several orchestrators on one server
 
@@ -32455,7 +32482,7 @@ deploy/backoffice.deployment.pso.ts   name: "backoffice"   domains: ["backoffice
 ```
 
 - All of them name the same `environment` (the server's), so a command takes the deployment's **name**: `pso release:deploy backoffice --yes`. With the environment's name PSO stops and lists them.
-- Each orchestrator reaches a service at its fixed port: `PSO_UPSTREAM_CATALOG=127.0.0.1:8101`.
+- Each orchestrator reaches a service at its fixed port: `PSO_UPSTREAM_CATALOG=127.0.0.1:8101`, and `PSO_UPSTREAM_CATALOG_PREFIX=/catalog` with the prefix the service has in `pso.workspace.json`. Without the prefix its calls answer `404`.
 - PSO does not read `pso.workspace.json` here. When the orchestrators share a Redis, set `PSO_CHANNELS_REDIS_PREFIX` and `RATE_LIMIT_PREFIX` in `env` for the additional ones ([several orchestrators](orchestrator/architecture.md)).
 - Two deployments with the same domain and port are refused in the plan, and so are two without a domain on one port. Two services with the same route in one deployment are refused by `pipeline:validate`.
 
@@ -32788,7 +32815,7 @@ One file per service instance and release, named `pso-<application>-<service>-<r
 - `ExecStart` is the argv array you declared, each word quoted for systemd, with an absolute program path (resolved from the agent's `PATH`). There is no shell.
 - `KillMode=control-group`, `KillSignal=SIGTERM` and `TimeoutStopSec` = your `shutdownGraceSeconds` plus a margin: systemd sends SIGTERM, waits the real grace period and only then kills. `NoNewPrivileges=yes` is set.
 - **Secrets are never in the unit file.** They are in an environment file (mode 600, in the agent's private directory) that the unit reads.
-- Output goes to the release's log file; `pso release:logs` returns the journal of the unit when the user's journal is readable, and says which source it used when it is not. Both are sanitized.
+- Output goes to the release's log file; `pso release:logs <environment> --service <name>` returns the end of that file, after the last ten systemd events of the unit (starts, crashes, restarts) when the user's journal is readable. Both are sanitized. An agent installed before this change returns only the systemd events: run `pso agent:upgrade <connection> --yes`.
 
 ## What you get
 
@@ -47018,7 +47045,8 @@ Existing workspaces and orchestrators do not change. The files of 0.3.2 were rep
 2. Nothing converts a PSO orchestrator into a NestJS one. It is not needed: both are supported.
 3. Spring services: change nothing. The Java libraries are the same and stay at `0.3.2`.
 4. A project with framework packages in `vendor/pso`: run `pso docker:init --vendor` once, or `pso docker:up --vendor`. It replaces the copy when its content changed.
-5. Microfrontends created before show an empty list with the reference CRUD, which answers a page. Create one in a scratch workspace and copy its `findAll`.
+5. Servers: `pso agent:upgrade <connection> --yes`, so that `pso release:logs --service` shows the output of an application under systemd.
+6. Microfrontends created before show an empty list with the reference CRUD, which answers a page. Create one in a scratch workspace and copy its `findAll`.
 
 ## From 0.3.0-rc.1 to 0.3.2
 
