@@ -3,7 +3,7 @@
 > The official structure of a PSO application - .infra, .app, TypeScript modules, the layered Java packages and shared - what each part owns, why the orchestrator and the microservices use different conventions, and how new projects start with a working reference CRUD.
 
 > [!STATUS]
-> **Implemented and verified.** New projects are generated in these structures by `pso create orchestrator --runtime pso` and `pso create service`, compile, pass their generated tests, and serve the reference CRUD end to end (orchestrator -> microservice -> PostgreSQL). 0.1 projects keep working in their own structure.
+> **Implemented and verified.** New projects are generated in these structures by `pso create orchestrator` and `pso create service`, compile, pass their generated tests, and serve the reference CRUD end to end (orchestrator -> microservice -> PostgreSQL). 0.1 projects keep working in their own structure.
 
 A PSO workspace has an **orchestrator** (TypeScript, the public entry point; [several](orchestrator/architecture.md) are possible) and any number of **microservices** (Spring Boot, each owning its data). Each technology follows the practices of its own ecosystem, so the two are structured differently on purpose; what they share is the PSO identity: declared routes, deny-by-default security, RFC 9457 errors, service discovery, generated infrastructure.
 
@@ -63,7 +63,7 @@ service has **no `providers` package, no `modules` package and no `.app` directo
 ```bash
 pso create workspace shop && cd shop
 pso create service catalog          # layered Spring service + reference Product CRUD + PostgreSQL (declared, provisioned by PSO)
-pso create orchestrator gateway --runtime pso     # modular orchestrator + products module bound to catalog
+pso create orchestrator gateway     # modular orchestrator + products module bound to catalog
 ```
 
 `--template empty` creates the same foundations without the example (`pso create service billing --template empty` has no database
@@ -75,7 +75,7 @@ layout for compatibility.
 - The two conventions never mix inside one project: a project with files of both is refused (`PSO_STRUCTURE_MIXED`) rather than
   half-understood. A workspace may hold a 0.1 project next to official ones.
 - PSO does not move application files. Migrating a 0.1 project is planned by `pso structure:inspect` and done by its owner.
-- Two services created with the reference CRUD both serve `/products`: `pso create orchestrator --runtime pso` then asks which one with
+- Two services created with the reference CRUD both serve `/products`: `pso create orchestrator` then asks which one with
   `--crud-service` instead of guessing. Give the second service `--template empty`, or remove its example.
 - The reference CRUD is an example of the structure, not a product catalogue to extend blindly: rename or remove it before it reaches
   production ([The reference CRUD](concepts/structure/reference-crud.md#removing-it)).

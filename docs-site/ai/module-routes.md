@@ -14,7 +14,7 @@ You are working with **PSO Web Framework**. PSO stands for Path Structure Workin
 
 ## Workspace layout (mandatory for new workspaces)
 
-`pso create workspace` creates `.infra/` (managed infrastructure: only its ignore rule until `pso infra:init`), `orchestrators/`, `services/`, `frontends/`, `frontends/modules/`, `shared/`, `docs/`, `tests/`, `pso.workspace.json` and `README.md`. The generators place projects themselves: `pso create orchestrator --runtime pso` -> `orchestrators/<name>`, `pso create service` -> `services/<name>`, `pso create fei` -> `frontends/fei-<name>`, `pso create mei` -> `frontends/modules/mei-<name>`. Never create, move or rename project directories by hand; always find a project through its `path` in `pso.workspace.json`. A flat 0.1 workspace (projects at the root, frontends under `frontend/`) stays flat: new projects follow it, and `pso structure:inspect` only proposes the moves to the standard layout.
+`pso create workspace` creates `.infra/` (managed infrastructure: only its ignore rule until `pso infra:init`), `orchestrators/`, `services/`, `frontends/`, `frontends/modules/`, `shared/`, `docs/`, `tests/`, `pso.workspace.json` and `README.md`. The generators place projects themselves: `pso create orchestrator` -> `orchestrators/<name>`, `pso create service` -> `services/<name>`, `pso create fei` -> `frontends/fei-<name>`, `pso create mei` -> `frontends/modules/mei-<name>`. Never create, move or rename project directories by hand; always find a project through its `path` in `pso.workspace.json`. A flat 0.1 workspace (projects at the root, frontends under `frontend/`) stays flat: new projects follow it, and `pso structure:inspect` only proposes the moves to the standard layout.
 
 ## Before modifying a project
 
@@ -137,7 +137,21 @@ export class UsersController {
 }
 ```
 
-The declared `path` must equal the `@RestController` prefix plus the action path, and `method` must equal the decorator.
+This is the form of the PSO orchestrator. When `pso.workspace.json` says `"framework": "nestjs"`, the controller is a NestJS one:
+
+```typescript
+import { Body, Controller, Get, Param, Post } from "@nestjs/common";
+import { check, uuid } from "@pso/nestjs";
+
+@Controller("/users")
+export class UsersController {
+  constructor(private readonly usersService: UsersService) {}
+  @Get("/:id") async findById(@Param("id", uuid()) id: string) { /* ... */ }
+  @Post("/")   async create(@Body() body: CreateUserDto) { /* body: a @Dto class, never a type import */ }
+}
+```
+
+The declared `path` must equal the controller prefix (`@RestController`, or `@Controller` in NestJS) plus the action path, and `method` must equal the decorator.
 
 ### Validation (all must hold)
 

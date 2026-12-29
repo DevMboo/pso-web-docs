@@ -14,7 +14,7 @@ You are working with **PSO Web Framework**. PSO stands for Path Structure Workin
 
 ## Workspace layout (mandatory for new workspaces)
 
-`pso create workspace` creates `.infra/` (managed infrastructure: only its ignore rule until `pso infra:init`), `orchestrators/`, `services/`, `frontends/`, `frontends/modules/`, `shared/`, `docs/`, `tests/`, `pso.workspace.json` and `README.md`. The generators place projects themselves: `pso create orchestrator --runtime pso` -> `orchestrators/<name>`, `pso create service` -> `services/<name>`, `pso create fei` -> `frontends/fei-<name>`, `pso create mei` -> `frontends/modules/mei-<name>`. Never create, move or rename project directories by hand; always find a project through its `path` in `pso.workspace.json`. A flat 0.1 workspace (projects at the root, frontends under `frontend/`) stays flat: new projects follow it, and `pso structure:inspect` only proposes the moves to the standard layout.
+`pso create workspace` creates `.infra/` (managed infrastructure: only its ignore rule until `pso infra:init`), `orchestrators/`, `services/`, `frontends/`, `frontends/modules/`, `shared/`, `docs/`, `tests/`, `pso.workspace.json` and `README.md`. The generators place projects themselves: `pso create orchestrator` -> `orchestrators/<name>`, `pso create service` -> `services/<name>`, `pso create fei` -> `frontends/fei-<name>`, `pso create mei` -> `frontends/modules/mei-<name>`. Never create, move or rename project directories by hand; always find a project through its `path` in `pso.workspace.json`. A flat 0.1 workspace (projects at the root, frontends under `frontend/`) stays flat: new projects follow it, and `pso structure:inspect` only proposes the moves to the standard layout.
 
 ## Before modifying a project
 
@@ -285,11 +285,20 @@ Layers (low to high): defaults, workspace, service, environment-file, environmen
 | hook | `src/modules/<module>/hooks/`, `src/.app/hooks/` | `*.hook.ts` |
 | dispatch | `src/dispatch/`, `src/dispatch/.../` | `*.dispatch.ts` |
 
-Mandatory for new orchestrators (`pso create orchestrator --runtime pso`). `src/main.ts` only calls `bootstrap()`; `src/shared/` holds code of no single module. A 0.1 orchestrator (`src/routes/<module>/`) keeps its layout: see the structure migration guide.
+Mandatory for new orchestrators (`pso create orchestrator`). `src/main.ts` only calls `bootstrap()`; `src/shared/` holds code of no single module. A 0.1 orchestrator (`src/routes/<module>/`) keeps its layout: see the structure migration guide.
 
 - Entry point `src/main.ts` calls `bootstrap({ appDir: __dirname })` from `@pso/http`. Do not put routing logic there.
 - The project is **compiled** with `tsc` (CommonJS, `experimentalDecorators`, `emitDecoratorMetadata`) and runs from `dist/`. Use `npm run build`, `npm run dev` or `pso dev`.
 - Relative imports in module files are extensionless (`./users.service`).
+
+## Which orchestrator
+
+Read `framework` of the orchestrator in `pso.workspace.json`. Absent: the PSO orchestrator, described below. `"nestjs"` (what `pso create orchestrator` writes): the modules, routes, DTOs, guards, middleware and filters below are the same, with these differences:
+
+- `src/main.ts` calls `startOrchestrator({ appDir: __dirname, port })` of `@pso/nestjs`.
+- `Controller`, `Get`, `Post`, `Put`, `Patch`, `Delete`, `Body`, `Param`, `Query` and `Injectable` come from `@nestjs/common`; there is no `@RestController`. `check()`, `uuid()`, `relay()` and `CurrentPrincipal` come from `@pso/nestjs`.
+- A body is `@Body() body: MyDto`, with a `@Dto` class of `@pso/http`. To pass a request on, use `relay(client, service, method, path, options)`; there is no `Upstream`.
+- Never add an `AppModule`, `nest-cli.json` or a database. Channels, Dispatch and file uploads are not available: use an orchestrator created with `--runtime pso`.
 
 ## API (from `@pso/http` and `@pso/core`)
 
@@ -408,7 +417,21 @@ export class UsersController {
 }
 ```
 
-The declared `path` must equal the `@RestController` prefix plus the action path, and `method` must equal the decorator.
+This is the form of the PSO orchestrator. When `pso.workspace.json` says `"framework": "nestjs"`, the controller is a NestJS one:
+
+```typescript
+import { Body, Controller, Get, Param, Post } from "@nestjs/common";
+import { check, uuid } from "@pso/nestjs";
+
+@Controller("/users")
+export class UsersController {
+  constructor(private readonly usersService: UsersService) {}
+  @Get("/:id") async findById(@Param("id", uuid()) id: string) { /* ... */ }
+  @Post("/")   async create(@Body() body: CreateUserDto) { /* body: a @Dto class, never a type import */ }
+}
+```
+
+The declared `path` must equal the controller prefix (`@RestController`, or `@Controller` in NestJS) plus the action path, and `method` must equal the decorator.
 
 ### Validation (all must hold)
 
@@ -808,7 +831,7 @@ Machine-readable copies of every page are available as `md/<page-id>.md` in the 
 - Downloads — `downloads/index.html`: Download PSO Web (0.3.2) for Windows x64 - the recommended portable ZIP and the experimental, Authenticode-unsigned installer - verify them, install, update and roll back.
 - Code signing policy — `downloads/code-signing-policy.html`: How PSO Web release executables are to be Authenticode-signed - current status (not signed yet), what is and is not signed, verifiable builds, manual approval of every signing request, team roles and the privacy policy.
 - Privacy policy — `downloads/privacy-policy.html`: What PSO Web transfers over the network and when - nothing unless you ask for it - what it changes on your machine, and the third-party services your own configuration can involve.
-- Build your first application — `tutorials/first-application.html`: Create a workspace with the TypeScript orchestrator and a microservice in your backend (Spring Boot, ASP.NET Core, Laravel, FastAPI or Django), both with the reference Product CRUD; read the code of each layer, start everything with PostgreSQL and Keycloak, and call the API with real tokens.
+- Build your first application — `tutorials/first-application.html`: Create a workspace with an orchestrator (NestJS or PSO) and a microservice in your backend (Spring Boot, ASP.NET Core, Laravel, FastAPI or Django), both with the reference Product CRUD; read the code of each layer, start everything with PostgreSQL and Keycloak, and call the API with real tokens.
 - Build a CRUD API — `tutorials/crud-api.html`: The generated Product CRUD from the first command to real requests - one request followed through every layer of the orchestrator and of your backend (Spring Boot, ASP.NET Core, Laravel, FastAPI or Django), how each layer enforces its rules, then lists, filters, conflicts, updates and deletes with the real answers of each backend.
 - Protect an API with JWT scopes — `tutorials/authentication.html`: How the generated Product API is protected - Keycloak declared by pso infra:init, the jwt guard in .app, public and guarded routes in ROUTES.pso.ts, the same token and scopes checked again by your backend (Spring Boot, ASP.NET Core, Laravel, FastAPI or Django) - and how to tell 401 from 403 with real answers.
 - Connect multiple services — `tutorials/multiple-services.html`: Two services with their own databases behind one orchestrator, in any backend (Spring Boot, ASP.NET Core, Laravel, FastAPI or Django); a typed client generated from a contract so one service calls the other by name, its declaration for local processes and containers, and the checks PSO runs before anything starts.
@@ -867,13 +890,14 @@ Machine-readable copies of every page are available as `md/<page-id>.md` in the 
 - NestJS controllers and providers — `orchestrator/nestjs/controllers.html`: How to write a controller, validated parameters, a body and a call to a service in the NestJS orchestrator, and what start-up refuses.
 - Generators, CRUD and frontend types with NestJS — `orchestrator/nestjs/generators-and-crud.html`: The commands that write NestJS code, a whole resource from the database to the public API, the types the frontends use, and what the generators refuse.
 - Test, run and containers with NestJS — `orchestrator/nestjs/test-and-run.html`: Test the real NestJS orchestrator with a test identity provider and a double of the services, run it with pso dev, and start its container behind the edge with mutual TLS.
+- PSO orchestrator — `orchestrator/pso/overview.html`: The original orchestrator of PSO Web, --runtime pso - what it adds to the NestJS one, how to create and run it, and when to choose it.
 - DTOs — `orchestrator/requests/dtos.html`: Data transfer classes for request bodies, how to generate them, and how @Body(Dto) validates them.
 - Validate request bodies with DTOs — `orchestrator/requests/dto-validation.html`: Declare the shape of a request once with @Dto fields, bind it with @Body(Dto), and let the orchestrator reject invalid input before your action runs. Basic to production, with real output.
 - Guards — `orchestrator/requests/guards.html`: Authentication and authorization checks that run before a route's action, including the built-in jwt guard.
 - Middleware and filters — `orchestrator/requests/middleware-and-filters.html`: Named per-route middleware that runs after the guards and exception filters that turn errors into answers - generated, wired, run and verified end to end.
 - File uploads and downloads — `orchestrator/requests/file-uploads.html`: Receive multipart uploads in the orchestrator, bind them to a DTO with @FileField, validate them while they stream, forward them to a Spring service and stream downloads back.
 - Request and response lifecycle — `orchestrator/requests/request-lifecycle.html`: The exact order in which the orchestrator handles an HTTP request, which status each stage can answer, what is logged, and how to find the stage that rejected a request.
-- Remote service clients — `orchestrator/connections/upstream-clients.html`: Forward requests to Spring Boot services with the built-in Upstream provider.
+- Remote service clients — `orchestrator/connections/upstream-clients.html`: Forward requests to services and compose their answers, with the client of the NestJS and of the PSO orchestrator.
 - Channels (real-time) — `orchestrator/connections/channels.html`: Declare WebSocket channels with decorators, register them in MODULE.pso.ts, authorize every subscription against the resource, publish typed events from any backend service (Spring Boot, ASP.NET Core, Laravel, FastAPI, Django, Rust) through Dispatch, and connect browsers with the client SDK.
 - Service contracts — `backends/service-contracts.html`: Versioned JSON contracts mirrored into each service and checked for drift - what is generated, what is validated, how to change one safely, and what contracts deliberately do not cover.
 - Service registration — `backends/service-registration.html`: How services are declared, registered and found, in development and production - the commands, their real output, the validation that runs before anything is saved, and what registration does not grant.

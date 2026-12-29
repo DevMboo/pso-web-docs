@@ -437,7 +437,7 @@ Alternatively run `node path/to/pso-web-framework/packages/cli/bin/pso.js` witho
 pso create workspace shop
 cd shop
 pso create service catalog
-pso create orchestrator gateway --runtime pso
+pso create orchestrator gateway
 pso validate
 ```
 
@@ -463,15 +463,21 @@ New projects use the [layered Java service](backends/spring/java-microservice.md
 
 Four commands, nothing to configure: no keys, no certificates, no identity provider and no Docker.
 
-```bash
+```bash tech="nestjs"
 pso create workspace shop
 cd shop
-pso create orchestrator gateway --runtime pso --install
-pso dev
+pso create orchestrator gateway
+pso dev --install
 ```
 
-> [!NOTE]
-> `--runtime pso` chooses the original PSO orchestrator, which this page shows. Without it, the command creates a [NestJS orchestrator](orchestrator/nestjs/overview.md) with the same modules, routes, commands and rules.
+```bash tech="pso"
+pso create workspace shop
+cd shop
+pso create orchestrator gateway --runtime pso
+pso dev --install
+```
+
+The orchestrator runs on **NestJS** by default, or on the original **PSO** runtime. Pick one with the selector at the top of the page ([which one?](orchestrator/architecture.md#which-orchestrator)).
 
 The orchestrator's `products` routes are protected from the start, and they stay protected. `pso dev` creates a development signing key in `.infra/identity/dev/` (never committed) and gives its public keys to every service it starts. In a second terminal, `TOKEN=$(pso dev:token)` signs a token with every scope the routes require; see [Running the environment](getting-started/running.md#4-make-a-first-authenticated-request).
 
@@ -488,7 +494,24 @@ database or token problem.
 The workspace gets the reference **Product CRUD** (a Spring service with PostgreSQL and the orchestrator module that calls it) and one
 public route of your own, `GET /reports/summary`.
 
-```pso-example
+```pso-example tech="nestjs"
+pso create workspace shop
+cd shop
+pso create service catalog
+pso create orchestrator gateway
+pso make:module reports --service gateway
+pso make:controller reports --service gateway
+pso make:route reports summary --method GET --path /summary --public --service gateway
+pso validate
+pso routes:list
+pso security:policy
+pso security:keys --generate
+pso config:validate
+pso docker:init
+pso deploy:plan --target compose
+```
+
+```pso-example tech="pso"
 pso create workspace shop
 cd shop
 pso create service catalog
@@ -770,7 +793,7 @@ An empty workspace is valid. Every other command (`create`, `make:*`, `routes:li
 }
 ```
 
-You never have to write it by hand: `pso create orchestrator gateway --runtime pso` and `pso create service catalog` add their entries and print `registered "<name>" in pso.workspace.json (port N)`.
+You never have to write it by hand: `pso create orchestrator gateway` and `pso create service catalog` add their entries and print `registered "<name>" in pso.workspace.json (port N)`.
 
 ## 4. The fields
 
@@ -850,21 +873,68 @@ Recovery is always the same: fix the file, run `pso validate`, read the first di
 
 ## 1. Command
 
-```pso-example
+```pso-example tech="nestjs"
+pso create workspace demo
+cd demo
+pso create orchestrator gateway
+pso validate
+```
+
+```pso-example tech="pso"
 pso create workspace demo
 cd demo
 pso create orchestrator gateway --runtime pso
 pso validate
 ```
 
-> [!NOTE]
-> `--runtime pso` chooses the original PSO orchestrator, which this page shows. Without it, the command creates a [NestJS orchestrator](orchestrator/nestjs/overview.md) with the same modules, routes, commands and rules.
+The orchestrator runs on **NestJS** by default, or on the original **PSO** runtime. Pick one with the selector at the top of the page ([which one?](orchestrator/architecture.md#which-orchestrator)).
 
 ## 2. What was created
 
 Real output (verified), in a workspace that has no service yet:
 
-```text evidence="verified"
+```text evidence="verified" tech="nestjs"
+$ pso create orchestrator gateway
+created    .gitignore
+created    .npmrc
+created    README.md
+created    docs/README.md
+created    docs/api/products.collection.json
+created    docs/reference-crud.md
+created    package.json
+created    src/.app/configs/.gitkeep
+created    src/.app/contracts/.gitkeep
+created    src/.app/decorators/.gitkeep
+created    src/.app/filters/.gitkeep
+created    src/.app/guards/jwt.guard.ts
+created    src/.app/interceptors/.gitkeep
+created    src/.app/middlewares/.gitkeep
+created    src/main.ts
+created    src/modules/.gitkeep
+created    src/modules/products/MODULE.pso.ts
+created    src/modules/products/contracts/product.contract.ts
+created    src/modules/products/controllers/product.controller.ts
+created    src/modules/products/dto/request/create-product.dto.ts
+created    src/modules/products/dto/request/update-product.dto.ts
+created    src/modules/products/dto/response/product-page.dto.ts
+created    src/modules/products/dto/response/product.dto.ts
+created    src/modules/products/mappers/product.mapper.ts
+created    src/modules/products/providers/product.provider.ts
+created    src/modules/products/routes/ROUTES.pso.ts
+created    src/modules/products/services/product.service.ts
+created    src/shared/.gitkeep
+created    tests/app.test.ts
+created    tests/products/product.api.test.ts
+created    tests/products/product.mapper.test.ts
+created    tests/products/product.provider.test.ts
+created    tests/security.test.ts
+created    tests/tsconfig.json
+created    tsconfig.json
+registered "gateway" in pso.workspace.json (port 3000)
+reference CRUD: module "products" bound to service "products" (no service serves /products yet: the first one created with the reference CRUD is bound automatically, or run pso crud:bind products --to <service>)
+```
+
+```text evidence="verified" tech="pso"
 $ pso create orchestrator gateway --runtime pso
 created    .gitignore
 created    README.md
@@ -903,7 +973,7 @@ reference CRUD: module "products" bound to service "products" (no service serves
 
 | Path | Purpose |
 |---|---|
-| `package.json` | scripts `build`, `dev` (build, then start with `.env` loaded if present), `start`, `typecheck`, `test`; dependencies `@pso/core`, `@pso/http`, `@pso/security` and `reflect-metadata`; `engines.node >=24` |
+| `package.json` | scripts `build`, `dev` (build, then start with `.env` loaded if present), `start`, `typecheck`, `test`; dependencies `@pso/core`, `@pso/http`, `@pso/security` and `reflect-metadata`, plus `@pso/nestjs` and the pinned `@nestjs/*` packages in a NestJS one; `engines.node >=24` |
 | `tsconfig.json` | decorators and metadata on, output to `dist`; includes `"src/.app/**/*"` because TypeScript skips dot-directories otherwise |
 | `src/main.ts` | the whole entry point |
 | `src/.app/guards/jwt.guard.ts` | `JwtGuard.create()`; the logic lives in `@pso/security` |
@@ -931,7 +1001,15 @@ The first service created with the reference CRUD binds it (`pso create service 
 
 ## 3. The entry point
 
-```typescript title="orchestrators/gateway/src/main.ts"
+```typescript tech="nestjs" title="orchestrators/gateway/src/main.ts"
+import { startOrchestrator } from "@pso/nestjs";
+
+// An endpoint exists only if a module's ROUTES.pso.ts declares it, the module is valid (MODULE.pso.ts) and the controller action matches.
+// startOrchestrator checks that, builds the NestJS application, listens, and stops cleanly on SIGINT / SIGTERM.
+void startOrchestrator({ appDir: __dirname, port: 3000 });
+```
+
+```typescript tech="pso" title="orchestrators/gateway/src/main.ts"
 import "reflect-metadata";
 import { resolve } from "node:path";
 import { bootstrap, log, shutdownOnSignals, StartupError } from "@pso/http";
@@ -946,9 +1024,9 @@ bootstrap({ appDir: __dirname, workspaceFile: process.env["PSO_WORKSPACE"] ?? re
   });
 ```
 
-Line by line: `bootstrap()` does everything; the `.then` installs the shutdown handlers (on `SIGINT` or `SIGTERM`: stop accepting connections, let running requests finish within the grace period, release background work, exit 0; if that has not finished after the grace period plus the cleanup time, the process is ended with exit code 1: see [Runtime lifecycle](concepts/runtime-lifecycle.md)); the `.catch` turns a start-up failure into one log line and a non-zero exit, so a process manager sees it.
+`startOrchestrator()` (NestJS) and `bootstrap()` (PSO) do the same work. In the PSO file, line by line: `bootstrap()` does everything; the `.then` installs the shutdown handlers (on `SIGINT` or `SIGTERM`: stop accepting connections, let running requests finish within the grace period, release background work, exit 0; if that has not finished after the grace period plus the cleanup time, the process is ended with exit code 1: see [Runtime lifecycle](concepts/runtime-lifecycle.md)); the `.catch` turns a start-up failure into one log line and a non-zero exit, so a process manager sees it.
 
-## 4. What `bootstrap()` does
+## 4. What happens at start-up
 
 1. Reads the logging, limits and security configuration; an invalid value stops the start.
 2. Detects the structure of the build (`dist/.app` and `dist/modules`; a build that mixes it with the 0.1 `dist/routes` is refused), discovers the modules and validates them with the same rules as `pso validate`.
@@ -1000,12 +1078,13 @@ HTTP 200 application/json; charset=utf-8
 
 | You want | Do |
 |---|---|
-| no example module | `pso create orchestrator gateway --runtime pso --template empty` |
+| no example module | add `--template empty` |
+| the original PSO orchestrator | add `--runtime pso` |
 | the module bound to a specific service | `--crud-service <service>`, or later `pso crud:bind products --to <service>` |
 | another port | `PORT=4000 npm run dev` (and update `pso.workspace.json` so other tools agree) |
 | more detail while developing | `PSO_LOG_LEVEL=debug npm run dev` |
 | plain text without colour | `NO_COLOR=1 npm run dev` |
-| the 0.1 layout (`src/routes/`) | `--structure legacy --template empty` |
+| the 0.1 layout (`src/routes/`), PSO orchestrator only | `--structure legacy --template empty` |
 
 ## 8. Common mistakes
 
@@ -1209,7 +1288,17 @@ The first row was reproduced while writing [Build a CRUD API](tutorials/crud-api
 
 ## 1. Command
 
-```pso-example
+```pso-example tech="nestjs"
+pso create workspace demo
+cd demo
+pso create orchestrator gateway
+pso create service catalog
+pso make:resource customer --service catalog --route /customers --scopes customers:read
+pso validate
+pso routes:list
+```
+
+```pso-example tech="pso"
 pso create workspace demo
 cd demo
 pso create orchestrator gateway --runtime pso
@@ -1261,7 +1350,23 @@ export default defineRoutes({
 });
 ```
 
-```typescript title="orchestrators/gateway/src/modules/customer/controllers/customer.controller.ts"
+```typescript tech="nestjs" title="orchestrators/gateway/src/modules/customer/controllers/customer.controller.ts"
+import { Controller, Get, Query } from "@nestjs/common";
+import { relay } from "@pso/nestjs";
+import { UpstreamClient } from "@pso/http";
+
+@Controller("/customers")
+export class CustomerController {
+  constructor(private readonly services: UpstreamClient) {}
+
+  @Get("/")
+  async findAll(@Query() query: Record<string, unknown>) {
+    return relay(this.services, "catalog", "GET", "/customers", { query, credentials: "caller" });
+  }
+}
+```
+
+```typescript tech="pso" title="orchestrators/gateway/src/modules/customer/controllers/customer.controller.ts"
 import { Controller, RestController, Get, Req, Res, Upstream } from "@pso/http";
 import { IncomingMessage, ServerResponse } from "node:http";
 
@@ -1325,7 +1430,7 @@ class CustomerViewSet(viewsets.ViewSet):
         return Response([])
 ```
 
-The three orchestrator files cooperate: the controller implements, `ROUTES.pso.ts` exposes, `MODULE.pso.ts` composes. The action forwards to the `catalog` service through the injected `Upstream` provider, and `metadata.service` must match the service it forwards to. The service's controller enforces the same scope again, so bypassing the orchestrator gains nothing.
+The three orchestrator files cooperate: the controller implements, `ROUTES.pso.ts` exposes, `MODULE.pso.ts` composes. The action forwards to the `catalog` service through the injected client (`relay()` in NestJS, `Upstream` in PSO) provider, and `metadata.service` must match the service it forwards to. The service's controller enforces the same scope again, so bypassing the orchestrator gains nothing.
 
 ## 4. Call it, and read every answer
 
@@ -1407,7 +1512,7 @@ Read it from the top: a `WARN` line says **why** a request was refused (`reason=
 
 1. The route registry matched `GET /customers`.
 2. The JWT was verified and the scope `customers:read` found.
-3. `CustomerController.findAll` ran and called `Upstream.forward(req, res, "catalog")`.
+3. `CustomerController.findAll` ran and called `catalog`: `relay(...)` in NestJS, `Upstream.forward(req, res, "catalog")` in PSO.
 4. `catalog` is declared in the workspace at its declared port, but nothing answered: the connection was refused, so the framework answered `503` with the stable code `PSO_UPSTREAM_UNAVAILABLE`.
 
 For the full order of stages see [Request and response lifecycle](orchestrator/requests/request-lifecycle.md).
@@ -1923,13 +2028,13 @@ Questions about this policy: open an issue in the project's repository.
 
 # Build your first application
 
-> Create a workspace with the TypeScript orchestrator and a microservice in your backend (Spring Boot, ASP.NET Core, Laravel, FastAPI or Django), both with the reference Product CRUD; read the code of each layer, start everything with PostgreSQL and Keycloak, and call the API with real tokens.
+> Create a workspace with an orchestrator (NestJS or PSO) and a microservice in your backend (Spring Boot, ASP.NET Core, Laravel, FastAPI or Django), both with the reference Product CRUD; read the code of each layer, start everything with PostgreSQL and Keycloak, and call the API with real tokens.
 
 In this tutorial you build a small but complete application: a public API that creates, lists, updates and deletes products,
 protected by tokens, backed by PostgreSQL. It takes about fifteen minutes, most of it waiting for images to build the first time.
 
-Pick your backend with the selector at the top of the page. Every example that depends on it changes with it; the rest is the same
-for every backend, because the orchestrator in front of it is always the same TypeScript project.
+Pick your orchestrator (NestJS or PSO) and your backend with the selectors at the top of the page. Every example that depends on them
+changes with them; the rest is the same for every choice, because both orchestrators follow the same declarations.
 
 ```architecture title="What you will build"
 client (client) # curl, Studio or your frontend
@@ -1971,34 +2076,37 @@ Run these commands in a directory where a new `shop` folder may be created.
 pso create workspace shop
 cd shop
 pso create service catalog
-pso create orchestrator gateway --runtime pso
 ```
 
 ```bash tech="dotnet"
 pso create workspace shop
 cd shop
 pso create service catalog --runtime dotnet
-pso create orchestrator gateway --runtime pso
 ```
 
 ```bash tech="laravel"
 pso create workspace shop
 cd shop
 pso create service catalog --runtime laravel
-pso create orchestrator gateway --runtime pso
 ```
 
 ```bash tech="fastapi"
 pso create workspace shop
 cd shop
 pso create service catalog --runtime fastapi
-pso create orchestrator gateway --runtime pso
 ```
 
 ```bash tech="django"
 pso create workspace shop
 cd shop
 pso create service catalog --runtime django
+```
+
+```bash tech="nestjs"
+pso create orchestrator gateway
+```
+
+```bash tech="pso"
 pso create orchestrator gateway --runtime pso
 ```
 
@@ -2658,41 +2766,44 @@ client (client)
 pso create workspace shop
 cd shop
 pso create service catalog
-pso create orchestrator gateway --runtime pso
 ```
 
 ```bash tech="dotnet"
 pso create workspace shop
 cd shop
 pso create service catalog --runtime dotnet
-pso create orchestrator gateway --runtime pso
 ```
 
 ```bash tech="laravel"
 pso create workspace shop
 cd shop
 pso create service catalog --runtime laravel
-pso create orchestrator gateway --runtime pso
 ```
 
 ```bash tech="fastapi"
 pso create workspace shop
 cd shop
 pso create service catalog --runtime fastapi
-pso create orchestrator gateway --runtime pso
 ```
 
 ```bash tech="django"
 pso create workspace shop
 cd shop
 pso create service catalog --runtime django
+```
+
+```bash tech="nestjs"
+pso create orchestrator gateway
+```
+
+```bash tech="pso"
 pso create orchestrator gateway --runtime pso
 ```
 
 ## 2. One request, layer by layer
 
 Follow `POST /products` with a token that holds `products:write`. The first four layers are the orchestrator, the same for every
-backend; the last four are your service.
+backend and almost the same in NestJS and PSO; the last four are your service.
 
 ### The orchestrator
 
@@ -2709,7 +2820,15 @@ missing token is `401`, a missing scope `403`, before any code of the module run
 **2. The controller** validates the body against its DTO (unknown properties, types, lengths, the money format: a `400` lists every
 field at fault) and answers `201` with a `Location` header:
 
-```ts title="orchestrators/gateway/src/modules/products/controllers/product.controller.ts"
+```ts tech="nestjs" title="orchestrators/gateway/src/modules/products/controllers/product.controller.ts"
+  @Post("/")
+  async create(@Body() body: CreateProductDto) {
+    const product = await this.products.create(body);
+    return created(product, `/products/${product.id}`);
+  }
+```
+
+```ts tech="pso" title="orchestrators/gateway/src/modules/products/controllers/product.controller.ts"
   @Post("/")
   async create(@Body(CreateProductDto) body: CreateProductDto) {
     const product = await this.products.create(body);
@@ -3329,7 +3448,7 @@ scopes declared; add the model, the business rules and the queries by following 
 | editing a migration after it ran | Flyway refuses to start (checksum mismatch); EF Core, Laravel, Alembic and Django do not run it again, so the change never reaches the database | add the next migration with `pso make:migration` |
 | checking uniqueness only in code | two simultaneous requests both pass the check | keep the unique constraint and translate its violation, as step 6 does |
 | calling `catalog` directly from a client | `401` without a token; the public API is the orchestrator | call the orchestrator; Studio labels direct requests as diagnostics |
-| a second service also created with the reference CRUD | `pso create orchestrator --runtime pso` asks which one with `--crud-service` | create it with `--template empty`, or remove its example |
+| a second service also created with the reference CRUD | `pso create orchestrator` asks which one with `--crud-service` | create it with `--template empty`, or remove its example |
 | `curl -k` to get past TLS | it works, and hides a real certificate problem | `--cacert .infra/ca/local/ca.crt` (and `--ssl-no-revoke` with Windows `curl.exe`) |
 
 ## Next steps
@@ -3361,39 +3480,41 @@ requests as two development users with different scopes. Choose your backend wit
 pso create workspace shop
 cd shop
 pso create service catalog
-pso create orchestrator gateway --runtime pso
-pso infra:init --identity keycloak --runtime docker --users "ana,bob:products:read"
 ```
 
 ```bash tech="dotnet"
 pso create workspace shop
 cd shop
 pso create service catalog --runtime dotnet
-pso create orchestrator gateway --runtime pso
-pso infra:init --identity keycloak --runtime docker --users "ana,bob:products:read"
 ```
 
 ```bash tech="laravel"
 pso create workspace shop
 cd shop
 pso create service catalog --runtime laravel
-pso create orchestrator gateway --runtime pso
-pso infra:init --identity keycloak --runtime docker --users "ana,bob:products:read"
 ```
 
 ```bash tech="fastapi"
 pso create workspace shop
 cd shop
 pso create service catalog --runtime fastapi
-pso create orchestrator gateway --runtime pso
-pso infra:init --identity keycloak --runtime docker --users "ana,bob:products:read"
 ```
 
 ```bash tech="django"
 pso create workspace shop
 cd shop
 pso create service catalog --runtime django
+```
+
+```bash tech="nestjs"
+pso create orchestrator gateway
+```
+
+```bash tech="pso"
 pso create orchestrator gateway --runtime pso
+```
+
+```bash
 pso infra:init --identity keycloak --runtime docker --users "ana,bob:products:read"
 ```
 
@@ -3668,7 +3789,6 @@ pso create workspace shop
 cd shop
 pso create service catalog
 pso create service orders --template empty --db postgres
-pso create orchestrator gateway --runtime pso
 ```
 
 ```bash tech="dotnet"
@@ -3676,7 +3796,6 @@ pso create workspace shop
 cd shop
 pso create service catalog --runtime dotnet
 pso create service orders --runtime dotnet --template empty --db postgres
-pso create orchestrator gateway --runtime pso
 ```
 
 ```bash tech="laravel"
@@ -3684,7 +3803,6 @@ pso create workspace shop
 cd shop
 pso create service catalog --runtime laravel
 pso create service orders --runtime laravel --template empty --db postgres
-pso create orchestrator gateway --runtime pso
 ```
 
 ```bash tech="fastapi"
@@ -3692,7 +3810,6 @@ pso create workspace shop
 cd shop
 pso create service catalog --runtime fastapi
 pso create service orders --runtime fastapi --template empty --db postgres
-pso create orchestrator gateway --runtime pso
 ```
 
 ```bash tech="django"
@@ -3700,11 +3817,18 @@ pso create workspace shop
 cd shop
 pso create service catalog --runtime django
 pso create service orders --runtime django --template empty --db postgres
+```
+
+```bash tech="nestjs"
+pso create orchestrator gateway
+```
+
+```bash tech="pso"
 pso create orchestrator gateway --runtime pso
 ```
 
 `catalog` starts with the reference Product CRUD. `orders` starts empty (`--template empty`) with a PostgreSQL database of its own
-(`--db postgres`). Why empty: two services with the reference CRUD would both serve `/products`, and `pso create orchestrator --runtime pso` would
+(`--db postgres`). Why empty: two services with the reference CRUD would both serve `/products`, and `pso create orchestrator` would
 ask which one its `products` module calls (`--crud-service`) instead of guessing.
 
 Each service gets the next free port, recorded in `pso.workspace.json`:
@@ -4526,8 +4650,9 @@ synchronous HTTP instead ([HTTP or Dispatch?](concepts/choices/http-or-dispatch.
 In this tutorial you build one small flow. `POST /orders` on an orchestrator **publishes** `orders.placed`. A **consumer** in the
 same orchestrator handles it and publishes `orders.confirmed`. Then you make the handler fail on purpose, to see retries and the
 dead-letter channel. Last, a service in **your backend** consumes the same event in its own consumer group. Pick the backend with
-the selector at the top of the page. Steps 1 to 7 are the same for every backend, because the orchestrator is always the same
-TypeScript project.
+the selector at the top of the page. Steps 1 to 7 are the same for every backend. They use the
+[PSO orchestrator](orchestrator/pso/overview.md) (`--runtime pso`), because the NestJS one has no Dispatch yet; a service publishes and
+consumes events in either workspace.
 
 ```architecture title="What you will build"
 client (client) # curl with a development token
@@ -7401,9 +7526,9 @@ HTTP code lives in modules, `src/modules/<module>/`. Every module needs both `MO
 | hook | `src/modules/<module>/hooks/`, `src/.app/hooks/` | `*.hook.ts` |
 | dispatch | `src/dispatch/`, `src/dispatch/.../` | `*.dispatch.ts` |
 
-Mandatory for new orchestrators (`pso create orchestrator --runtime pso`). `src/main.ts` only calls `bootstrap()`; `src/shared/` holds code of no single module. A 0.1 orchestrator (`src/routes/<module>/`) keeps its layout: see the structure migration guide.
+Mandatory for new orchestrators (`pso create orchestrator`). `src/main.ts` only calls `bootstrap()`; `src/shared/` holds code of no single module. A 0.1 orchestrator (`src/routes/<module>/`) keeps its layout: see the structure migration guide.
 
-A generated orchestrator already has every directory of the structure (`pso create orchestrator gateway --runtime pso --template empty`; the
+A generated orchestrator already has every directory of the structure (`pso create orchestrator gateway --template empty`; the
 default template adds the `products` module):
 
 ```text evidence="expected"
@@ -8237,7 +8362,7 @@ The orchestrator validates the token, and every Spring service validates it agai
 > The official structure of a PSO application - .infra, .app, TypeScript modules, the layered Java packages and shared - what each part owns, why the orchestrator and the microservices use different conventions, and how new projects start with a working reference CRUD.
 
 > [!STATUS]
-> **Implemented and verified.** New projects are generated in these structures by `pso create orchestrator --runtime pso` and `pso create service`, compile, pass their generated tests, and serve the reference CRUD end to end (orchestrator -> microservice -> PostgreSQL). 0.1 projects keep working in their own structure.
+> **Implemented and verified.** New projects are generated in these structures by `pso create orchestrator` and `pso create service`, compile, pass their generated tests, and serve the reference CRUD end to end (orchestrator -> microservice -> PostgreSQL). 0.1 projects keep working in their own structure.
 
 A PSO workspace has an **orchestrator** (TypeScript, the public entry point; [several](orchestrator/architecture.md) are possible) and any number of **microservices** (Spring Boot, each owning its data). Each technology follows the practices of its own ecosystem, so the two are structured differently on purpose; what they share is the PSO identity: declared routes, deny-by-default security, RFC 9457 errors, service discovery, generated infrastructure.
 
@@ -8297,7 +8422,7 @@ service has **no `providers` package, no `modules` package and no `.app` directo
 ```bash
 pso create workspace shop && cd shop
 pso create service catalog          # layered Spring service + reference Product CRUD + PostgreSQL (declared, provisioned by PSO)
-pso create orchestrator gateway --runtime pso     # modular orchestrator + products module bound to catalog
+pso create orchestrator gateway     # modular orchestrator + products module bound to catalog
 ```
 
 `--template empty` creates the same foundations without the example (`pso create service billing --template empty` has no database
@@ -8309,7 +8434,7 @@ layout for compatibility.
 - The two conventions never mix inside one project: a project with files of both is refused (`PSO_STRUCTURE_MIXED`) rather than
   half-understood. A workspace may hold a 0.1 project next to official ones.
 - PSO does not move application files. Migrating a 0.1 project is planned by `pso structure:inspect` and done by its owner.
-- Two services created with the reference CRUD both serve `/products`: `pso create orchestrator --runtime pso` then asks which one with
+- Two services created with the reference CRUD both serve `/products`: `pso create orchestrator` then asks which one with
   `--crud-service` instead of guessing. Give the second service `--template empty`, or remove its example.
 - The reference CRUD is an example of the structure, not a product catalogue to extend blindly: rename or remove it before it reaches
   production ([The reference CRUD](concepts/structure/reference-crud.md#removing-it)).
@@ -8468,7 +8593,7 @@ and may return a different result.
 > [!STATUS]
 > **Implemented and verified.** Generated by the distributed CLI into a new workspace, built, started with real PostgreSQL and the identity provider in Docker, and called through the orchestrator and directly: every status below was observed, the data survived a restart, and the generated tests pass.
 
-`pso create service catalog` generates a working Product API in the layered Java structure; `pso create orchestrator gateway --runtime pso` generates
+`pso create service catalog` generates a working Product API in the layered Java structure; `pso create orchestrator gateway` generates
 the matching `products` module and binds it to the service that serves `/products`. Both are **examples to keep or remove**: nothing
 in the framework depends on them, and `--template empty` creates the same projects without them.
 
@@ -8807,7 +8932,7 @@ By the end of this page you will have a **products API** running on your machine
 
 > [!NOTE]
 > This tutorial builds the CRUD **by hand, piece by piece**, in the 0.1 layout (`--structure legacy --template empty`), to show what each
-> file does. New projects get a complete CRUD generated in the official structure: `pso create service` and `pso create orchestrator --runtime pso`
+> file does. New projects get a complete CRUD generated in the official structure: `pso create service` and `pso create orchestrator`
 > ([the reference CRUD](concepts/structure/reference-crud.md)), or `pso make:crud` for another resource.
 
 Everything here was run, in this order, on an empty folder. Output marked **Verified output** is copied from that run. Where a block is not from the run, it says so.
@@ -11742,8 +11867,6 @@ This page compares approaches at a high level. For individual decisions with con
 
 The orchestrator is the public entry point of a workspace: services are reached only through it. Most workspaces have one; [several](#several-orchestrators-in-one-workspace) are possible. It validates tokens, applies route policy and forwards to services. It holds **no domain logic**; that belongs in the microservices.
 
-This page and the ones beside it show the original PSO orchestrator (`--runtime pso`). `pso create orchestrator` without that option creates a [NestJS orchestrator](orchestrator/nestjs/overview.md), which follows the same rules.
-
 New projects use the [official modular structure](concepts/structure/typescript-orchestrator.md). Existing 0.1 projects keep their `src/routes/` layout; [structure inspection](concepts/structure/structure-migration.md) plans a migration without moving files.
 
 ```tree title="The orchestrator source layout"
@@ -11772,6 +11895,29 @@ gateway/
   dist/  # generated: compiled output, what actually runs
 ```
 
+## Which orchestrator
+
+There are two, and the reader's selector at the top of the page chooses which one the examples of this documentation show:
+
+```bash tech="nestjs"
+pso create orchestrator gateway
+```
+
+```bash tech="pso"
+pso create orchestrator gateway --runtime pso
+```
+
+| | [NestJS](orchestrator/nestjs/overview.md) (default) | [PSO](orchestrator/pso/overview.md) (`--runtime pso`) |
+|---|---|---|
+| controllers and injection | NestJS 12, `@nestjs/common` | `@pso/http` |
+| modules, routes, scopes, DTOs, problems, limits | the same: `MODULE.pso.ts`, `ROUTES.pso.ts`, `@pso/security`, `@pso/http` | the same |
+| generators, reference CRUD, frontend types | yes | yes |
+| `pso dev`, tests, container, mutual TLS | yes | yes |
+| [Channels](orchestrator/connections/channels.md), [file uploads](orchestrator/requests/file-uploads.md), [Dispatch](dispatch/overview.md) in the orchestrator | not yet | yes |
+| the 0.1 layout (`--structure legacy`) | no | yes |
+
+Choose NestJS when your team knows it or wants its controllers and injection. Choose PSO when the orchestrator itself needs real-time channels, file transfer or events. A workspace may have both kinds.
+
 ## What it is responsible for
 
 | Responsibility | How |
@@ -11779,10 +11925,10 @@ gateway/
 | deciding what is reachable | the `ROUTES.pso.ts` registries; anything else is `404` |
 | authenticating and authorising | JWT guard, scopes and roles per route |
 | protecting itself and the services | body, header and connection limits, rate limiting, request timeouts |
-| forwarding | `Upstream.forward` or `UpstreamClient` to a declared service, with header hygiene and caller credentials only when requested |
+| forwarding | `UpstreamClient` (and `Upstream.forward` in the PSO orchestrator) to a declared service, with header hygiene and caller credentials only when requested |
 | answering consistently | RFC 9457 problems with stable codes and a correlation id |
 | being observable | logs, metrics, traces ([logging](operations/observability/logging.md), [observability](operations/observability/observability.md)) |
-| validating the bodies it owns | `@Body(Dto)` ([DTO validation](orchestrator/requests/dto-validation.md)) |
+| validating the bodies it owns | `@Dto` classes ([DTO validation](orchestrator/requests/dto-validation.md)) |
 
 ## What it is not responsible for
 
@@ -11792,7 +11938,7 @@ Business rules, persistence, and anything that must survive a restart. If you fi
 
 - **Compiled TypeScript.** Decorators and constructor metadata cannot run directly in Node, so the orchestrator is built with `tsc` (CommonJS, `experimentalDecorators`, `emitDecoratorMetadata`). `npm run dev` and `pso dev` compile and then start `dist/main.js`.
 - **Declared exposure.** Only routes declared in `ROUTES.pso.ts` of a valid module exist ([Routing](orchestrator/routes.md)).
-- **Framework-owned runtime.** `@pso/http` provides decorators, `defineRoutes`, dependency injection, the HTTP server, the proxy, rate limiting and logging. `@pso/core` provides `defineModule`, validation and discovery.
+- **Framework-owned runtime.** `@pso/http` provides `defineRoutes`, DTO rules, calls to services, rate limiting and logging. Controllers and dependency injection come from NestJS or from `@pso/http` itself. `@pso/core` provides `defineModule`, validation and discovery.
 - **Declared upstreams.** Services come from `pso.workspace.json` in development and from `PSO_UPSTREAM_<NAME>=host:port` in production; there is no port scanning.
 - **Secure service connections.** The infrastructure engine configures TLS and optional mutual TLS from declarations; the orchestrator and Spring services check identity and access independently ([security and certificates](operations/engine/security-and-certificates.md)).
 - **Stateless.** Any instance can serve any request, which is what lets you run several behind a load balancer.
@@ -11834,8 +11980,8 @@ Every stage that can refuse a request has its own status and code; see [Request 
 A workspace may declare any number of orchestrators, for example a public API and a back office with other routes, scopes and limits. Several *instances* of one orchestrator are a different thing: they are replicas of the same API and need no second project.
 
 ```bash
-pso create orchestrator gateway --runtime pso
-pso create orchestrator backoffice --runtime pso
+pso create orchestrator gateway
+pso create orchestrator backoffice --runtime pso   # each one is NestJS or PSO, as you need
 pso create fei admin --orchestrator backoffice
 ```
 
@@ -11873,29 +12019,37 @@ The Redis names are given by `pso dev`, `pso docker:up`, `pso docker:init` and `
 
 > The whole entry point, what bootstrap() does step by step, its options, what it logs on success and on failure, and which environment variables it reads.
 
-```typescript title="src/main.ts"
+```typescript tech="nestjs" title="src/main.ts"
+import { startOrchestrator } from "@pso/nestjs";
+
+void startOrchestrator({ appDir: __dirname, port: 3000 });
+```
+
+```typescript tech="pso" title="src/main.ts"
 import "reflect-metadata";
 import { bootstrap } from "@pso/http";
 
 bootstrap({ appDir: __dirname });
 ```
 
-That is the essential entry point (the generated file also wires a workspace file path and shutdown handling, see [First orchestrator](getting-started/first-orchestrator.md)).
+That is the essential entry point (the generated PSO file also wires a workspace file path and shutdown handling; `startOrchestrator` does that itself. See [First orchestrator](getting-started/first-orchestrator.md)).
 
-## What `bootstrap()` does
+## What happens at start-up
 
-The steps, in the order the framework performs and logs them (security and telemetry initialisation are reported by their own log lines before the listener line):
+`startOrchestrator()` and `bootstrap()` take the same steps, in the order the framework performs and logs them (security and telemetry initialisation are reported by their own log lines before the listener line):
 
 1. Reads the effective configuration (variables, `PSO_CFG_*`, `pso.config*.json`), including logging and HTTP limits. An invalid value stops start-up.
 2. Loads the named guards, middleware, filters and interceptors from the compiled app directory (`.app/guards/`, `.app/middlewares/`, `.app/filters/`, `.app/interceptors/`), including module-local ones (`modules/<module>/guards/`).
 3. Loads every `modules/<module>/MODULE.pso.js` and its `routes/ROUTES.pso.js`. Controller files (`modules/<module>/controllers/`) are reached only through a module's `controllers`; an undeclared controller is never loaded. A 0.1 project keeps `routes/<module>/` ([compatibility](concepts/structure/structure-migration.md)).
 4. Builds the neutral model and runs the **same validator** as `pso validate`. Any error aborts start-up with a `StartupError` and nothing listens.
 5. Initialises security (JWT keys, JWKS); a configuration problem stops start-up.
-6. Constructs providers and controllers through the dependency container, and registers the business validators of DTOs.
+6. Constructs providers and controllers through the dependency container (that of NestJS, or that of `@pso/http`), and registers the business validators of DTOs.
 7. Registers only the validated routes, plus the framework `health` module.
-8. Starts rate limiting, telemetry and, if enabled, Dispatch; then listens on `HOST:PORT` with request timeouts and a connection limit.
+8. Starts rate limiting, telemetry and, in the PSO orchestrator and if enabled, Dispatch; then listens on `HOST:PORT` with request timeouts and a connection limit.
 
-## Options
+## Options of `bootstrap()`
+
+The NestJS `startOrchestrator()` takes `appDir`, `port` (the default when `PORT` is not set), `projectDir` and `workspaceFile`.
 
 | Option | Meaning |
 |---|---|
@@ -12118,14 +12272,14 @@ Each entry supports: `method`, `path` (the full public path), `controller`, `act
 
 ## What is validated
 
-The same validator runs in `pso validate` (on the AST, executing nothing) and in `bootstrap()` (on decorator metadata). Any error stops start-up and **no route is activated**:
+The same validator runs in `pso validate` (on the AST, executing nothing) and at start-up (on decorator metadata). Any error stops start-up and **no route is activated**:
 
 1. the controller is declared in `MODULE.pso.ts`;
 2. the route is declared in `ROUTES.pso.ts`;
 3. the controller action exists;
 4. the action has an HTTP decorator;
 5. the declared method matches the decorator;
-6. the declared path equals the `@RestController` prefix plus the action path;
+6. the declared path equals the controller prefix (`@Controller("/users")` in NestJS, `@RestController("/users")` in PSO) plus the action path;
 7. constructor dependencies resolve;
 8. the security policy is satisfied (deny by default; a declaration can never weaken a guard);
 9. there are no duplicate or conflicting routes (`/users/:id` and `/users/:userId` collide);
@@ -12179,7 +12333,7 @@ contract: present
 handlers: services/catalog/src/main/java/com/pso/catalog/application/rest/ProductController.java
 ```
 
-Note that the public route's path is the **controller prefix plus the action path**: a module whose controller has `@RestController("/reports")` and an action `@Get("/summary")` is served at `/reports/summary`, and `make:route --path /summary` is relative to the prefix.
+Note that the public route's path is the **controller prefix plus the action path**: a module whose controller has the prefix `/reports` and an action `@Get("/summary")` is served at `/reports/summary`, and `make:route --path /summary` is relative to the prefix.
 
 How each kind of request is answered (expected; full bodies on [First endpoint](getting-started/first-endpoint.md)):
 
@@ -12204,7 +12358,7 @@ How each kind of request is answered (expected; full bodies on [First endpoint](
 | several guards (all must pass) | `guards: ["jwt", "orders-key"]` |
 | middleware or a filter for one route | `middleware: ["audit"]`, `filters: ["conflict"]` ([guide](orchestrator/requests/middleware-and-filters.md)) |
 | a versioned path | `version` ("served under /v<version>", as documented in the route entry type; confirm with `pso routes:list` for your route) |
-| the gateway to forward | `metadata: { service: "catalog" }` and an action that calls `Upstream.forward` |
+| the gateway to forward | `metadata: { service: "catalog" }` and an action that calls it ([controllers](orchestrator/controllers.md)) |
 
 ## Troubleshooting
 
@@ -12224,7 +12378,7 @@ How each kind of request is answered (expected; full bodies on [First endpoint](
 A route that forwards names one service; a route whose action builds its response from several services names all of them:
 
 ```ts
-metadata: { service: "catalog" }                              // Upstream.forward
+metadata: { service: "catalog" }                              // relay(), or Upstream.forward
 metadata: { services: ["customers", "orders", "catalog"] }    // UpstreamClient
 ```
 
@@ -12260,6 +12414,31 @@ The path appears in the declaration and on the controller on purpose: the declar
 > Decorated classes that implement endpoints - the decorators, what an action may return or throw, the real answers for each case, and how a controller relates to the registry and to services.
 
 ```ts
+// users-nestjs/controllers/users.controller.ts
+import { Body, Controller, Delete, Get, Param, Post } from "@nestjs/common";
+import { UsersService } from "../services/users.service";
+import { CreateUserDto } from "../dto/request/create-user.dto";
+
+@Controller("/users")
+export class UsersController {
+  constructor(private readonly usersService: UsersService) {}
+
+  @Get("/")
+  async findAll() { return this.usersService.findAll(); }
+
+  @Get("/:id")
+  async findById(@Param("id") id: string) { return this.usersService.findById(id); }
+
+  @Post("/")
+  async create(@Body() dto: CreateUserDto) { return this.usersService.create(dto); }
+
+  // decorated but NOT declared in ROUTES.pso.ts: must never become an endpoint
+  @Delete("/:id")
+  async remove(@Param("id") id: string) { return this.usersService.remove(id); }
+}
+```
+
+```ts
 // users/controllers/users.controller.ts
 import { Controller, RestController, Get, Post, Delete, Param, Body } from "@pso/http";
 import { UsersService } from "../services/users.service";
@@ -12285,21 +12464,24 @@ export class UsersController {
 }
 ```
 
-| Decorator | Where | Meaning |
+| | NestJS (`@nestjs/common`) | PSO (`@pso/http`) |
 |---|---|---|
-| `@Controller()` | class | marks the class as a controller; **exposes nothing** |
-| `@RestController("/users")` | class | path prefix of every action |
-| `@Get("/")`, `@Post("/")`, `@Put`, `@Patch`, `@Delete` | method | HTTP method and path relative to the prefix |
-| `@Param("id")`, `@Query("page")` | parameter | path / query value (a string; add a second argument such as `{ type: "integer", min: 1 }` to convert and check it) |
-| `@Body()` | parameter | JSON body as parsed (size-limited, no schema validation) |
-| `@Body(CreateUserDto)` | parameter | JSON body validated against a `@Dto` class before the action runs ([guide](orchestrator/requests/dto-validation.md)) |
-| `@Req()`, `@Res()` | parameter | Node request / response (used with `Upstream.forward`) |
+| class and path prefix (**exposes nothing**) | `@Controller("/users")` | `@Controller()` and `@RestController("/users")` |
+| method and path | `@Get("/")`, `@Post`, `@Put`, `@Patch`, `@Delete` | the same names |
+| path or query value, as text | `@Param("id")`, `@Query("page")` | the same |
+| the same, converted and checked | `@Query("page", check({ type: "integer", min: 1 }))` | `@Query("page", { type: "integer", min: 1 })` |
+| JSON body, checked against a `@Dto` class | `@Body() body: CreateUserDto` | `@Body(CreateUserDto) body: CreateUserDto` |
+| JSON body without rules | refused at start-up (`PSO_DTO_REQUIRED`) | `@Body()` |
+| the verified caller | `@CurrentPrincipal()` of `@pso/nestjs` | `@CurrentPrincipal()` of `@pso/security` |
+| pass the request on to a service | `relay()` of `@pso/nestjs` | `Upstream.forward` with `@Req()` and `@Res()` |
+
+More about the NestJS form: [NestJS controllers and providers](orchestrator/nestjs/controllers.md). The rules of a body: [DTO validation](orchestrator/requests/dto-validation.md).
 
 A controller **describes** actions. Whether one is reachable is decided by `ROUTES.pso.ts` ([why](concepts/why/why-routes-pso-mandatory.md)).
 
 ## What an action returns, and what the client gets
 
-The runtime serializes the return value as JSON: `201` for `POST`, `200` otherwise. An action can also throw. Verified answers from a real run (a controller with these actions, called with a valid token):
+The runtime serializes the return value as JSON: `201` for `POST`, `200` otherwise. An action can also throw. The answers are the same in both orchestrators, verified in a real run of each (a controller with these actions, called with a valid token):
 
 | The action does | The client gets |
 |---|---|
@@ -12317,7 +12499,7 @@ HTTP 418 application/problem+json; charset=utf-8
 {"type":"urn:pso:problem:http-418","title":"HTTP 418","status":418,"detail":"I am a teapot","code":"PSO_HTTP_ERROR_418","error":"I am a teapot","instance":"/orders/teapot/now","correlationId":"doc-ctl-0001"}
 ```
 
-Two rules follow. **The text of an `HttpError` is returned to the client**, so write it for them and never put internal information in it. **An unexpected error is hidden from the client** (the `500` above), and in this version it is **not logged with its message or stack either**: the log has the `request ... status=500` line only. Log the cause yourself where you can add context.
+Two rules follow. **The text of an `HttpError` is returned to the client**, so write it for them and never put internal information in it. **An unexpected error is hidden from the client** (the `500` above), and it is **not logged with its message either**: the PSO orchestrator logs the `request ... status=500` line only, and the NestJS one adds the type of the error and the line of your code it came from. Log the cause yourself where you can add context.
 
 ## Body errors
 
@@ -12334,16 +12516,14 @@ Two rules follow. **The text of an `HttpError` is returned to the client**, so w
 
 ## Forwarding to a service
 
-Inject `Upstream` and forward; the service must equal the route's `metadata.service`. The action does not consume the body when it forwards. See [Remote service clients](orchestrator/connections/upstream-clients.md).
+Use `relay()` in NestJS, or inject `Upstream` and forward in PSO; the service must equal the route's `metadata.service`. See [Remote service clients](orchestrator/connections/upstream-clients.md).
 
 ## Variations
 
 | You want | Write |
 |---|---|
-| an action that forwards | `this.upstream.forward(req, res, "catalog")` with `@Req()`/`@Res()` |
-| an action that answers by itself with a validated body | `@Body(CreateOrderDto) body: CreateOrderDto` |
-| typed query parameters | `@Query("page", { type: "integer", min: 1, default: 1 }) page: number` |
-| the verified caller | `@CurrentPrincipal()` from `@pso/security` |
+| an action that forwards | `pso make:route ... --upstream catalog` writes it |
+| an action that composes several services | `pso make:route ... --compose customers,orders` |
 | a specific error status | `throw new HttpError(409, "duplicate")` (or let a [filter](orchestrator/requests/middleware-and-filters.md) shape it) |
 
 The method decorators `@Put`, `@Patch` and `@Delete` use the same registration rule as `@Get` and `@Post`. A write action must be listed in `ROUTES.pso.ts` with its full path, method, action name and security policy. To activate the example `remove()` above, add its route with `pso make:route users remove --method DELETE --path /:id` (guarded by default).
@@ -12356,7 +12536,7 @@ If an action answers `404`, run `pso routes:list` before debugging its body. If 
 
 - Putting business logic in the controller ([controller or service?](concepts/choices/controller-or-service.md)).
 - Throwing `HttpError` with an internal message.
-- Expecting `@Body() dto: CreateUserDto` to validate: pass the class to the decorator.
+- In the PSO orchestrator, expecting `@Body() dto: CreateUserDto` to validate: pass the class to the decorator. In NestJS, importing the DTO with `import type`: the rules are lost and start-up refuses the route.
 - Adding `@Get` and expecting the endpoint to exist.
 
 ## Generate
@@ -12383,6 +12563,20 @@ pso make:route users findAll --method GET --path / --public
 A **provider** is a class the orchestrator creates for you, once, and hands to whoever asks for it in a constructor. "Service" is the usual name for a provider that holds logic. Anything you list in `providers` of `MODULE.pso.ts` is a provider; nothing is discovered by scanning.
 
 ```ts
+// users-nestjs/services/users.service.ts
+import { Injectable } from "@nestjs/common";
+import type { CreateUserDto } from "../dto/request/create-user.dto";
+
+@Injectable()
+export class UsersService {
+  findAll() { return [{ id: "1", name: "ada" }]; }
+  findById(id: string) { return { id }; }
+  create(dto: CreateUserDto) { return { id: "2", ...dto }; }
+  remove(id: string) { return { removed: id }; }
+}
+```
+
+```ts
 // users/services/users.service.ts
 import { Injectable } from "@pso/http";
 import type { CreateUserDto } from "../dto/request/create-user.dto";
@@ -12395,6 +12589,8 @@ export class UsersService {
   remove(id: string) { return { removed: id }; }
 }
 ```
+
+`@Injectable()` comes from `@nestjs/common` in NestJS and from `@pso/http` in PSO. That import is the only difference between the providers of the two.
 
 ## Why it exists
 
@@ -12443,7 +12639,17 @@ The new file is an empty class. Add `@Injectable()` once it has constructor depe
 
 ## 2. Inject it into a controller
 
-```typescript title="src/modules/orders/controllers/orders.controller.ts"
+```typescript tech="nestjs" title="src/modules/orders/controllers/orders.controller.ts"
+@Controller("/orders")
+export class OrdersController {
+  constructor(private readonly orders: OrdersService) {}
+
+  @Get("/")
+  async list() { return this.orders.list(); }
+}
+```
+
+```typescript tech="pso" title="src/modules/orders/controllers/orders.controller.ts"
 @Controller()
 @RestController("/orders")
 export class OrdersController {
@@ -12486,11 +12692,11 @@ Export from the module that owns the provider, import that module from the one t
 export default defineModule({ name: "billing", controllers: [], providers: [], routes: billingRoutes, imports: [ordersModule], exports: [] });
 ```
 
-`BillingController` may now ask for `PricingService` in its constructor. A dependency that is not local, not exported by an imported module and not built in (`Upstream`) stops validation with `PSO_MODULE_006`.
+`BillingController` may now ask for `PricingService` in its constructor. A dependency that is not local, not exported by an imported module and not built in (`UpstreamClient`, `Upstream`) stops validation with `PSO_MODULE_006`.
 
-## 5. The built-in `Upstream`
+## 5. The built-in client of the services
 
-Calling another service is the one dependency you never declare: add `private readonly upstream: Upstream` to a constructor and use `forward(...)`. Unknown services and failures turn into `502`, `503` or `504` problems ([upstream clients](orchestrator/connections/upstream-clients.md)).
+Calling another service is the one dependency you never declare: add `private readonly services: UpstreamClient` to a constructor. The PSO orchestrator also has `Upstream`, whose `forward(...)` passes the request on. Unknown services and failures turn into `502`, `503` or `504` problems ([upstream clients](orchestrator/connections/upstream-clients.md)).
 
 ## What happens when it starts
 
@@ -12560,7 +12766,23 @@ export default defineModule({
 
 ### Lifecycle hooks
 
-```ts title="src/modules/users/hooks/audit.hook.ts"
+```ts tech="nestjs" title="src/modules/users/hooks/audit.hook.ts"
+import { Injectable } from "@nestjs/common";
+import { log, type OnReady, type OnShutdown } from "@pso/http";
+
+@Injectable()
+export class AuditHook implements OnReady, OnShutdown {
+  async onReady(): Promise<void> {
+    log("info", "hook ready", { component: "audit" });
+  }
+
+  async onShutdown(): Promise<void> {
+    log("info", "hook stopped", { component: "audit" });
+  }
+}
+```
+
+```ts tech="pso" title="src/modules/users/hooks/audit.hook.ts"
 import { Injectable, log, type OnReady, type OnShutdown } from "@pso/http";
 
 @Injectable()
@@ -12580,7 +12802,7 @@ export class AuditHook implements OnReady, OnShutdown {
 | `onReady` | once, after every start-up step succeeded and the listener is bound, just before the application reports ready. Hooks run one at a time, in module order and, inside a module, in the order of `providers` | start-up stops (`PSO_HOOK_FAILED`): everything acquired is released, the hooks that had started get `onShutdown`, and the process never reports ready |
 | `onShutdown` | once during shutdown, after the running requests finished (or the grace period ended) and before the framework releases its own resources; reverse order of `onReady` | logged, and the shutdown continues |
 
-A hook's constructor dependencies are injected like any provider's (other providers of the module, `Upstream`, `UpstreamClient`, `Dispatch`). Hooks are for start and stop work (warming a cache, announcing the instance, flushing a buffer): per-request behaviour belongs in a guard, a middleware or a filter. To verify: start the orchestrator and look for `hook ready` and `lifecycle hooks ran` before `orchestrator listening` in the log.
+A hook's constructor dependencies are injected like any provider's (other providers of the module, `UpstreamClient`, and `Upstream` and `Dispatch` in the PSO orchestrator). Hooks are for start and stop work (warming a cache, announcing the instance, flushing a buffer): per-request behaviour belongs in a guard, a middleware or a filter. To verify: start the orchestrator and look for `hook ready` and `lifecycle hooks ran` before `orchestrator listening` in the log.
 
 ### Configuration files
 
@@ -12611,7 +12833,15 @@ It is application configuration, read when the module is first imported. Framewo
 
 The `users` module injects `UsersService` into `UsersController` through the constructor:
 
-```typescript {4}
+```typescript tech="nestjs" {3}
+@Controller("/users")
+export class UsersController {
+  constructor(private readonly usersService: UsersService) {}
+  // ...
+}
+```
+
+```typescript tech="pso" {4}
 @Controller()
 @RestController("/users")
 export class UsersController {
@@ -12679,13 +12909,14 @@ Both in `providers` (or one exported by an imported module), `@Injectable()` on 
 
 - Constructor types are the contract. An interface or `any` becomes `Object` and is unresolvable.
 - Providers are singletons per process.
-- `Upstream` is built in: inject it anywhere without declaring it.
+- `UpstreamClient` is built in (and `Upstream` in the PSO orchestrator): inject it anywhere without declaring it.
+- In the NestJS orchestrator the container is that of NestJS, and `MODULE.pso.ts` still decides what is in it: the checks and codes on this page are the same. There is no `AppModule` to edit.
 - Cycles (`A` needs `B` needs `A`) fail with `PSO_MODULE_007` before start-up.
 - Spring Boot services use Spring's own container; none of this applies there.
 
 ## Alternatives when you need an abstraction
 
-The container has no token-based or optional injection. Common ways to get the same effect:
+`MODULE.pso.ts` lists classes, so there is no token-based or optional injection. Common ways to get the same effect:
 
 | Need | Approach |
 |---|---|
@@ -12724,9 +12955,9 @@ The orchestrator is the public entry point of a workspace. `pso create orchestra
 ```bash
 pso create workspace shop
 cd shop
-pso create orchestrator gateway --install
+pso create orchestrator gateway
 pso create service catalog
-pso dev
+pso dev --install
 ```
 
 `pso.workspace.json` records it as `"runtime": "node"`, `"role": "orchestrator"`, `"framework": "nestjs"`. An orchestrator without `framework` is the original one.
@@ -12778,7 +13009,7 @@ An orchestrator owns no data: it has no database, entity, repository or migratio
 | Channels, Dispatch or file transfer **in the orchestrator** | `--runtime pso` |
 | the 0.1 project layout | `--runtime pso --structure legacy` |
 
-A workspace may have both kinds ([several orchestrators](orchestrator/architecture.md)). The rest of this section, *Orchestrator*, shows code of the original PSO orchestrator. Modules, routes, DTOs, guards, middleware, interceptors and filters are the same in both; [controllers](orchestrator/nestjs/controllers.md) are written differently.
+A workspace may have both kinds ([several orchestrators](orchestrator/architecture.md#several-orchestrators-in-one-workspace)). The [comparison](orchestrator/architecture.md#which-orchestrator) lists every difference. The rest of this section, *Orchestrator*, shows both: choose NestJS or PSO in the selector at the top of the page. Modules, routes, DTOs, guards, middleware, interceptors and filters are the same in both; [controllers](orchestrator/nestjs/controllers.md) are written differently.
 
 ## Common mistakes
 
@@ -13073,6 +13304,87 @@ With several replicas, the rate limit must be shared: `RATE_LIMIT_PROVIDER=redis
 
 ---
 
+# PSO orchestrator
+
+> The original orchestrator of PSO Web, --runtime pso - what it adds to the NestJS one, how to create and run it, and when to choose it.
+
+The PSO orchestrator runs on `@pso/http`, without another framework. Ask for it with `--runtime pso`:
+
+```bash
+pso create workspace shop
+cd shop
+pso create orchestrator gateway --runtime pso
+pso create service catalog
+pso dev --install
+```
+
+`pso.workspace.json` records it as `"runtime": "node"`, `"role": "orchestrator"`, without `framework`. An orchestrator created before the NestJS one existed is a PSO orchestrator, and nothing changes in it.
+
+## When to choose it
+
+| You need, in the orchestrator | Page |
+|---|---|
+| real-time messages to the browser | [Channels](orchestrator/connections/channels.md) |
+| to receive and return files | [File uploads and downloads](orchestrator/requests/file-uploads.md) |
+| to publish or consume events | [PSO Dispatch](dispatch/overview.md) |
+| to pass a request on as a stream, without reading it | `Upstream.forward` ([service clients](orchestrator/connections/upstream-clients.md)) |
+| the 0.1 project layout | `--structure legacy` |
+
+For anything else both orchestrators do the same, with the same modules, routes, security, generators and container. The [comparison](orchestrator/architecture.md#which-orchestrator) lists every difference.
+
+## What a controller looks like
+
+```ts
+// users/controllers/users.controller.ts
+import { Controller, RestController, Get, Post, Delete, Param, Body } from "@pso/http";
+import { UsersService } from "../services/users.service";
+import { CreateUserDto } from "../dto/request/create-user.dto";
+
+@Controller()
+@RestController("/users")
+export class UsersController {
+  constructor(private readonly usersService: UsersService) {}
+
+  @Get("/")
+  async findAll() { return this.usersService.findAll(); }
+
+  @Get("/:id")
+  async findById(@Param("id") id: string) { return this.usersService.findById(id); }
+
+  @Post("/")
+  async create(@Body(CreateUserDto) dto: CreateUserDto) { return this.usersService.create(dto); }
+
+  // decorated but NOT declared in ROUTES.pso.ts: must never become an endpoint
+  @Delete("/:id")
+  async remove(@Param("id") id: string) { return this.usersService.remove(id); }
+}
+```
+
+`@Controller()` marks the class and `@RestController("/users")` gives the path. `@Body(CreateUserDto)` receives the class that has the rules. As in every PSO orchestrator, a method exists for a client only when `ROUTES.pso.ts` declares it.
+
+## Move from one to the other
+
+PSO has no command that converts an orchestrator. A workspace may have both, so move one module at a time:
+
+1. create the new orchestrator beside the old one;
+2. generate the module there (`pso make:crud`, `pso make:module`), or copy it and rewrite its controllers and the import of `@Injectable` ([the two forms](orchestrator/controllers.md));
+3. run `pso validate` and compare `pso routes:list`;
+4. point the frontends at the new one (`orchestrator.service` in `FEI.pso.ts`).
+
+`MODULE.pso.ts`, `ROUTES.pso.ts`, the DTOs, the mappers and the contracts do not change.
+
+## Common mistakes
+
+- Creating the orchestrator without `--runtime pso` and then running `pso channels:enable`: the NestJS orchestrator refuses it.
+- Importing `@nestjs/common` here. The decorators of this orchestrator come from `@pso/http`.
+
+## Next steps
+
+- [Controllers](orchestrator/controllers.md) and [routing](orchestrator/routes.md)
+- [Your first orchestrator](getting-started/first-orchestrator.md)
+
+---
+
 # DTOs
 
 > Data transfer classes for request bodies, how to generate them, and how @Body(Dto) validates them.
@@ -13100,20 +13412,26 @@ pso make:dto users create-user --fields "name:string:min=3:max=80,email:email,ag
 
 creates `src/modules/users/dto/request/create-user.dto.ts` with a `@Dto()` class like the one above. Without `--fields` the class is empty and accepts only `{}`. Field syntax: `name[?]:type[:min=N][:max=N]` with the types `string`, `integer`, `number`, `boolean`, `email`, `date`, `enum=a|b` and an optional `[]` suffix for arrays; `?` makes the field optional.
 
-## What the runtime does with `@Body()` and `@Body(Dto)`
+## What the runtime does with a body
 
-| Declaration | What the action receives |
+In NestJS, `@Body() dto: CreateUserDto` is enough: the class itself carries the rules, and a body that is not a `@Dto` class stops start-up (`PSO_DTO_REQUIRED`). In the PSO orchestrator the decorator receives the class:
+
+| Declaration (PSO) | What the action receives |
 |---|---|
 | `@Body()` | the parsed JSON as it came (after size limit, content type and JSON parsing) |
 | `@Body(CreateUserDto)` | an instance of `CreateUserDto` holding only declared, valid fields; invalid input is a `400` problem and the action is not called |
 
-A class in the parameter type alone (`@Body() dto: CreateUserDto`) validates nothing: TypeScript types are erased at run time. The rules are the decorators. The complete guide, with nested objects, business validators, query/path parameters, limits and security notes, is [Validate request bodies with DTOs](orchestrator/requests/dto-validation.md).
+There, a class in the parameter type alone (`@Body() dto: CreateUserDto`) validates nothing: TypeScript types are erased at run time. The rules are the decorators. The complete guide, with nested objects, business validators, query/path parameters, limits and security notes, is [Validate request bodies with DTOs](orchestrator/requests/dto-validation.md).
 
 ## The manual alternative
 
-For a body whose shape is genuinely free-form, accept `unknown` with `@Body()` and check what you need yourself:
+For a body whose shape is genuinely free-form, the PSO orchestrator accepts `unknown` with `@Body()`, and you check what you need yourself:
 
-```typescript title="src/modules/users/controllers/users.controller.ts"
+```typescript tech="nestjs" unavailable
+A NestJS orchestrator accepts only bodies described by a @Dto class. Describe the fields you know, or use the PSO orchestrator.
+```
+
+```typescript tech="pso" title="src/modules/users/controllers/users.controller.ts"
 import { Body, Controller, HttpError, Post, RestController } from "@pso/http";
 import { UsersService } from "../services/users.service";
 
@@ -13159,7 +13477,7 @@ The class it writes is shown in full on [Validate request bodies](orchestrator/r
 
 ## Common mistakes
 
-- Using the DTO class as a type only (`@Body() dto: CreateUserDto`): no validation happens.
+- In the PSO orchestrator, using the DTO class as a type only (`@Body() dto: CreateUserDto`): no validation happens.
 - Reusing one DTO for create and update.
 - Putting secrets in a DTO that is logged elsewhere (the framework does not log bodies).
 
@@ -13167,7 +13485,7 @@ The class it writes is shown in full on [Validate request bodies](orchestrator/r
 
 | Symptom | Cause | Check | Fix |
 |---|---|---|---|
-| a request with a wrong field is accepted | the action does not use `@Body(Dto)`, so the gateway only parses JSON | the controller source | declare a `@Dto` class and use `@Body(Dto)` ([DTO validation](orchestrator/requests/dto-validation.md)) |
+| a request with a wrong field is accepted | (PSO orchestrator) the action does not use `@Body(Dto)`, so the gateway only parses JSON | the controller source | declare a `@Dto` class and use `@Body(Dto)` ([DTO validation](orchestrator/requests/dto-validation.md)) |
 | `400` with `PSO_VALIDATION_FAILED` and an `errors` list | the body violates the DTO | the `errors[].field` values in the answer | fix the client, or the DTO if it is too strict |
 | the gateway accepts but the service answers `400` | the gateway validates early, the service always validates for itself | the service's own record annotations | keep both in step; the service is authoritative |
 | unknown properties are rejected | strict mode is the default | the `is not allowed` entries | add the field to the DTO, or stop sending it |
@@ -13187,7 +13505,12 @@ The class it writes is shown in full on [Validate request bodies](orchestrator/r
 
 `@Body(CreateOrderDto)` makes the orchestrator check the request body against a class you declared, field by field, **before your action is called**. If anything is wrong, the client gets a `400` `application/problem+json` response that lists every wrong field, and your code never runs.
 
-```typescript
+```typescript tech="nestjs"
+@Post("/")
+create(@Body() body: CreateOrderDto) { /* body is valid here */ }
+```
+
+```typescript tech="pso"
 @Post("/")
 create(@Body(CreateOrderDto) body: CreateOrderDto) { /* body is valid here */ }
 ```
@@ -13250,7 +13573,21 @@ export class CreateOrderDto {
 
 The generated controller (the action body is yours to write; here it returns what it received):
 
-```typescript title="src/modules/orders/controllers/orders.controller.ts"
+```typescript tech="nestjs" title="src/modules/orders/controllers/orders.controller.ts"
+import { Body, Controller, Post } from "@nestjs/common";
+import { CreateOrderDto } from "../dto/request/create-order.dto";
+
+@Controller("/orders")
+export class OrdersController {
+
+  @Post("/")
+  async create(@Body() body: CreateOrderDto) {
+    return { accepted: true, customer: body.customer, quantity: body.quantity };
+  }
+}
+```
+
+```typescript tech="pso" title="src/modules/orders/controllers/orders.controller.ts"
 import { Controller, RestController, Post, Body } from "@pso/http";
 import { CreateOrderDto } from "../dto/request/create-order.dto";
 
@@ -13388,7 +13725,21 @@ Errors carry the path: `address.city`, `tags[2]`. For DTOs that refer to each ot
 
 A field rule is **structural** and pure: it needs nothing but the value. A rule such as "this SKU exists" needs a service. Keep it separate:
 
-```typescript title="src/modules/orders/services/sku-rules.service.ts"
+```typescript tech="nestjs" title="src/modules/orders/services/sku-rules.service.ts"
+import { Injectable } from "@nestjs/common";
+import type { FieldValidator } from "@pso/http";
+import { SkuCatalog } from "./sku-catalog.service";
+
+@Injectable()
+export class SkuRules implements FieldValidator {
+  constructor(private readonly catalog: SkuCatalog) {}
+  async validate(value: unknown): Promise<string | undefined> {
+    return (await this.catalog.exists(String(value))) ? undefined : "is not a known SKU";
+  }
+}
+```
+
+```typescript tech="pso" title="src/modules/orders/services/sku-rules.service.ts"
 import { Injectable, type FieldValidator } from "@pso/http";
 import { SkuCatalog } from "./sku-catalog.service";
 
@@ -13428,7 +13779,20 @@ Properties of this design:
 
 `@Param` and `@Query` accept an optional description. Conversion is explicit and strict (`"12abc"` is an error, never 12; `"012"` is rejected):
 
-```typescript
+```typescript tech="nestjs"
+import { check } from "@pso/nestjs";
+
+@Get("/")
+list(
+  @Query("page", check({ type: "integer", min: 1, default: 1 })) page: number,
+  @Query("sort", check({ oneOf: ["asc", "desc"], default: "asc" })) sort: string,
+) { /* page is a number, sort is "asc" or "desc" */ }
+
+@Get("/:id")
+get(@Param("id", check({ type: "integer", min: 1 })) id: number) { /* ... */ }
+```
+
+```typescript tech="pso"
 @Get("/")
 list(
   @Query("page", { type: "integer", min: 1, default: 1 }) page: number,
@@ -13554,7 +13918,7 @@ A guard returns `true` (allow), `false` or `{ allow: false, status: 401 }` (unau
 
 ## Using a guard
 
-In `ROUTES.pso.ts`: `security: { guard: "jwt", scopes: ["users:read"], roles: ["admin"] }`, or `guards: ["a", "b"]` (all must pass). With decorators: `@UseGuards("jwt")`, `@RequireScopes("users:read")`, `@RequireRoles("admin")`, `@Public()` and, for the identity, `@CurrentPrincipal()` ([Authorization](security/authorization.md)). Requirements add up across module, controller, action and route; a declaration can never weaken what a decorator demands (`PSO_ROUTE_007`), and an unknown guard name is `PSO_ROUTE_008`. A route with no policy inherits the default `jwt` guard.
+In `ROUTES.pso.ts`: `security: { guard: "jwt", scopes: ["users:read"], roles: ["admin"] }`, or `guards: ["a", "b"]` (all must pass). In the PSO orchestrator, also with decorators: `@UseGuards("jwt")`, `@RequireScopes("users:read")`, `@RequireRoles("admin")`, `@Public()` and, for the identity, `@CurrentPrincipal()` ([Authorization](security/authorization.md)). Requirements add up across module, controller, action and route; a declaration can never weaken what a decorator demands (`PSO_ROUTE_007`), and an unknown guard name is `PSO_ROUTE_008`. A route with no policy inherits the default `jwt` guard.
 
 ```bash
 pso make:guard authenticated            # src/.app/guards/authenticated.guard.ts
@@ -13739,6 +14103,9 @@ A route that names a middleware or filter that does not exist is `PSO_ROUTE_008`
 # File uploads and downloads
 
 > Receive multipart uploads in the orchestrator, bind them to a DTO with @FileField, validate them while they stream, forward them to a Spring service and stream downloads back.
+
+> [!NOTE]
+> File transfer runs in the [PSO orchestrator](orchestrator/pso/overview.md) (`pso create orchestrator <name> --runtime pso`). The NestJS orchestrator does not have it yet: its commands refuse.
 
 ## What it is
 
@@ -14009,16 +14376,23 @@ All five were observed in [Build a CRUD API](tutorials/crud-api.md). A response'
 
 # Remote service clients
 
-> Forward requests to Spring Boot services with the built-in Upstream provider.
+> Forward requests to services and compose their answers, with the client of the NestJS and of the PSO orchestrator.
 
-```typescript
+```typescript tech="nestjs"
+@Get("/")
+async findAll(@Query() query: Record<string, unknown>) {
+  return relay(this.services, "catalog", "GET", "/products", { query, credentials: "caller" });
+}
+```
+
+```typescript tech="pso"
 @Get("/")
 async findAll(@Req() req: IncomingMessage, @Res() res: ServerResponse) {
   return this.upstream.forward(req, res, "catalog");
 }
 ```
 
-with `metadata: { service: "catalog" }` on the route. `forward` refuses a service that differs from the route's declared one, so the route registry stays the single source of truth.
+with `metadata: { service: "catalog" }` on the route. `relay()` (NestJS, on an injected `UpstreamClient`) answers with the status and the JSON body of the service; `forward` (PSO) streams the request and the answer. Both refuse a service that differs from the route's declared one, so the route registry stays the single source of truth.
 
 ## Where services come from
 
@@ -14034,7 +14408,7 @@ Nothing scans ports. A malformed `host:port` stops start-up. **Discovery never i
 - Client `x-pso-*`, `x-forwarded-for` and `x-correlation-id` headers are dropped; a fresh correlation id is sent.
 - `Authorization` is forwarded only on guarded routes, so the service validates the token itself. An upstream configured with service credentials (`PSO_UPSTREAM_<NAME>_AUTH`) receives the token obtained for it instead, never the caller's: see [service credentials](security/transport/service-identity.md#service-credentials-client-credentials-and-token-exchange).
 - Hop-by-hop headers are removed; the upstream timeout (`UPSTREAM_TIMEOUT_MS`, default 5 s) and body limit apply.
-- If an action consumed the body with `@Body()`, the raw body is re-sent. Actions generated by `make:route --upstream` and `make:resource` do not consume it.
+- With `forward`, if an action consumed the body with `@Body()`, the raw body is re-sent. Actions generated by `make:route --upstream` and `make:resource` do not consume it.
 
 ## Failure modes
 
@@ -14119,7 +14493,7 @@ TLS, mutual TLS, credential-forwarding policy per upstream and certificate rotat
 
 ## Uploads and downloads
 
-`forward()` relays the request exactly as it arrived. Files get two dedicated methods, both on the same `Upstream` provider, both bound to the route's declared `metadata.service`:
+This part is for the PSO orchestrator: the NestJS one has no file transfer yet. `forward()` relays the request exactly as it arrived. Files get two dedicated methods, both on the same `Upstream` provider, both bound to the route's declared `metadata.service`:
 
 | Method | Use | What it guarantees |
 |---|---|---|
@@ -14167,7 +14541,7 @@ HTTP 503 application/problem+json
 
 ## Composing a response from several services: `UpstreamClient`
 
-`Upstream.forward` hands the current request to **one** service. An action that needs data from several services (a customer summary built from the customers, orders and catalog services) uses `UpstreamClient` instead: it calls registered services by name and the action builds the response. The orchestrator coordinates; the business rules stay in the services.
+`relay()` and `Upstream.forward` hand the current request to **one** service. An action that needs data from several services (a customer summary built from the customers, orders and catalog services) uses `UpstreamClient` instead: it calls registered services by name and the action builds the response. The orchestrator coordinates; the business rules stay in the services.
 
 ```bash
 pso make:route summary show --method GET --path /of/:id --compose customers,orders,catalog --scopes summary:read --service gateway
@@ -14186,7 +14560,30 @@ The generator injects the client and, in `ROUTES.pso.ts`, declares the services 
 }
 ```
 
-```ts title="src/modules/summary/controllers/summary.controller.ts"
+```ts tech="nestjs" title="src/modules/summary/controllers/summary.controller.ts"
+import { Controller, Get, Param } from "@nestjs/common";
+import { UpstreamClient } from "@pso/http";
+
+interface Customer { id: string; name: string }
+interface Order { id: string; productIds: string[] }
+interface Product { id: string; title: string }
+
+@Controller("/summary")
+export class SummaryController {
+  constructor(private readonly services: UpstreamClient) {}
+
+  @Get("/of/:id")
+  async show(@Param("id") id: string) {
+    const customer = await this.services.get<Customer>("customers", "/customers/:id", { params: { id }, credentials: "caller" });
+    const orders = await this.services.get<Order[]>("orders", "/orders", { query: { customerId: id } });
+    const ids = [...new Set(orders.flatMap((o) => o.productIds))];
+    const products = await Promise.all(ids.map((pid) => this.services.get<Product>("catalog", "/products/:id", { params: { id: pid } })));
+    return { customer, orders, products };
+  }
+}
+```
+
+```ts tech="pso" title="src/modules/summary/controllers/summary.controller.ts"
 import { Controller, RestController, Get, Param, UpstreamClient } from "@pso/http";
 
 interface Customer { id: string; name: string }
@@ -14289,6 +14686,9 @@ writes `src/pso-types.d.ts` from `pso.workspace.json` and the guards of the proj
 # Channels (real-time)
 
 > Declare WebSocket channels with decorators, register them in MODULE.pso.ts, authorize every subscription against the resource, publish typed events from any backend service (Spring Boot, ASP.NET Core, Laravel, FastAPI, Django, Rust) through Dispatch, and connect browsers with the client SDK.
+
+> [!NOTE]
+> Channels runs in the [PSO orchestrator](orchestrator/pso/overview.md) (`pso create orchestrator <name> --runtime pso`). The NestJS orchestrator does not have it yet: its commands refuse.
 
 ## What it is
 
@@ -25873,6 +26273,9 @@ PSO Dispatch moves events between services. The event model is the same in TypeS
 
 Dispatch is also the transport of [PSO Channels](orchestrator/connections/channels.md): a service publishes the `channels.publish` event and the orchestrator delivers it to browsers. Channels never replaces Dispatch and is not a broker.
 
+> [!NOTE]
+> In an orchestrator, Dispatch needs the [PSO orchestrator](orchestrator/pso/overview.md) (`pso create orchestrator <name> --runtime pso`). The NestJS orchestrator does not have it yet: its commands refuse. Services use Dispatch whichever orchestrator the workspace has.
+
 ## The pieces
 
 | Piece | What it is |
@@ -27872,7 +28275,7 @@ You need a workspace with an orchestrator, because a frontend talks only to it.
 ```bash tech="react"
 pso create workspace shop
 cd shop
-pso create orchestrator shop-gateway --runtime pso
+pso create orchestrator shop-gateway
 pso create fei shop --install
 pso create mei customers --register --install        # a microfrontend uses its shell's framework unless --framework says otherwise
 pso create mei catalog --register --install
@@ -27882,7 +28285,7 @@ pso frontend:graph
 ```bash tech="angular"
 pso create workspace shop
 cd shop
-pso create orchestrator shop-gateway --runtime pso
+pso create orchestrator shop-gateway
 pso create fei shop --framework angular --install
 pso create mei customers --register --install        # a microfrontend uses its shell's framework unless --framework says otherwise
 pso create mei catalog --register --install
@@ -27892,7 +28295,7 @@ pso frontend:graph
 ```bash tech="vue"
 pso create workspace shop
 cd shop
-pso create orchestrator shop-gateway --runtime pso
+pso create orchestrator shop-gateway
 pso create fei shop --framework vue --install
 pso create mei customers --register --install        # a microfrontend uses its shell's framework unless --framework says otherwise
 pso create mei catalog --register --install
@@ -29918,7 +30321,7 @@ The last 100 requests are kept in `.infra/work/studio/api-history.json`, readabl
 
 ### Reference requests
 
-A CRUD module generated by `pso create orchestrator --runtime pso` or `pso make:crud` ships a version-controlled collection,
+A CRUD module generated by `pso create orchestrator` or `pso make:crud` ships a version-controlled collection,
 `<orchestrator>/docs/api/<resource>.collection.json`. Studio lists it under **Reference requests**: options (public), create, list with
 page, size and sort, filter, find, update, delete, and the expected failures (invalid body `400`, duplicate `409`, missing `404`,
 unauthorized `401`, forbidden `403`). Loading one fills the builder; it is sent with a development user, never with a stored token: the
@@ -46605,6 +47008,16 @@ Nothing below changes the behavior of existing code without you opting in, excep
 | Ports | `pso create service --port <n>` | optional |
 | Configuration | `logging.level` is a schema key; `PSO_LOG_FORMAT`/`PSO_LOG_COLOR` are variables | none |
 | Telemetry | OTLP export defaults to protobuf; exporter packages were updated | see [observability](operations/observability/observability.md) |
+
+## Since the 0.3.2 release
+
+Existing workspaces and orchestrators do not change. What to know after updating the CLI:
+
+1. `pso create orchestrator <name>` now creates a [NestJS orchestrator](orchestrator/nestjs/overview.md). For the orchestrator of PSO, which has Channels, Dispatch and file uploads, add `--runtime pso`. Check scripts and CI jobs that create orchestrators. Both kinds may live in the same workspace.
+2. Nothing converts a PSO orchestrator into a NestJS one. It is not needed: both are supported.
+3. Spring services: change nothing. The Java libraries are the same and stay at `0.3.2`.
+4. A project with framework packages in `vendor/pso`: run `pso docker:init --vendor` once, or `pso docker:up --vendor`. It replaces the copy when its content changed.
+5. Microfrontends created before show an empty list with the reference CRUD, which answers a page. Create one in a scratch workspace and copy its `findAll`.
 
 ## From 0.3.0-rc.1 to 0.3.2
 

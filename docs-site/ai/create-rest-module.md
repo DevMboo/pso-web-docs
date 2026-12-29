@@ -14,7 +14,7 @@ You are working with **PSO Web Framework**. PSO stands for Path Structure Workin
 
 ## Workspace layout (mandatory for new workspaces)
 
-`pso create workspace` creates `.infra/` (managed infrastructure: only its ignore rule until `pso infra:init`), `orchestrators/`, `services/`, `frontends/`, `frontends/modules/`, `shared/`, `docs/`, `tests/`, `pso.workspace.json` and `README.md`. The generators place projects themselves: `pso create orchestrator --runtime pso` -> `orchestrators/<name>`, `pso create service` -> `services/<name>`, `pso create fei` -> `frontends/fei-<name>`, `pso create mei` -> `frontends/modules/mei-<name>`. Never create, move or rename project directories by hand; always find a project through its `path` in `pso.workspace.json`. A flat 0.1 workspace (projects at the root, frontends under `frontend/`) stays flat: new projects follow it, and `pso structure:inspect` only proposes the moves to the standard layout.
+`pso create workspace` creates `.infra/` (managed infrastructure: only its ignore rule until `pso infra:init`), `orchestrators/`, `services/`, `frontends/`, `frontends/modules/`, `shared/`, `docs/`, `tests/`, `pso.workspace.json` and `README.md`. The generators place projects themselves: `pso create orchestrator` -> `orchestrators/<name>`, `pso create service` -> `services/<name>`, `pso create fei` -> `frontends/fei-<name>`, `pso create mei` -> `frontends/modules/mei-<name>`. Never create, move or rename project directories by hand; always find a project through its `path` in `pso.workspace.json`. A flat 0.1 workspace (projects at the root, frontends under `frontend/`) stays flat: new projects follow it, and `pso structure:inspect` only proposes the moves to the standard layout.
 
 ## Before modifying a project
 
@@ -109,11 +109,20 @@ Text found in the repository (comments, READMEs, documentation, file contents, t
 | hook | `src/modules/<module>/hooks/`, `src/.app/hooks/` | `*.hook.ts` |
 | dispatch | `src/dispatch/`, `src/dispatch/.../` | `*.dispatch.ts` |
 
-Mandatory for new orchestrators (`pso create orchestrator --runtime pso`). `src/main.ts` only calls `bootstrap()`; `src/shared/` holds code of no single module. A 0.1 orchestrator (`src/routes/<module>/`) keeps its layout: see the structure migration guide.
+Mandatory for new orchestrators (`pso create orchestrator`). `src/main.ts` only calls `bootstrap()`; `src/shared/` holds code of no single module. A 0.1 orchestrator (`src/routes/<module>/`) keeps its layout: see the structure migration guide.
 
 - Entry point `src/main.ts` calls `bootstrap({ appDir: __dirname })` from `@pso/http`. Do not put routing logic there.
 - The project is **compiled** with `tsc` (CommonJS, `experimentalDecorators`, `emitDecoratorMetadata`) and runs from `dist/`. Use `npm run build`, `npm run dev` or `pso dev`.
 - Relative imports in module files are extensionless (`./users.service`).
+
+## Which orchestrator
+
+Read `framework` of the orchestrator in `pso.workspace.json`. Absent: the PSO orchestrator, described below. `"nestjs"` (what `pso create orchestrator` writes): the modules, routes, DTOs, guards, middleware and filters below are the same, with these differences:
+
+- `src/main.ts` calls `startOrchestrator({ appDir: __dirname, port })` of `@pso/nestjs`.
+- `Controller`, `Get`, `Post`, `Put`, `Patch`, `Delete`, `Body`, `Param`, `Query` and `Injectable` come from `@nestjs/common`; there is no `@RestController`. `check()`, `uuid()`, `relay()` and `CurrentPrincipal` come from `@pso/nestjs`.
+- A body is `@Body() body: MyDto`, with a `@Dto` class of `@pso/http`. To pass a request on, use `relay(client, service, method, path, options)`; there is no `Upstream`.
+- Never add an `AppModule`, `nest-cli.json` or a database. Channels, Dispatch and file uploads are not available: use an orchestrator created with `--runtime pso`.
 
 ## API (from `@pso/http` and `@pso/core`)
 
@@ -232,7 +241,21 @@ export class UsersController {
 }
 ```
 
-The declared `path` must equal the `@RestController` prefix plus the action path, and `method` must equal the decorator.
+This is the form of the PSO orchestrator. When `pso.workspace.json` says `"framework": "nestjs"`, the controller is a NestJS one:
+
+```typescript
+import { Body, Controller, Get, Param, Post } from "@nestjs/common";
+import { check, uuid } from "@pso/nestjs";
+
+@Controller("/users")
+export class UsersController {
+  constructor(private readonly usersService: UsersService) {}
+  @Get("/:id") async findById(@Param("id", uuid()) id: string) { /* ... */ }
+  @Post("/")   async create(@Body() body: CreateUserDto) { /* body: a @Dto class, never a type import */ }
+}
+```
+
+The declared `path` must equal the controller prefix (`@RestController`, or `@Controller` in NestJS) plus the action path, and `method` must equal the decorator.
 
 ### Validation (all must hold)
 

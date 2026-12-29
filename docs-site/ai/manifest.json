@@ -5,7 +5,7 @@
   "files": [
     {
       "file": "ai/complete.md",
-      "sha256": "3af7ca27caa035bf45e89fcf81bb4aef00e5e785589208db351bab6494c85e9a",
+      "sha256": "9bf6cbd196551db68c0ac98a487c06ea0b5f9626719a025d58e375e0c8973c5a",
       "scopes": [
         "core",
         "architecture",
@@ -22,7 +22,7 @@
     },
     {
       "file": "ai/architecture.md",
-      "sha256": "78d0f436b116b20cc1fba5feac32900f6d1e3d783da3be4a48390f5f32d40a3d",
+      "sha256": "6b04dc19809fd9b1c9c1f12276fb83f9776a219d7fbb8f6686296574aa6532a0",
       "scopes": [
         "core",
         "architecture"
@@ -30,7 +30,7 @@
     },
     {
       "file": "ai/orchestrator.md",
-      "sha256": "d434eb8a6161c988abf40ea22a6e1cce4ca34f0c74586ab33defb25d7ea798d3",
+      "sha256": "3cbd3c059e357ece0d89ebb92572036a0480764b8766b7ac0b3618310150d3b5",
       "scopes": [
         "core",
         "orchestrator"
@@ -38,7 +38,7 @@
     },
     {
       "file": "ai/module-routes.md",
-      "sha256": "d1f14420b8e5029e0213ed86427d0826a58e51156a32df4e3ce72af794268f2e",
+      "sha256": "a6d280b5d43b225ec1781e71f63d9745d4533f167a647649d00137130eb0e95f",
       "scopes": [
         "core",
         "module-routes"
@@ -46,7 +46,7 @@
     },
     {
       "file": "ai/microservices.md",
-      "sha256": "ca5e2abbeb4eeddd7aadbe80410aa401dbe6fe5d16e4b9677a4472ff827320a0",
+      "sha256": "c7e52a88e233195a8a471242a6c94f75a8771d36168d91fa840adaf04356e81f",
       "scopes": [
         "core",
         "microservices"
@@ -54,7 +54,7 @@
     },
     {
       "file": "ai/security.md",
-      "sha256": "84a33670bd07f78018662d6f2601ccb5e43050b90087d2340f4aab4f5c251a1f",
+      "sha256": "1ee77c86b3202fb5446e0464f26d6a956c49f54c864928abca2c3350d1fb20e3",
       "scopes": [
         "core",
         "security"
@@ -62,7 +62,7 @@
     },
     {
       "file": "ai/cli.md",
-      "sha256": "3da5c70efaf63462abc690d11dd4d83fe1c54f1e8f39c8b49770bfa13729db80",
+      "sha256": "b9186bea0a7df67857107f1710e25649e6b2f2f2696a12b73dfbbd280b06ce42",
       "scopes": [
         "core",
         "cli"
@@ -70,7 +70,7 @@
     },
     {
       "file": "ai/dispatch.md",
-      "sha256": "3eaef04d5da061b2976a8e14b075c2fcccfc9692621501efbca2033e6e42197d",
+      "sha256": "76fde852b96f19449b32cae1b693ecd846b8cd4970801466d4660c0972032b79",
       "scopes": [
         "core",
         "dispatch"
@@ -78,7 +78,7 @@
     },
     {
       "file": "ai/devops.md",
-      "sha256": "6d7bb907e8cf775ff85642e2e6e050e3929a8bb8a828b2270830a9ad203dcc68",
+      "sha256": "9455c55f9c6676c347c3aa3f26844422d16af95f066cd4f15730b567d743a737",
       "scopes": [
         "core",
         "devops"
@@ -86,7 +86,7 @@
     },
     {
       "file": "ai/docs-refs.md",
-      "sha256": "26e5ec2be59a0dd3ae14c00f8d5b07e822c27ea5cf28a78bea5f1690fce967ab",
+      "sha256": "f78ea3e033137887640ec737c061af7eec21e439167916db82d02e3083389f08",
       "scopes": [
         "core",
         "docs-refs"
@@ -94,7 +94,7 @@
     },
     {
       "file": "ai/add-dto.md",
-      "sha256": "a22dc3c0a44b89a7c8a0983d3d92e54fcae1e831fb3defa05c06cb4a41dba2ec",
+      "sha256": "59de21f54a991070cd7cc5333f7f5407f5917a7b39931b885518a016ee4c635a",
       "scopes": [
         "core",
         "orchestrator",
@@ -103,7 +103,7 @@
     },
     {
       "file": "ai/add-protected-route.md",
-      "sha256": "419eb721ff2d35d12ea1c78f93bfc770f93e3ad301a433d2b3b093cee6927805",
+      "sha256": "eaafb00c0f049cc06f741965c1c2cf4193cc132b0c33b73079b841be79fb8585",
       "scopes": [
         "core",
         "module-routes",
@@ -113,7 +113,7 @@
     },
     {
       "file": "ai/cloud.md",
-      "sha256": "54549ebfc7630dc83e34d7e59e30eb944a65fcff1b19f7a75afb43359e22a04b",
+      "sha256": "0ed30d7bbb02a92f7a83bb5415997209ef72822fd29979dbbfa23c08c893a182",
       "scopes": [
         "core",
         "cloud"
@@ -121,7 +121,7 @@
     },
     {
       "file": "ai/configure-docker.md",
-      "sha256": "825f0ebb449469cb61783e63af00400458b22ef9f0ade16829637730f270ffd3",
+      "sha256": "489046ddb74b69184387944a75df69cbc013dc7c61c8247b92ec332e002bc703",
       "scopes": [
         "core",
         "devops",
@@ -130,7 +130,7 @@
     },
     {
       "file": "ai/configure-jwt.md",
-      "sha256": "d60931f11da244e6946fca7f02b450a46616f38f4ccf99f3e5195d34501ebc48",
+      "sha256": "87f67bd842a2c369f388b6d6bc6336b690f7bcfc9636eb11a6a15a0ebe1ce8e5",
       "scopes": [
         "core",
         "security",
@@ -139,7 +139,7 @@
     },
     {
       "file": "ai/connect-services.md",
-      "sha256": "f0516401bd49d01b78704b08fb5c8a720cc99d1f374723f0b8c69eb8dae05879",
+      "sha256": "44b7c7761693cb8dc1b1ba9b59edfdf52130f499b381ff4e6815ff1344065c48",
       "scopes": [
         "core",
         "orchestrator",
@@ -150,7 +150,7 @@
     },
     {
       "file": "ai/create-microservice.md",
-      "sha256": "26830bdf147cc7b86e82fda81cc2f68ad90c5497b7c0883deacf360a6decb3cd",
+      "sha256": "07316e593edfd70c9d960a3aaa34cf490af8fcf5bf2b0817584c6dde037b7a75",
       "scopes": [
         "core",
         "microservices",
@@ -159,7 +159,7 @@
     },
     {
       "file": "ai/create-orchestrator.md",
-      "sha256": "b97f390217a964934235af7d5a8d70c050eb151f9e9e8687132667d6bfdbada4",
+      "sha256": "d7bb9c84e7855a5fd85ef368785cfa217852e4e73738633125ef2da086070f88",
       "scopes": [
         "core",
         "orchestrator",
@@ -168,7 +168,7 @@
     },
     {
       "file": "ai/create-rest-module.md",
-      "sha256": "8cb2e7f86078b204246ad4f014f44d882fd45c6d194ccb85749066644b8801e4",
+      "sha256": "6d0eeb242a0b14bc7e9324b93c48007fce30e177b47df511fb2fbf26335b59c0",
       "scopes": [
         "core",
         "orchestrator",
@@ -178,7 +178,7 @@
     },
     {
       "file": "ai/diagnose-error.md",
-      "sha256": "96e831852cae9dc8371ac1e498a47779d17b348e97a022ee856f827b8cd9a74b",
+      "sha256": "eb05bfdd3c84e232c3fe1a59eac056d18f958ebfa41a1552bb0c6fc8e3362063",
       "scopes": [
         "core",
         "module-routes",
@@ -187,7 +187,7 @@
     },
     {
       "file": "ai/frontend.md",
-      "sha256": "c1480c3aa090f93798e424ea9b63cb82f9c05a3ea927221b4a0e3dec7d8a9431",
+      "sha256": "761559a5af8fbc50733ea07889c3ee78cb0749de191df87362750b9a6af0dd25",
       "scopes": [
         "core",
         "orchestrator",
@@ -196,7 +196,7 @@
     },
     {
       "file": "ai/frontend-frameworks.md",
-      "sha256": "9e56369a268b142fd981343035e6cbf03ce39dd72e6b15241ae64e22b0f7a96b",
+      "sha256": "4796becbcfaa3319e69965ced121b1cc9ce667b4bad83bfa5e4c62eb7cd23362",
       "scopes": [
         "core",
         "orchestrator",
@@ -206,7 +206,7 @@
     },
     {
       "file": "ai/infrastructure.md",
-      "sha256": "ca4818442fc5cb6bdf64d52b6cd5270e979d52450c7c66589d2ca54cfc77c469",
+      "sha256": "9b2d8a14db38dc051e4601ba03268d54598d77c30e0a48ab7d1573d2d5a6ef34",
       "scopes": [
         "core",
         "orchestrator",
@@ -217,7 +217,7 @@
     },
     {
       "file": "ai/install-dispatch.md",
-      "sha256": "45bdaf70eb142554975626ec522532d549f9388e31f75285dfc0c63b578e51e0",
+      "sha256": "416201269def3c4c47f1926f47988be47da3bbd9cb828245da317b88730a9e88",
       "scopes": [
         "core",
         "dispatch",
@@ -226,7 +226,7 @@
     },
     {
       "file": "ai/native-runtimes.md",
-      "sha256": "c1fd75da3d97f0488812511992cb7e83c24f81559226cf0ce173ba3b2ddba801",
+      "sha256": "dfdef39ac6dd204d466a919bf0cb424a3c0bb3fa8d65cfd43db6a889818c7393",
       "scopes": [
         "core",
         "microservices",
@@ -235,7 +235,7 @@
     },
     {
       "file": "ai/spring-starters.md",
-      "sha256": "3ad4437743351bec9dd58a545efdb672d9471631dc9c38d97204ebfe72feb0b7",
+      "sha256": "eb59273ed69c8e518dfa92e8ddb0f0753b8486239fac48aeb0a832ecc6e5e481",
       "scopes": [
         "core",
         "microservices",
@@ -244,7 +244,7 @@
     },
     {
       "file": "ai/testing.md",
-      "sha256": "884a922cd16fd4db8f70705523678e30def69bfae05fc68fdd1c71f06211e220",
+      "sha256": "0fa3333c71fceec815dce937662fcae6f857d10c4407f409bf206b0086d1b070",
       "scopes": [
         "core",
         "cli",
@@ -253,21 +253,21 @@
     },
     {
       "file": "ai/AGENTS.md",
-      "sha256": "bfa3467c3e6f4e005cd878d5c883a28f6d6484583591469326a505ec285295d1",
+      "sha256": "2c897cffbc3aecabcfd60fbb4284c46100a6695bd073b486876b0190a77286c5",
       "scopes": [
         "complete"
       ]
     },
     {
       "file": "ai/CLAUDE.md",
-      "sha256": "45e159d0c19b66c8da6c8d6f19e6b51840fab8b1f13db6f1166e013f8e5455e0",
+      "sha256": "98a9772209fa4d40d216ee98502bbf314e2426559fac827683a88bbb171da77d",
       "scopes": [
         "complete"
       ]
     },
     {
       "file": "ai/copilot-instructions.md",
-      "sha256": "56a747f6da2103401169864868d28b77f118b733eb832f6110d12fb0d4d6b0ff",
+      "sha256": "4c73b983e050d8f183b4198cb83010cf291dcc8ef22305f1f3d3754e767c6e08",
       "scopes": [
         "complete"
       ]

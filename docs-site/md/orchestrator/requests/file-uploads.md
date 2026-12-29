@@ -2,6 +2,9 @@
 
 > Receive multipart uploads in the orchestrator, bind them to a DTO with @FileField, validate them while they stream, forward them to a Spring service and stream downloads back.
 
+> [!NOTE]
+> File transfer runs in the [PSO orchestrator](orchestrator/pso/overview.md) (`pso create orchestrator <name> --runtime pso`). The NestJS orchestrator does not have it yet: its commands refuse.
+
 ## What it is
 
 The orchestrator receives `multipart/form-data`, binds files and ordinary fields to a `@Dto` class, checks them, and forwards the validated files to the Spring service that owns the business rules and the storage. You never parse a multipart body in a controller and you never see a physical path.
