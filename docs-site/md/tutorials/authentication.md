@@ -17,7 +17,7 @@ requests as two development users with different scopes. Choose your backend wit
 pso create workspace shop
 cd shop
 pso create service catalog
-pso create orchestrator gateway
+pso create orchestrator gateway --runtime pso
 pso infra:init --identity keycloak --runtime docker --users "ana,bob:products:read"
 ```
 
@@ -25,7 +25,7 @@ pso infra:init --identity keycloak --runtime docker --users "ana,bob:products:re
 pso create workspace shop
 cd shop
 pso create service catalog --runtime dotnet
-pso create orchestrator gateway
+pso create orchestrator gateway --runtime pso
 pso infra:init --identity keycloak --runtime docker --users "ana,bob:products:read"
 ```
 
@@ -33,7 +33,7 @@ pso infra:init --identity keycloak --runtime docker --users "ana,bob:products:re
 pso create workspace shop
 cd shop
 pso create service catalog --runtime laravel
-pso create orchestrator gateway
+pso create orchestrator gateway --runtime pso
 pso infra:init --identity keycloak --runtime docker --users "ana,bob:products:read"
 ```
 
@@ -41,7 +41,7 @@ pso infra:init --identity keycloak --runtime docker --users "ana,bob:products:re
 pso create workspace shop
 cd shop
 pso create service catalog --runtime fastapi
-pso create orchestrator gateway
+pso create orchestrator gateway --runtime pso
 pso infra:init --identity keycloak --runtime docker --users "ana,bob:products:read"
 ```
 
@@ -49,7 +49,7 @@ pso infra:init --identity keycloak --runtime docker --users "ana,bob:products:re
 pso create workspace shop
 cd shop
 pso create service catalog --runtime django
-pso create orchestrator gateway
+pso create orchestrator gateway --runtime pso
 pso infra:init --identity keycloak --runtime docker --users "ana,bob:products:read"
 ```
 

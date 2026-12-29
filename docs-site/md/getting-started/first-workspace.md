@@ -79,7 +79,7 @@ An empty workspace is valid. Every other command (`create`, `make:*`, `routes:li
 }
 ```
 
-You never have to write it by hand: `pso create orchestrator gateway` and `pso create service catalog` add their entries and print `registered "<name>" in pso.workspace.json (port N)`.
+You never have to write it by hand: `pso create orchestrator gateway --runtime pso` and `pso create service catalog` add their entries and print `registered "<name>" in pso.workspace.json (port N)`.
 
 ## 4. The fields
 

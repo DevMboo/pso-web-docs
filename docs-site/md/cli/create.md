@@ -1,13 +1,13 @@
 # pso create
 
-> Create a workspace, an orchestrator, a backend service (Spring Boot by default; ASP.NET Core, Laravel, FastAPI or Django with --runtime), or a frontend project (React by default; Angular or Vue with --framework): the application shell (fei) or a microfrontend (mei)
+> Create a workspace, an orchestrator (NestJS by default; the original PSO orchestrator with --runtime pso), a backend service (Spring Boot by default; ASP.NET Core, Laravel, FastAPI or Django with --runtime), or a frontend project (React by default; Angular or Vue with --framework): the application shell (fei) or a microfrontend (mei)
 
-Create a workspace, an orchestrator, a backend service (Spring Boot by default; ASP.NET Core, Laravel, FastAPI or Django with --runtime), or a frontend project (React by default; Angular or Vue with --framework): the application shell (fei) or a microfrontend (mei).
+Create a workspace, an orchestrator (NestJS by default; the original PSO orchestrator with --runtime pso), a backend service (Spring Boot by default; ASP.NET Core, Laravel, FastAPI or Django with --runtime), or a frontend project (React by default; Angular or Vue with --framework): the application shell (fei) or a microfrontend (mei).
 
 ## Usage
 
 ```text
-pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--crud-service <service>] | service <name> [--runtime spring-boot|dotnet|laravel|fastapi|django|rust] [--experimental] [--package com.example.name] [--db postgres|none] [--toolchain auto|native|docker] [--no-lock] | fei <name> [--orchestrator <name>] [--framework react|angular|vue] | mei <name> [--framework react|angular|vue] [--host <fei>] [--register [--public | --scopes a,b]] [--install] [--template crud|empty] [--structure legacy] [--port <1024-65535>] [--prefix /path] [--dry-run] [--force] [--json]
+pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--runtime nestjs|pso] [--crud-service <service>] | service <name> [--runtime spring-boot|dotnet|laravel|fastapi|django|rust] [--experimental] [--package com.example.name] [--db postgres|none] [--toolchain auto|native|docker] [--no-lock] | fei <name> [--orchestrator <name>] [--framework react|angular|vue] | mei <name> [--framework react|angular|vue] [--host <fei>] [--register [--public | --scopes a,b]] [--install] [--template crud|empty] [--structure legacy] [--port <1024-65535>] [--prefix /path] [--dry-run] [--force] [--json]
 ```
 
 ## Flags
@@ -15,8 +15,8 @@ pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--cr
 | Flag | What it does |
 |---|---|
 | `--layout` | `create workspace` only: `standard` (default) or `flat` (the 0.1 layout, kept for compatibility). |
-| `--crud-service` | The service the orchestrator's products module calls (default: the service that serves /products). |
 | `--runtime` | See the usage line and the task guide for this option. |
+| `--crud-service` | With `--runtime pso`: the service the orchestrator's products module calls (default: the service that serves /products). |
 | `--experimental` | See the usage line and the task guide for this option. |
 | `--package` | The Java base package of a service (default `com.pso.<name>`). |
 | `--db` | Generate PostgreSQL support for a Spring service (the reference CRUD always uses it; `none` only with `--template empty`). |
@@ -29,8 +29,8 @@ pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--cr
 | `--public` | See the usage line and the task guide for this option. |
 | `--scopes` | See the usage line and the task guide for this option. |
 | `--install` | See the usage line and the task guide for this option. |
-| `--template` | `crud` (default): the reference Product CRUD; `empty`: the same foundations without it. |
-| `--structure` | `legacy` creates the 0.1 layout instead of the official modular / layered one. |
+| `--template` | `crud`: the reference Product CRUD (the default for services and for `--runtime pso` orchestrators); `empty`: the same foundations without it (the only one for a NestJS orchestrator). |
+| `--structure` | `legacy` creates the 0.1 layout instead of the official modular / layered one; for an orchestrator it means `--runtime pso`. |
 | `--port` | Assign the service port instead of the next generated default. |
 | `--prefix` | Set the Spring service's URL prefix. |
 | `--dry-run` | Preview the files and registration without writing them. |
@@ -52,6 +52,7 @@ pso create mei customers --register --install
 ## What it changes
 
 - `workspace` creates `shop/` with the standard layout: `.infra/` (only its ignore rule; nothing is provisioned), `orchestrators/`, `services/`, `frontends/`, `frontends/modules/`, `shared/`, `docs/`, `tests/`, `pso.workspace.json` and `README.md`; it does not start a process. `--layout flat` keeps the 0.1 layout.
+- `orchestrator` creates a NestJS orchestrator; `--runtime pso` creates the original PSO orchestrator, which also has Channels, Dispatch and file uploads. Both follow the same rules: `MODULE.pso.ts` and `ROUTES.pso.ts` decide what exists and who may call it.
 - `orchestrator` goes to `orchestrators/<name>`, `service` to `services/<name>`, `fei` to `frontends/fei-<name>` and `mei` to `frontends/modules/mei-<name>`; each path is registered with the name, port and role in the workspace file. In a flat 0.1 workspace new projects follow the existing ones (root and `frontend/`).
 - `--db postgres` adds the Spring data dependency, datasource configuration and a Flyway migration template.
 

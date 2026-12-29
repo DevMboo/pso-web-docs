@@ -19,7 +19,7 @@ Install the CLI from [Installation](getting-started/installation.md) and run `ps
 pso create workspace shop
 cd shop
 pso create service catalog --template empty
-pso create orchestrator gateway --template empty
+pso create orchestrator gateway --runtime pso --template empty
 pso make:resource product --service catalog --route /products --scopes products:read
 ```
 

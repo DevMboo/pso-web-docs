@@ -9,7 +9,7 @@
 >
 > **By design:** where a step needs something your provider controls (DNS, TLS certificates, firewall), PSO documents it and does not do it.
 
-The example is the workspace of the [Build a CRUD API](tutorials/crud-api.md) tutorial: a Node.js **gateway** (the orchestrator), two Spring Boot services **catalog** and **inventory**, each with its own PostgreSQL database, and the tutorial's ES256 JWKS publisher. It was created with `pso create workspace`, `pso create service ... --db postgres`, `pso create orchestrator` and `pso security:keys --generate`; nothing in the framework was changed to deploy it.
+The example is the workspace of the [Build a CRUD API](tutorials/crud-api.md) tutorial: a Node.js **gateway** (the orchestrator), two Spring Boot services **catalog** and **inventory**, each with its own PostgreSQL database, and the tutorial's ES256 JWKS publisher. It was created with `pso create workspace`, `pso create service ... --db postgres`, `pso create orchestrator --runtime pso` and `pso security:keys --generate`; nothing in the framework was changed to deploy it.
 
 ## 1. What the server needs
 

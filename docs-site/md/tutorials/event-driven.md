@@ -43,7 +43,7 @@ application](tutorials/first-application.md)) adds Dispatch with the same comman
 ```bash
 pso create workspace lab
 cd lab
-pso create orchestrator gw --template empty
+pso create orchestrator gw --runtime pso --template empty
 pso idp:dev init --issuer https://shop.local --audience shop-api
 ```
 
