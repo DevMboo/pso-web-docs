@@ -15060,7 +15060,6 @@ The calls go through `UpstreamClient`, `PsoHttpClient`, `IPsoServiceClient`, Lar
 | FastAPI | `app/clients/<service>.py` (async client) | Pydantic v2 models, `StrEnum` |
 | Django | `clients/<service>.py` (sync client) | frozen dataclasses with `from_json` / `to_json`, `StrEnum` |
 | Rust (experimental) | `src/clients/<service>.rs`, declared in `src/clients/mod.rs` and `src/lib.rs` | `#[derive(Json)]` structs (unknown members allowed, `None` left out) and unit enums; a query struct per operation with query parameters |
-| NestJS (experimental) | the client in `src/modules/<module>/providers/`, its types in `contracts/`, listed in the module (`--module` is required) | TypeScript types + an injectable client on `UpstreamClient` ([Calls to other services](backends/nestjs/http-client.md)) |
 
 In the native runtimes, `decimal` is `decimal` (C#), a `string` (PHP) or `Decimal` (Python); `date` / `date-time` are `DateOnly` / `DateTimeOffset`, `\DateTimeImmutable`, `date` / `datetime`; optional properties without a value are left out of request bodies. Method names follow the runtime (`OrdersGetAsync`, `ordersGet`, `orders_get`); each method also takes extra headers (an `Idempotency-Key`, for example) and the caller's bearer token, which the SDK forwards under its usual rules.
 
@@ -15100,7 +15099,7 @@ A call between services is a dependency; record it:
 
 # Backend runtimes
 
-> Spring Boot stays the default; ASP.NET Core, Laravel, FastAPI and Django services (and, experimentally, Rust and NestJS) are created, built, tested, run and deployed by the same CLI, each with its ecosystem's own tools and practices, behind the same PSO security, observability and messaging contracts.
+> Spring Boot stays the default; ASP.NET Core, Laravel, FastAPI and Django services (and, experimentally, Rust) are created, built, tested, run and deployed by the same CLI, each with its ecosystem's own tools and practices, behind the same PSO security, observability and messaging contracts.
 
 > [!STATUS]
 > **Implemented and verified (0.3.0).** Each runtime is created, built and tested through the CLI. A heterogeneous Docker stack (edge, Node orchestrator, the four native services with mutual TLS, PostgreSQL, the development identity provider) passed its end-to-end checks, and Dispatch interoperability was checked between Node, Spring Boot, ASP.NET Core, Laravel, FastAPI and Django on Redis, RabbitMQ and Kafka (every producer to every consumer, plus refused forged publishers). The same five runtimes ran behind Keycloak and PSO Edge with the Angular and Vue shells in real Chrome, and were deployed to an isolated Linux host over SSH with mutual TLS, verification and rollback.
@@ -15114,7 +15113,6 @@ pso create service inventory --runtime laravel # Laravel 13 on PHP 8.4
 pso create service intelligence --runtime fastapi
 pso create service reports --runtime django    # Django 5.2 LTS + Django REST framework
 pso create service catalog --runtime rust --experimental  # PSO for Rust (experimental)
-pso create service offers --runtime nestjs --experimental # NestJS on Node.js 24 (experimental)
 ```
 
 An unknown runtime is refused before any file is written. The runtime is recorded in `pso.workspace.json`, so `pso build`, `pso test`, `pso dev`, the `make:*` generators, Docker and the infrastructure commands find it on their own.
@@ -15131,15 +15129,10 @@ Each runtime has its own group under Backends: configuration, database, security
 | [`fastapi`](backends/fastapi/overview.md) | FastAPI, Python 3.13 | `pyproject.toml` + `uv.lock` | SQLAlchemy 2 + Alembic | pytest | Uvicorn, non-root |
 | [`django`](backends/django/overview.md) | Django 5.2 LTS + DRF | `pyproject.toml` + `uv.lock` | Django ORM + migrations | pytest-django | Gunicorn, non-root |
 | [`rust`](backends/rust/overview.md) (experimental) | PSO for Rust, Rust 1.100 on Tokio | Cargo, `Cargo.lock` | SQL in repository modules + SQL migrations (PSO's own PostgreSQL driver) | `cargo test` + `pso-testing` | the release binary, non-root |
-| [`nestjs`](backends/nestjs/overview.md) (experimental) | NestJS 12 on Node.js 24 | npm, `package-lock.json`, PSO packages in `vendor/pso` | TypeORM repositories + SQL migrations | `node --test` | Node.js, non-root |
 
-### The experimental runtimes
+### The experimental runtime
 
-`rust` and `nestjs` are **experimental**. `pso create service <name> --runtime rust` is refused until `--experimental` is added, and `--experimental` on a runtime that is not experimental is refused too, so the flag always means the same thing. Neither is in the backend selector at the top of the docs, and the examples that follow that selector do not include them.
-
-The Rust runtime is built on PSO's own crates. Its only third-party crates are Tokio, ring, rustls and tokio-rustls, and PSO never writes its own cryptography or TLS. It follows the same contracts as the other runtimes for security, problems, configuration, logs, tracing with OTLP export, health, migrations, calls to other services and PSO Dispatch over Redis Streams, RabbitMQ and Kafka (with the transactional outbox). What it does not have yet is refused with a message, never imitated ([its limits](backends/rust/overview.md#limits-and-what-goes-wrong)).
-
-The NestJS runtime runs NestJS on the packages of the Node orchestrator: the same token validation, DTO rules, problems, limits and policy for calls to other services, in the folders of an orchestrator module. The orchestrator itself stays `@pso/http`. PSO Dispatch, PSO Channels and the export over OTLP do not exist in it; their commands and settings say so ([its limits](backends/nestjs/overview.md#limits-and-what-goes-wrong)).
+`rust` is **experimental**. `pso create service <name> --runtime rust` is refused until `--experimental` is added, and `--experimental` on any other runtime is refused too, so the flag always means the same thing. The runtime is built on PSO's own crates. Its only third-party crates are Tokio, ring, rustls and tokio-rustls, and PSO never writes its own cryptography or TLS. It follows the same contracts as the other runtimes for security, problems, configuration, logs, tracing with OTLP export, health, migrations, calls to other services and PSO Dispatch over Redis Streams, RabbitMQ and Kafka (with the transactional outbox). What it does not have yet is refused with a message, never imitated ([its limits](backends/rust/overview.md#limits-and-what-goes-wrong)). It is not in the backend selector at the top of the docs, and the examples that follow that selector do not include it; [its own pages](backends/rust/overview.md) show its code.
 
 Every direct dependency is pinned to an exact version and the full resolution is locked. No floating versions are generated. Each runtime gets the same reference Product CRUD as the Spring template, with the same API, the same Problem Details and the same scopes, so a client cannot tell them apart.
 
@@ -15344,7 +15337,6 @@ products/migrations/
 | FastAPI | runs `uv run alembic revision -m "add notes" --rev-id=<yyyymmddhhmmss>`: an empty revision you complete |
 | Django | runs `uv run python manage.py makemigrations --name add_notes` (`No changes detected` when no model changed) |
 | Rust | writes the next SQL file, `migrations/V<n>__add_notes.sql`, applied at the service's next start |
-| NestJS | the same: the next SQL file in `migrations/` |
 
 The tool runs with the service's `PSO_SERVICE_NAME` and `PSO_SERVICE_PREFIX`, so the settings load without a `.env` file.
 
@@ -15352,7 +15344,7 @@ The tool runs with the service's `PSO_SERVICE_NAME` and `PSO_SERVICE_PREFIX`, so
 
 ## Tools: installed, or the pinned toolchain image
 
-The CLI uses the ecosystem's own tool (`dotnet`, `php` + `composer`, `uv`, `cargo`, `node` + `npm`) when it is installed and new enough. Otherwise it runs the same command in a pinned toolchain image (Docker), with the project mounted. **PSO never installs a language runtime or changes your system.** Choose explicitly with `--toolchain native|docker` or `PSO_TOOLCHAIN`. `pso doctor` shows, for every runtime, which tools it found and what will be used:
+The CLI uses the ecosystem's own tool (`dotnet`, `php` + `composer`, `uv`, `cargo`) when it is installed and new enough. Otherwise it runs the same command in a pinned toolchain image (Docker), with the project mounted. **PSO never installs a language runtime or changes your system.** Choose explicitly with `--toolchain native|docker` or `PSO_TOOLCHAIN`. `pso doctor` shows, for every runtime, which tools it found and what will be used:
 
 ```text evidence="expected"
 missing dotnet     not found  (dotnet: .NET SDK (build, test, EF Core migrations), >= 10.0.100 - install: https://dotnet.microsoft.com/download/dotnet/10.0)
@@ -15372,13 +15364,11 @@ Generated services consume versioned PSO packages, never copied source: `Pso.Asp
 
 The Rust crates implement the security, errors and operations contracts, tracing with their own OTLP exporter, the service-to-service client, and Dispatch over Redis Streams, RabbitMQ and Kafka with the transactional outbox ([Rust Dispatch](backends/rust/dispatch.md), [Rust calls to other services](backends/rust/http-client.md), [Rust configuration](backends/rust/configuration.md#traces-and-log-export)).
 
-A NestJS service does not use this kit. Its PSO packages are the npm ones of the orchestrator plus `@pso/nestjs`, packed into `vendor/pso` and committed with the project.
-
 All of them read the same neutral environment (`PSO_SERVICE_NAME`, `PSO_JWT_*`, `PSO_DB_*`, `PSO_DISPATCH_*` and the rest; see the [environment variables](reference/environment-variables.md)).
 
 ## Generators
 
-`make:*` follows the runtime. `pso make:controller invoices --service billing` writes a C# controller, a Laravel controller, a FastAPI router, a DRF view set, or a Rust module folder (`src/modules/invoices/routes.rs` and `controller.rs`, declared and added to the route table). In a NestJS service the generators take a module and a name, as in the orchestrator (`pso make:controller invoices --service offers`, [the list](backends/nestjs/overview.md#add-a-feature)). A generator that has no meaning in a runtime (a Spring port or adapter, for example) fails **before** any file is written and names the native equivalent. Django applications are created with `pso make:app <name> --service <service>`. `pso make:client <service> --service <native service>` generates a typed client of another service from its contract in each runtime's idiom (C# records, PHP readonly DTOs, Pydantic models for FastAPI, dataclasses for Django, `#[derive(Json)]` types for Rust) on top of the SDK's service client ([generated clients](backends/service-to-service.md#generated-clients)).
+`make:*` follows the runtime. `pso make:controller invoices --service billing` writes a C# controller, a Laravel controller, a FastAPI router, a DRF view set, or a Rust module folder (`src/modules/invoices/routes.rs` and `controller.rs`, declared and added to the route table). A generator that has no meaning in a runtime (a Spring port or adapter, for example) fails **before** any file is written and names the native equivalent. Django applications are created with `pso make:app <name> --service <service>`. `pso make:client <service> --service <native service>` generates a typed client of another service from its contract in each runtime's idiom (C# records, PHP readonly DTOs, Pydantic models for FastAPI, dataclasses for Django, `#[derive(Json)]` types for Rust) on top of the SDK's service client ([generated clients](backends/service-to-service.md#generated-clients)).
 
 ## Limits and what is not supported
 
@@ -24039,877 +24029,6 @@ PASS  products      3/3
 
 ---
 
-# NestJS services (experimental)
-
-> What PSO gives a NestJS service, the files `pso create service --runtime nestjs --experimental` writes, the folder of each layer, the generators, and how the service runs in development and in containers.
-
-> [!STATUS]
-> **Implemented and verified (experimental).** A NestJS service and a Spring Boot service ran together in `pso dev` behind one Node orchestrator, with PostgreSQL and the development identity. Both answered through the orchestrator (201, 200, 401, 403, 404), and the NestJS service refused the same callers when it was called directly.
->
-> The container image ran in the stack of `pso docker:up`, with mutual TLS: the same answers through the edge, a call from the NestJS container to the Spring Boot one, user `10001` on a read-only file system, and exit code 0 on `docker stop`.
->
-> **Not validated:** a deployment to a server.
-
-NestJS is an **experimental** runtime for services: the command that creates one asks for `--experimental`. Spring Boot stays the default, and the orchestrator stays `@pso/http`; a NestJS service never replaces it.
-
-The service follows PSO, not the layout of `nest new`. It has the folders of an orchestrator module, the commands of every PSO service and the same behaviour for a client or an operator: the service prefix, deny by default on validated JWTs, RFC 9457 problems with the PSO codes, the correlation id, JSON logs, `/health/live`, `/health/ready` and `/metrics`. The Nest CLI is not used.
-
-| Package | What it does in the service |
-|---|---|
-| `@pso/nestjs` | starts the NestJS application from the `PSO_*` environment and connects it to the packages below; `@pso/nestjs/testing` starts the same service in a test |
-| `@pso/security` | validates the token and decides access; it is the code of the orchestrator, not a copy |
-| `@pso/http` | DTO rules, problems, limits, logs, the policy of calls to other services |
-| `@nestjs/*`, `typeorm`, `pg` | the application framework, and the access to PostgreSQL |
-
-## Create the service
-
-```bash
-pso create service catalog --runtime nestjs --experimental
-```
-
-Without `--experimental` nothing is written:
-
-```text evidence="verified"
-error: The NestJS runtime is experimental
-hint: Add --experimental to create it: pso create service catalog --runtime nestjs --experimental
-```
-
-With it, the command writes the service, registers it in `pso.workspace.json` (port, prefix `/catalog`, PostgreSQL, readiness path `/health/ready`), copies the PSO packages into `vendor/pso` and resolves `package-lock.json`. The end of the output:
-
-```text evidence="verified"
-registered "catalog" in pso.workspace.json (port 8081)
-PSO development kit 5 package(s) -> services/catalog/vendor/pso
-locked the dependencies (installed tools)
-```
-
-Commit `vendor/pso` and `package-lock.json`: they are what a build installs. Every version in `package.json` is exact.
-
-## What the service contains
-
-```tree title="services/catalog (pso create service catalog --runtime nestjs --experimental)"
-catalog/
-  package.json  # generated: exact versions
-  package-lock.json  # generated: the full resolution; builds use npm ci
-  tsconfig.json  # generated
-  Dockerfile  # generated: npm ci build stage, runtime as user 10001
-  src/
-    main.ts  # generated: starts the service
-    modules/
-      index.ts  # generated: the list of modules
-      products/  # generated: the reference CRUD API
-        MODULE.pso.ts  # what the module has
-        controllers/
-          products.controller.ts  # receives and delivers
-        services/
-          products.service.ts  # the rules
-        repositories/
-          products.repository.ts  # the queries
-        entities/
-          product.entity.ts  # a row of the table
-        mappers/
-          products.mapper.ts  # row to response
-        dto/
-          request/
-            product.dto.ts  # what a client may send, and its rules
-          response/
-            product.dto.ts  # what the API returns
-            product-page.dto.ts  # a page of them
-        contracts/
-          products.contract.ts  # types the layers share
-  migrations/
-    V1__create_products.sql  # generated: the products table
-  tests/
-    service.test.ts  # generated: the service starts and refuses a caller without a token
-    products.test.ts  # generated: the API, with the repository replaced
-    products.integration.test.ts  # generated: the repository on PostgreSQL
-  vendor/
-    pso/  # generated: the PSO packages
-```
-
-A module has one folder per layer, with the names of an orchestrator module plus `repositories/` and `entities/`:
-
-| Folder | Its job | What it must not do |
-|---|---|---|
-| `controllers/` | read the request, call a service, build the answer | hold a rule, query the database |
-| `services/` | the rules, and what a result means (`404`, `409`) | query the database |
-| `repositories/` | every query on the module's tables | decide what a result means |
-| `entities/` | one class per table row | change the schema (migrations do) |
-| `providers/` | calls to other services | hold a rule |
-| `mappers/` | convert a row or a remote answer into a response | read or write anything |
-| `dto/request/`, `dto/response/` | what comes in, with its rules, and what goes out | |
-| `contracts/` | types the layers share | hold behaviour |
-
-`pso validate` enforces the important ones. A controller or a service that imports the database stops it:
-
-```text evidence="verified"
-ERROR   PSO_LAYER_DATABASE services/catalog/src/modules/products/services/products.service.ts: a service imports "typeorm": the database is queried in repositories only
-        hint: Move the query to repositories/ (pso make:repository <module> <name>) and inject that class
-```
-
-The other checks are `PSO_MISPLACED_RESOURCE` (a file in the folder of another layer) and `PSO_MODULE_UNLISTED` (a warning: a module or controller that nothing lists, so the service does not have it).
-
-## How it starts
-
-`src/main.ts` gives PSO the list of modules. There is no `AppModule`, and no `NestFactory` call to configure:
-
-```typescript icon="nestjs" title="src/main.ts"
-import { join } from "node:path";
-import { startService } from "@pso/nestjs";
-import { modules } from "./modules";
-
-// PSO starts the NestJS application: configuration (PSO_*), migrations, token checks, the prefix, health checks and shutdown
-void startService({ modules, projectDir: join(__dirname, "..") });
-```
-
-```typescript icon="nestjs" title="src/modules/products/MODULE.pso.ts"
-/** Everything of products: what is not listed here does not exist for NestJS. */
-@Module({
-  imports: [TypeOrmModule.forFeature([ProductEntity])],
-  controllers: [ProductsController],
-  providers: [ProductsService, ProductsRepository],
-  exports: [],
-})
-export class ProductsModule {}
-```
-
-`startService` validates the whole configuration, applies the migrations, sets up token validation, checks that every route says who may call it, and only then opens the port. On SIGTERM it stops accepting work, lets the requests in flight finish and closes the database. When a step fails, it logs why and exits with code 1.
-
-## Add a feature
-
-The generators have the names and arguments they have in the orchestrator. Each one writes a file in the folder of its layer and adds it to `MODULE.pso.ts`:
-
-| You add | Generator | It writes in `src/modules/orders/` |
-|---|---|---|
-| a module | `pso make:module orders --service catalog` | `MODULE.pso.ts`, and its line in `src/modules/index.ts` |
-| routes | `pso make:controller orders --service catalog` | `controllers/orders.controller.ts` (`--prefix` sets the path) |
-| rules | `pso make:service orders --service catalog` | `services/orders.service.ts` (`--export` offers it to other modules) |
-| a request body | `pso make:dto orders create-order --service catalog` | `dto/request/create-order.dto.ts` (`--fields` declares its members) |
-| a response | `pso make:dto orders order --response --service catalog` | `dto/response/order.dto.ts` |
-| a table row | `pso make:entity orders order --service catalog` | `entities/order.entity.ts` |
-| queries | `pso make:repository orders --service catalog` | `repositories/orders.repository.ts`, for the entity of that name or the module's only one |
-| a conversion | `pso make:mapper orders order --service catalog` | `mappers/order.mapper.ts` |
-| shared types | `pso make:contract orders order --service catalog` | `contracts/order.contract.ts` |
-| a call to a service | `pso make:provider payments --module orders --service catalog` | `providers/payments.provider.ts` |
-| a typed client | `pso make:client stock --module orders --service catalog` | `providers/` and `contracts/` ([Calls to other services](backends/nestjs/http-client.md)) |
-| a schema change | `pso make:migration create-orders --service catalog` | `migrations/V<next>__create_orders.sql`, in the service |
-| a test | `pso make:test OrdersService --service catalog` | a test in `tests/` ([Testing](backends/nestjs/testing.md)) |
-
-Existing code is never overwritten. A generator the runtime has no use for says what to do instead:
-
-```text evidence="verified"
-error: make:guard is not available for a NestJS service: access is declared on each route (@RequireScopes, @RequireRoles, @Authenticated, @Public)
-```
-
-## Running it
-
-| Goal | Command | What runs |
-|---|---|---|
-| development | `pso dev --service catalog` | `npm run dev`: the compiler, then the service on the workspace port |
-| tests | `pso test --service catalog` | `node --test` with the PSO category ([Testing](backends/nestjs/testing.md)) |
-| a build | `pso build --service catalog` | `npm ci --ignore-scripts` when the installed packages are not those of the lock file, then the TypeScript compiler |
-| a structure check | `pso validate` | the checks above, for every service of the workspace |
-| the production image | `pso docker:build` | the `Dockerfile`: `npm ci`, the compiled service, user `10001`, `PSO_ENV=production` |
-
-`--toolchain native|docker` (or `PSO_TOOLCHAIN`) chooses between the Node.js on your machine and the pinned image. PSO does not install Node.js or Docker.
-
-## What you will see
-
-With the PostgreSQL settings in `services/catalog/.env`, `pso dev` gives the service a development identity and starts it:
-
-```text evidence="verified"
-[catalog] {"ts":"2026-12-29T01:09:06.105Z","level":"info","msg":"database ready","component":"database","tls":false,"migrations":1,"applied":["V1__create_products.sql"]}
-[catalog] {"ts":"2026-12-29T01:09:06.210Z","level":"info","msg":"service ready","component":"startup","service":"catalog","host":"127.0.0.1","port":8081,"prefix":"/catalog","tls":false,"mutualTls":false}
-
-Ready:
-  gateway            http://127.0.0.1:3000      READY/UP
-  catalog            http://127.0.0.1:8081      READY/UP
-  billing            http://127.0.0.1:8083      READY/UP
-```
-
-`TOKEN=$(pso dev:token --service catalog)` signs a token with the scopes its controllers use.
-
-## Limits and what goes wrong
-
-- **PSO Dispatch and PSO Channels do not exist in this runtime.** Their commands stop before writing anything, and `PSO_DISPATCH_ENABLED=true` stops the start ([Dispatch](backends/nestjs/dispatch.md)).
-- **Nothing is exported over OTLP.** A collector's address gives one warning at start ([Configuration](backends/nestjs/configuration.md#traces-and-logs)).
-- **A changed file does not restart the service.** `pso dev` compiles once, at start: stop it and start it again.
-- **`pso make:crud` and `pso make:resource` do not generate NestJS code.** Follow the products module, or add the layers one by one.
-- **A fixed path after a parameter is never reached.** NestJS takes the first route that matches, so declare `@Get("summary")` before `@Get(":id")`.
-- **`routes without a safe declaration`** at start: a route does not say who may call it ([Security](backends/nestjs/security.md#declaring-access)).
-- **A module that answers 404 on every path** is not in `src/modules/index.ts`. `pso validate` reports it.
-
----
-
-# NestJS configuration
-
-> The environment variables a NestJS service reads, their defaults, what stops the start, where the values come from in development and production, and what the experimental runtime does not export.
-
-> Status: PARTIALLY implemented — read the limitations.
-
-> [!STATUS]
-> **Not implemented:** the export of spans, metrics and logs over OTLP in the experimental NestJS runtime. The trace id is still in every log line and in the calls to other services, and `/metrics` is served.
-
-A NestJS service is configured by the same environment variables as every PSO runtime. `startService` reads them once and checks all of them before it opens a port. When something is wrong it lists every problem together, by variable name and never with the value, and the process exits with code 1.
-
-## What a bad configuration looks like
-
-A production service without an identity provider does not start:
-
-```text evidence="verified"
-{"ts":"2026-12-29T01:13:33.320Z","level":"fatal","msg":"invalid service configuration:\n - PSO_JWT_ISSUER, PSO_JWT_AUDIENCE and PSO_JWT_JWKS_URI must be configured in production\nnothing was started","component":"startup"}
-```
-
-## Service identity and environment
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `PSO_SERVICE_NAME` | none | the kebab-case name, required. `pso dev` and the infrastructure engine set it |
-| `PSO_ENV` | `development` | `production` requires the JWT settings and TLS to other services |
-| `PSO_SERVICE_PREFIX` | none | the path every endpoint is served under (`/catalog`). `pso dev` and the infrastructure engine set it from the workspace |
-| `HOST` | `0.0.0.0` | the address the server binds; `pso dev` uses `127.0.0.1` |
-| `PORT` | `8080` | the port. `pso dev` sets the workspace port |
-
-The probes (`/health/live`, `/health/ready`) and `/metrics` stay outside the prefix.
-
-## Database
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `PSO_DB_HOST`, `PSO_DB_PORT` | `localhost`, `5432` | the PostgreSQL server |
-| `PSO_DB_NAME` | the service name, with `_` for `-` | the database |
-| `PSO_DB_USER`, `PSO_DB_PASSWORD` | none | the login (`DB_PASSWORD` is accepted too) |
-| `PSO_DB_SSLMODE` | `prefer` | `disable`, `prefer`, `require`, `verify-ca` or `verify-full` |
-| `PSO_DB_POOL_SIZE` | `10` | the most sessions open at once (1 to 1000) |
-
-A service without SQL files in `migrations/` and without `PSO_DB_HOST` has no database, and nothing connects ([Database](backends/nestjs/database.md)).
-
-## Security
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `PSO_JWT_ISSUER`, `PSO_JWT_AUDIENCE`, `PSO_JWT_JWKS_URI` | none | the exact `iss`, the required `aud`, the HTTPS JWKS endpoint. Without them every protected route answers `401`; in production they are required |
-| `PSO_JWT_ALGORITHMS` | `ES256,RS256` | the accepted algorithms, asymmetric only |
-| `PSO_JWT_ROLES_CLAIM` | `roles` | the dotted claim path of the roles |
-| `PSO_JWT_CLOCK_SKEW_SECONDS` | `30` | the tolerance on `exp` and `nbf` (0 to 300) |
-| `PSO_JWT_JWKS_CA_FILE`, `PSO_JWT_JWKS_PRIVATE_HOSTS` | none | a private authority of the identity provider, and `host:port` approvals for a JWKS endpoint on a private network |
-| `PSO_TLS_CERT_FILE`, `PSO_TLS_KEY_FILE` | none | inbound TLS (set both) |
-| `PSO_TLS_CLIENT_CA_FILE`, `PSO_TLS_CLIENT_AUTH` | none | mutual TLS: `require` needs the client authority |
-| `PSO_CORS_ALLOWED_ORIGINS` | none | the browser origins allowed to call the service directly. Leave it empty: browsers go through the orchestrator |
-
-[Security](backends/nestjs/security.md) explains each of them, with the revocation list and token introspection.
-
-## Request limits and logs
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `PSO_HTTP_MAX_BODY_BYTES` | `1048576` | the largest request body; a larger one gets `413` |
-| `PSO_RATE_LIMIT_ENABLED`, `PSO_RATE_LIMIT_LIMIT`, `PSO_RATE_LIMIT_WINDOW_SECONDS`, `PSO_RATE_LIMIT_BURST` | `true`, `600`, `60`, `100` | the rate limit per client address; the probes are never limited |
-| `PSO_RATE_LIMIT_TRUSTED_PROXIES` | none | the proxies whose forwarded client address is believed |
-| `PSO_CORRELATION_HEADER` | `X-Correlation-ID` | the header that carries the correlation id |
-| `PSO_LOG_LEVEL`, `PSO_LOG_FORMAT` | `info`, `json` | the lowest level printed, and one JSON object per line or `text` |
-
-The rate limit counts in the process: two replicas each allow the whole limit.
-
-## Traces and logs
-
-Each request continues the caller's `traceparent` or starts a trace. The trace id is in the request's log line and travels with the calls to other services. The service sends nothing to a collector. The infrastructure engine may give every service of a workspace the collector's address, so that address does not stop the start; it gives one warning:
-
-```text evidence="verified"
-{"ts":"2026-12-29T01:15:41.798Z","level":"warn","msg":"OTEL_EXPORTER_OTLP_*: the export over OTLP is not available in the experimental NestJS runtime; nothing is exported (/metrics and the logs are served)","component":"telemetry"}
-```
-
-`GET /metrics` gives the request counts and durations in the Prometheus format, by declared route and never by raw path.
-
-## Secrets in files
-
-`PSO_SECRET_FILES` lists variable names whose values are read from `/run/secrets/<NAME>`, the way Docker and the infrastructure engine mount secrets. `PSO_SECRET_FILES=PSO_DB_PASSWORD` reads the password from `/run/secrets/PSO_DB_PASSWORD`. A file that cannot be read stops the start.
-
-## Where the values come from
-
-- **`services/<name>/.env.development`** lists every variable of these pages, commented out, with its default. Remove the `# ` in front of a line to change it in development. It is committed, so it never holds a secret.
-- **`services/<name>/.env`** holds the secrets of your machine, such as the database password. The service's `.gitignore` excludes it.
-- **`pso dev`** reads both, sets the name, prefix and port from the workspace, and adds a development identity when no JWT settings are given. The first lines of its output say which sources it used.
-- **In production** neither file is read. The values come from the platform, or from `.infra/env/<env>/<name>.env`, which the infrastructure engine writes.
-
-## Settings in code
-
-A controller or service does not read `process.env`: PSO has already validated what the runtime needs. For a setting of your own, read it in one provider of the module, check it in the constructor and inject that provider. A constructor that throws stops the start, so a bad value never reaches a request.
-
-## Common mistakes
-
-- **Expecting a default database user or password.** There is none.
-- **`npm start` without variables.** It does not read the `.env` files; use `pso dev`.
-- **Setting `PSO_ENV=production` on your machine** without the JWT settings. It is refused, as above.
-- **A prefix in Git Bash.** `PSO_SERVICE_PREFIX=/catalog` is rewritten into a Windows path before the program sees it; use `MSYS_NO_PATHCONV=1` there, or let `pso dev` set the prefix.
-
----
-
-# NestJS persistence and migrations
-
-> How a NestJS service uses PostgreSQL with TypeORM - the settings, repositories and entities, exact decimals, unique values and optimistic concurrency - and how SQL migrations are applied at start.
-
-> [!STATUS]
-> **Implemented and verified (experimental).** The generated repository, the migrations and two replicas starting together were tested on PostgreSQL 14.
-
-A NestJS service uses PostgreSQL through TypeORM. PSO opens the pool, applies the migrations and reports the database in `/health/ready`; your code writes entities and repositories. TypeORM never changes the schema: its `synchronize` option and its own migrations are not used.
-
-## Starting state
-
-Put the settings of a PostgreSQL the service can reach in `services/catalog/.env`. The database must exist:
-
-```bash title="services/catalog/.env"
-PSO_DB_HOST=127.0.0.1
-PSO_DB_PORT=5432
-PSO_DB_NAME=catalog
-PSO_DB_USER=catalog
-PSO_DB_PASSWORD=change-me
-```
-
-With `pso.infra.json`, `pso dev --service catalog --with-dependencies` starts the workspace's PostgreSQL and passes these settings.
-
-## Where the queries go
-
-Only `repositories/` talks to the database. `pso validate` reports a controller or a service that imports `typeorm`, `@nestjs/typeorm` or `pg`, and a controller that imports a repository. A repository says what the database answered; the service decides what that means:
-
-```typescript icon="nestjs" title="src/modules/products/repositories/products.repository.ts"
-/** Every query on `products`. The answers say what happened; what it means for the caller is decided in the service. */
-@Injectable()
-export class ProductsRepository {
-  constructor(@InjectRepository(ProductEntity) private readonly table: Repository<ProductEntity>) {}
-
-  find(id: string): Promise<ProductEntity | null> {
-    return this.table.findOneBy({ id });
-  }
-}
-```
-
-```typescript icon="nestjs" title="src/modules/products/services/products.service.ts"
-  private async load(id: string): Promise<ProductEntity> {
-    const product = await this.products.find(id);
-    if (!product) throw notFound(id);
-    return product;
-  }
-}
-
-const notFound = (id: string): HttpError => new HttpError(404, "not_found", { detail: `product ${id} does not exist` });
-```
-
-Values always travel as parameters (`:sku`), never inside the SQL text. The name filter escapes `%`, `_` and the backslash, so a search for `50%` finds the text `50%`.
-
-## Entities
-
-An entity describes a row of a table that a migration created. Money is `numeric`, which PostgreSQL gives as text, so its exact value is kept:
-
-```typescript icon="nestjs" title="src/modules/products/entities/product.entity.ts"
-/** A row of `products`. The table is created by migrations/V1__create_products.sql: TypeORM never changes the schema. */
-@Entity({ name: "products" })
-export class ProductEntity {
-  @PrimaryColumn({ type: "uuid" })
-  id!: string;
-
-  /** numeric(12,2): PostgreSQL gives it as text, so its exact value is kept */
-  @Column({ type: "numeric", precision: 12, scale: 2 })
-  price!: string;
-
-  /** the optimistic lock; it never leaves the service */
-  @Column({ type: "bigint" })
-  version!: string;
-}
-```
-
-Never return an entity from a controller. A mapper copies the fields of the response, so a new column does not reach clients by accident.
-
-## Unique values and lost updates
-
-Two requests at the same moment can both find a SKU free. The unique constraint decides, and the repository turns PostgreSQL's code `23505` into `"duplicate"`, which the service answers with `409`.
-
-An update writes only over the version that was read. When another request changed the product in between, no row is written and the caller gets `409`, "the product was changed by another request; read it again and retry":
-
-```typescript icon="nestjs" title="src/modules/products/repositories/products.repository.ts"
-      const result = await this.table.createQueryBuilder().update().set({ ...changes, version: () => "version + 1" })
-        .where("id = :id AND version = :version", { id, version }).execute();
-      return result.affected ? "saved" : "stale";
-```
-
-## Transactions
-
-A change of several tables belongs in one repository method, in a TypeORM transaction. It is committed when the function returns and rolled back when it throws:
-
-```typescript icon="nestjs" title="a repository method that changes two tables together"
-place(order: OrderEntity, lines: OrderLineEntity[]): Promise<void> {
-  return this.table.manager.transaction(async (tx) => {
-    await tx.insert(OrderEntity, order);
-    await tx.insert(OrderLineEntity, lines);
-  });
-}
-```
-
-Do not call another service inside a transaction: the session stays busy while the call waits.
-
-## Migrations
-
-A migration is a SQL file in `migrations/`, named `V<version>__<name>.sql`. `pso make:migration add-stock --service catalog` writes the next one for you to fill:
-
-```sql title="migrations/V1__create_products.sql"
-CREATE TABLE products (
-    id          uuid           PRIMARY KEY,
-    sku         varchar(64)    NOT NULL,
-    name        varchar(120)   NOT NULL,
-    description text,
-    price       numeric(12, 2) NOT NULL,
-    active      boolean        NOT NULL DEFAULT true,
-    created_at  timestamptz    NOT NULL,
-    updated_at  timestamptz    NOT NULL,
-    version     bigint         NOT NULL DEFAULT 0,
-    CONSTRAINT uk_products_sku UNIQUE (sku),
-    CONSTRAINT ck_products_sku_length CHECK (char_length(sku) >= 3),
-    CONSTRAINT ck_products_price_range CHECK (price >= 0.00 AND price <= 9999999999.99)
-);
-```
-
-They run at every start, before the port opens:
-
-```text evidence="verified"
-[catalog] {"ts":"2026-12-29T01:09:06.105Z","level":"info","msg":"database ready","component":"database","tls":false,"migrations":1,"applied":["V1__create_products.sql"]}
-```
-
-- **Each migration is all or nothing.** It runs in one transaction with its row in `pso_schema_history`. A statement PostgreSQL refuses inside a transaction, such as `CREATE INDEX CONCURRENTLY`, needs a tool of its own.
-- **History is append-only.** A changed or missing applied file stops the start. The checksum ignores line ends, so a Windows checkout is not a change.
-- **A late file stops the start.** A new file must have a version above the last applied one.
-- **Replicas can start together.** A PostgreSQL lock lets one apply the migrations while the others wait.
-
-## A service without a database
-
-`pso create service relay --runtime nestjs --experimental --template empty --db none` creates a service that never connects. `make:entity`, `make:repository` and `make:migration` are refused in it.
-
-## What goes wrong
-
-The start stops when the database cannot be used, and the message names the variables to check, never the password:
-
-```text evidence="verified"
-{"ts":"2026-12-29T01:13:37.743Z","level":"fatal","msg":"the database ev_catalog at 127.0.0.1:1 cannot be used (ECONNREFUSED): check PSO_DB_HOST, PSO_DB_PORT, PSO_DB_NAME, PSO_DB_USER, PSO_DB_PASSWORD and PSO_DB_SSLMODE\nnothing was started","component":"startup"}
-```
-
-- **`EntityMetadataNotFoundError`** in the log of a request: the entity is not in the `TypeOrmModule.forFeature([...])` of its module. `pso make:entity` adds it.
-- **`/health/ready` answers `503`** while the service runs: the database went away. `/health/live` stays `200`, so the process is not restarted for it.
-- **Editing an applied migration.** The next start refuses it. Add a new one instead.
-- **Reading `numeric` or `bigint` as a number.** They arrive as text on purpose; converting a price to a JavaScript number loses exactness.
-
----
-
-# NestJS security
-
-> How a NestJS service declares who may call each route, how it validates JWTs itself, what a refused request looks like, body validation, TLS and mutual TLS, and the revocation list and token introspection.
-
-> [!STATUS]
-> **Implemented and verified (experimental).** The token cases every PSO runtime shares, scopes, roles, TLS and mutual TLS are tested against the running service, and the refusals were repeated on a generated service in `pso dev`.
-
-A NestJS service is deny-by-default and validates every token itself. The orchestrator may check scopes early, but that check is a convenience: a request that reaches the service another way meets the same rules ([Security integration](backends/security-integration.md)). The verification is `@pso/security`, the package the orchestrator uses.
-
-## Declaring access
-
-Each route says who may call it, with a decorator on the method or on the whole controller:
-
-```typescript icon="nestjs" title="src/modules/products/controllers/products.controller.ts"
-@Controller("products")
-export class ProductsController {
-  constructor(private readonly products: ProductsService) {}
-
-  @Get(":id")
-  @RequireScopes("products:read")
-  find(@Param("id", uuid()) id: string) {
-    return this.products.find(id);
-  }
-
-  @Post()
-  @RequireScopes("products:write")
-  async create(@Body() body: ProductRequest) {
-    const product = await this.products.create(body);
-    return created(product, `products/${product.id}`);
-  }
-}
-```
-
-| Decorator | From | Who passes |
-|---|---|---|
-| `@RequireScopes("a", "b")` | `@pso/security` | a valid token with **every** listed scope |
-| `@RequireRoles("admin", "support")` | `@pso/security` | a valid token with **one** of the listed roles |
-| `@Authenticated()` | `@pso/nestjs` | any caller with a valid token |
-| `@Public()` | `@pso/nestjs` | anyone, without a token |
-
-What the class and the method declare adds up. A route that declares nothing does not answer `403` one day in production: the service does not start.
-
-```text evidence="verified"
-{"ts":"2026-12-29T01:13:42.789Z","level":"fatal","msg":"routes without a safe declaration:\n - ProductsController.list (GET) does not say who may call it: add @RequireScopes(\"...\"), @RequireRoles(\"...\"), @Authenticated() or @Public()\nnothing was started","component":"startup"}
-```
-
-The same check refuses `@Public()` together with a rule that needs a caller, and a `@Body()` whose type is not a DTO.
-
-## The caller
-
-`@CurrentPrincipal()` from `@pso/nestjs` gives a method the verified caller. It has the subject, the scopes and the roles, never the token:
-
-```typescript icon="nestjs" title="a controller method (your code)"
-@Get("mine")
-@RequireScopes("orders:read")
-mine(@CurrentPrincipal() caller: Principal) {
-  return this.orders.of(caller.subject);
-}
-```
-
-A scope says what a caller may do, not which rows are theirs. Check ownership in the service, with the caller's subject.
-
-## How a token is validated
-
-The signature with a key of the JWKS (`kid` and algorithm must match), the exact issuer, the audience, `exp`, `nbf` and `sub`. Only asymmetric algorithms are accepted. The JWKS endpoint must be HTTPS, and a private address needs an approval in `PSO_JWT_JWKS_PRIVATE_HOSTS`.
-
-Access is decided before the body is read, so a caller without the right to a route cannot make the service parse anything. A path that does not exist also asks for a token first: `401` without one, `404` with one.
-
-## What a refused request looks like
-
-Every refusal is an RFC 9457 problem, the same as in every PSO runtime. A token without the scope, sent directly to the service:
-
-```http evidence="expected"
-HTTP/1.1 403 Forbidden
-content-type: application/problem+json; charset=utf-8
-
-{"type":"urn:pso:problem:auth-forbidden","title":"Access denied","status":403,"detail":"The authenticated caller is not allowed to perform this operation.","code":"PSO_AUTH_FORBIDDEN","error":"forbidden","instance":"/catalog/products","correlationId":"53e08468-0cfa-4ffc-84d2-01315ce9549c"}
-```
-
-| Status | When |
-|---|---|
-| `400` | malformed JSON, a broken DTO rule, an unknown member, a bad path or query value; `errors` lists every field |
-| `401` | no token, or one that is not valid. The reason is in the log, not in the answer |
-| `403` | a valid token without the scope or role |
-| `404`, `405` | no such path, or not with this method |
-| `413`, `415` | a body over the limit, or not JSON |
-| `429` | over the rate limit, with `Retry-After` |
-| `500` | an unexpected error. The answer says nothing about the cause; the log has it, with the correlation id |
-
-## Validating input
-
-A request body is a class with `@Dto()` and the rules of `@pso/http`, as in the orchestrator. A member that is not declared is refused, so a client cannot set a field you did not offer:
-
-```typescript icon="nestjs" title="src/modules/products/dto/request/product.dto.ts"
-@Dto()
-export class ProductRequest {
-  @Required() @StringField() @Trimmed() @MinLength(3) @MaxLength(64) @Pattern(/^[A-Z0-9][A-Z0-9-]*[A-Z0-9]$/)
-  sku!: string;
-
-  /** default true for a new product; an update without it keeps the current value */
-  @Optional() @BooleanField()
-  active?: boolean;
-}
-```
-
-`check({ ... })` and `uuid()` from `@pso/nestjs` do the same for a path or query value: `@Query("size", check({ type: "integer", min: 1, max: 100, default: 20 }))`.
-
-## TLS and mutual TLS
-
-`PSO_TLS_CERT_FILE` and `PSO_TLS_KEY_FILE` make the service serve HTTPS. With `PSO_TLS_CLIENT_AUTH=require` and `PSO_TLS_CLIENT_CA_FILE`, a connection without a certificate of that authority is refused during the handshake, before any HTTP. The infrastructure engine sets them from the workspace's authority; `"mtls": true` on the service in `pso.infra.json` adds the client certificate ([Transport](security/transport/tls-and-mtls.md)).
-
-## Revocation list and token introspection
-
-Both are off by default and run after the local validation. A refused token gets the same `401`.
-
-| Setting | What it does |
-|---|---|
-| `PSO_JWT_REVOCATION_FILE` | a JSON list of revoked token ids and subjects, read again when it changes |
-| `PSO_JWT_INTROSPECTION_URI`, `PSO_JWT_INTROSPECTION_CLIENT_ID`, `PSO_JWT_INTROSPECTION_CLIENT_SECRET` | asks the identity provider whether the token is still active (RFC 7662) |
-| `PSO_JWT_INTROSPECTION_ON_FAILURE` | `closed` (default): no answer is a `401`; `open` accepts the locally validated token |
-
-The commented lines in `services/<name>/.env.development` list the other settings and their defaults.
-
-## What NestJS features change
-
-A guard of your own (`@UseGuards`) runs after PSO's, so it can refuse more and never less. Do not register a global `ValidationPipe` or exception filter: PSO's already do that work, and an answer from another filter is not a PSO problem.
-
-## Common mistakes
-
-- **Making a route public to test it.** Sign a token: `pso dev:token --service catalog`, or `TestIssuer` in a test.
-- **Trusting the orchestrator's check.** Declare the scope in the service too; `pso security:check` looks for a service that is not deny-by-default.
-- **Every request answers `401` in development.** The service was started without `pso dev`, so it has no identity provider. The log says so at start.
-- **`import type` for a DTO.** The class is needed at run time to check the body; with `import type` the service does not start.
-
----
-
-# NestJS calls to other services
-
-> Calling other services from a NestJS service with UpstreamClient in a provider or a typed client generated by pso make:client, the PSO_UPSTREAM_<NAME> declaration, the caller's token, retries, the circuit breaker, service credentials and errors.
-
-> [!STATUS]
-> **Implemented and verified (experimental).** The client was tested against a local server, with the caller's token, the correlation id, the trace and the mapping of errors. The code of `pso make:client` compiles in a generated service. In the stack of `pso docker:up`, a NestJS container called a Spring Boot container over mutual TLS with the caller's token.
-
-A NestJS service calls another service **by its name**, never by a URL in code. It injects `UpstreamClient` from `@pso/http`, the class of the orchestrator, with the same options and errors. PSO finds the address, applies TLS, the prefix, timeouts, retries and the circuit breaker, and turns a failure into a problem. Calls between services have costs; prefer the orchestrator when it fits ([Service-to-service communication](backends/service-to-service.md)).
-
-## Declare the upstream
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `PSO_UPSTREAM_STOCK` | none | `host:port`; the name is the variable's suffix in lower case with `-` for `_` (`PSO_UPSTREAM_BILLING_API` is `billing-api`) |
-| `PSO_UPSTREAM_STOCK_TLS` | `true` | `false` only for local work; refused in production |
-| `PSO_UPSTREAM_STOCK_TLS_CA_FILE` | the system's | the authority of its certificate |
-| `PSO_UPSTREAM_STOCK_TLS_CERT_FILE`, `PSO_UPSTREAM_STOCK_TLS_KEY_FILE` | none | this service's client certificate, for mutual TLS |
-| `PSO_UPSTREAM_STOCK_PREFIX` | none | the path the other service is served under |
-
-In a workspace with `pso.infra.json`, declare the call there (`"calls": ["stock"]` on the service) and the infrastructure engine writes these variables. A name that is not declared fails before anything is sent.
-
-## Call from a provider
-
-Calls live in `providers/`, so the rules in `services/` do not know how the data travels:
-
-```bash
-pso make:provider stock --module orders --service catalog
-```
-
-```typescript icon="nestjs" title="src/modules/orders/providers/stock.provider.ts (your code)"
-@Injectable()
-export class StockProvider {
-  constructor(private readonly client: UpstreamClient) {}
-
-  async level(sku: string): Promise<number> {
-    const level = await this.client.get<{ quantity: number }>("stock", "/levels/:sku", { params: { sku }, credentials: "caller" });
-    return level.quantity;
-  }
-}
-```
-
-- `params` fill the `:name` parts of the path, encoded, so a value never becomes another path. `query`, `headers` and `body` do what they say.
-- **The caller's token is not sent unless you ask** with `credentials: "caller"`. The policy of the orchestrator applies: it needs TLS outside this machine.
-- The correlation id and the trace always travel. When the caller goes away, the call is cancelled.
-- A redirect is an answer like any other, never followed.
-
-## Generate a typed client
-
-`pso make:client` writes a client from the other service's contract, the JSON file every runtime uses ([Service contracts](backends/service-contracts.md)):
-
-```bash
-pso make:client stock --module orders --service catalog
-```
-
-It writes the types in `contracts/`, the client in `providers/`, and lists the client in `MODULE.pso.ts`. Running it again follows a changed contract. A file you edited is not replaced unless you pass `--force`.
-
-## Errors
-
-A failed call throws `UpstreamCallError`. Left alone, it becomes this service's own problem; the other service's body is never relayed:
-
-| What happened | Your service answers |
-|---|---|
-| the other service answered `404` or `409` | `404` `PSO_UPSTREAM_NOT_FOUND` or `409` `PSO_UPSTREAM_CONFLICT` |
-| another `4xx` | `502` `PSO_UPSTREAM_REJECTED` |
-| a `5xx`, or an answer that cannot be read | `502` `PSO_UPSTREAM_BAD_GATEWAY` |
-| no connection, no service token, or an open circuit | `503` `PSO_UPSTREAM_UNAVAILABLE` |
-| no answer in time | `504` `PSO_UPSTREAM_TIMEOUT` |
-
-To translate one on purpose, catch it in the provider:
-
-```typescript icon="nestjs" title="a provider method (your code)"
-try {
-  return await this.level(sku);
-} catch (e) {
-  if (e instanceof UpstreamCallError && e.status === 404) return 0; // a product stock does not know has none
-  throw e;
-}
-```
-
-## Retries and the circuit breaker
-
-`GET`, `HEAD`, `OPTIONS`, `PUT` and `DELETE` are sent again after a failed connection or a `502`, `503` or `504`: two attempts by default (`PSO_UPSTREAM_STOCK_RETRY_MAX_ATTEMPTS`), with a growing wait and within the time limit of the call. A `POST` or `PATCH` is repeated only with an `Idempotency-Key` header and `PSO_UPSTREAM_STOCK_RETRY_NON_IDEMPOTENT=true`.
-
-`PSO_UPSTREAM_STOCK_CIRCUIT_BREAKER=true` stops calling a service that keeps failing: after 5 failures in a row, calls fail at once for 30 seconds, then one is let through to test it. Each process has its own circuit.
-
-## Service credentials
-
-With `PSO_UPSTREAM_STOCK_AUTH`, the service sends its **own** token: `client-credentials` for a token of this service, or `token-exchange` for one exchanged for the caller's (RFC 8693). The OAuth client is `PSO_OAUTH_TOKEN_URI`, `PSO_OAUTH_CLIENT_ID` and `PSO_OAUTH_CLIENT_SECRET`. The rules are those of every runtime ([Service identity](security/transport/service-identity.md)).
-
-## Troubleshooting
-
-| Symptom | Cause |
-|---|---|
-| `"stock" is not configured (PSO_UPSTREAM_<NAME>)` in the log | the upstream is not declared for this service |
-| the start stops with `invalid upstream configuration` | plain HTTP to another machine in production, or a certificate that cannot be read; the message names the upstream |
-| the other service answers `401` | the token was not sent: `credentials: "caller"`, or service credentials |
-| `No contract describes service "stock"` | `pso make:client` found no contract; `pso make:contract` creates one in the orchestrator |
-
-## Common mistakes
-
-- **`fetch` with a URL in a service.** It has none of the above, and the address changes between environments.
-- **Calling a service in a loop.** Ask for the list in one call.
-- **Sending the caller's token to a service that does not need it.** Leave `credentials` unset.
-
----
-
-# NestJS and Dispatch
-
-> PSO Dispatch and PSO Channels do not exist in the experimental NestJS runtime - what each command answers, what happens to the settings, and how a NestJS service can still take part in a workspace that uses events.
-
-> Status: PARTIALLY implemented — read the limitations.
-
-> [!STATUS]
-> **Not implemented:** PSO Dispatch (publishing and consuming events, the transactional outbox) and publishing to PSO Channels in the experimental NestJS runtime. Every command and setting for them is refused with a message.
-
-PSO Dispatch carries events between services over Redis Streams, RabbitMQ or Kafka ([Dispatch overview](dispatch/overview.md)). A NestJS service cannot publish or consume them yet. This page says what you will see, and what to do in the meantime.
-
-## What each command answers
-
-`pso dispatch:install`, `pso dispatch:remove`, `pso dispatch:outbox`, `pso make:dispatch-event` and `pso make:dispatch-handler` stop before they write anything:
-
-```text evidence="verified"
-error: PSO Dispatch is not available in the experimental NestJS runtime. Nothing was changed
-hint: Publish and consume events in a service of another runtime, or call the service over HTTP (pso make:client)
-```
-
-`pso channels:enable --service catalog` gives the same answer for PSO Channels:
-
-```text evidence="verified"
-error: PSO Channels is not available in the experimental NestJS runtime. Nothing was changed
-```
-
-A service that receives `PSO_DISPATCH_ENABLED=true` does not start. An environment that expects events from it would otherwise lose them in silence:
-
-```text evidence="verified"
-{"ts":"2026-12-29T01:13:35.470Z","level":"fatal","msg":"invalid service configuration:\n - PSO_DISPATCH_ENABLED=true: PSO Dispatch is not available in the experimental NestJS runtime\nnothing was started","component":"startup"}
-```
-
-## Why it is left out
-
-`@pso/dispatch` exists for the Node orchestrator, and it has no transactional outbox by design. A service that owns data needs one: without it, a crash between the database commit and the publication loses the event, or announces a change that never happened. An outbox that works with TypeORM transactions is work of its own, with tests against each broker. Until it exists, the runtime says no.
-
-## What to do instead
-
-| You need | Do this |
-|---|---|
-| to tell other services that data changed | keep that data in a service of a runtime with the outbox: Spring Boot, ASP.NET Core, Laravel, FastAPI, Django or Rust |
-| to react to an event in the NestJS service | consume it in one of those services, and call the NestJS service over HTTP with service credentials. Make the endpoint idempotent, because delivery is at least once |
-| to read data of another service | call it from a provider ([Calls to other services](backends/nestjs/http-client.md)) |
-| to push a change to browsers | publish the channel event from a service that can, or from the orchestrator ([Channels](orchestrator/connections/channels.md)) |
-
-A workspace can mix these freely. The other services keep using Dispatch as before, and nothing in `dispatch/` of another service changes because a NestJS service exists.
-
-## Common mistakes
-
-- **Adding a broker client by hand.** An event published without PSO's envelope and signature is refused by every PSO consumer, and publishing after the commit loses events when the process stops in between.
-- **Using `@nestjs/microservices` for events.** Its messages are a format of its own: no PSO service reads them, and none of its handlers passes through PSO's access rules. `startService` opens HTTP only.
-- **Setting `PSO_DISPATCH_ENABLED` for a whole environment.** Set it per service, so the NestJS one does not receive it.
-
----
-
-# Testing NestJS services
-
-> The tests a new NestJS service contains, createTestService and TestIssuer, replacing a repository, integration tests on PostgreSQL, how pso test runs them, and generated pending tests.
-
-> [!STATUS]
-> **Implemented and verified (experimental).** The unit and integration tests of a generated service ran with `pso test`, the latter on PostgreSQL, and the unit tests with `--coverage`. **Not validated:** `--watch` on a NestJS service.
-
-A NestJS service is tested with Node's own runner, as the orchestrator is; Jest is not used. `@pso/nestjs/testing` starts the **real** service on a local port, with its configuration, access rules, body checks and problems, so a test sees what a client sees.
-
-## What a new service contains
-
-| File | Category | What it checks |
-|---|---|---|
-| `tests/service.test.ts` | unit | the service starts, the probes answer, a path without a token is refused |
-| `tests/products.test.ts` | unit | the API with real tokens: 201, 200, 204, 400, 401, 403, 404, 409 and paging. Only the repository is replaced |
-| `tests/products.integration.test.ts` | integration | the repository and the migrations on PostgreSQL |
-
-## Start the service in a test
-
-```typescript icon="nestjs" title="tests/service.test.ts"
-// The real service (configuration, access rules, problems, routes) on a local port, without a database.
-let service: TestService;
-before(async () => { service = await createTestService({ modules, env: { PSO_SERVICE_NAME: "catalog", PSO_SERVICE_PREFIX: "/catalog" } }); });
-after(async () => { await service?.close(); });
-
-test("nothing is open: a path without a token is refused with a problem", async () => {
-  const r = await service.request("GET", "/catalog/anything");
-  assert.equal(r.status, 401);
-  assert.match(r.headers.get("content-type") ?? "", /^application\/problem\+json/);
-});
-```
-
-| Helper | From | What it does |
-|---|---|---|
-| `createTestService({ modules, env, replace })` | `@pso/nestjs/testing` | starts the service. `replace` is a list of `[class, value]`: what NestJS injects instead |
-| `service.request(method, path, { token, body, headers })` | | sends one request and gives `status`, `headers.get(name)`, `text()` and `json()` |
-| `new TestIssuer({ audience })`, `serve()`, `env()`, `token({ sub, scopes })` | `@pso/testing/security` | a test identity provider: `env()` gives the service its settings, `token()` signs a token the service really verifies |
-
-There is no database behind `createTestService`. A repository the test did not replace fails when it is used, and the message says to replace it.
-
-## Replace a repository
-
-The test gives the service an object with the repository's methods, so each rule is tested without SQL:
-
-```typescript icon="nestjs" title="tests/products.test.ts"
-before(async () => {
-  issuer = new TestIssuer({ audience: "catalog" });
-  await issuer.serve();
-  products = new InMemoryProducts();
-  service = await createTestService({ modules, env: { PSO_SERVICE_NAME: "catalog", PSO_SERVICE_PREFIX: "/catalog", ...issuer.env() }, replace: [[ProductsRepository, products]] });
-  read = issuer.token({ sub: "ana", scopes: ["products:read"] });
-  write = issuer.token({ sub: "ana", scopes: ["products:read", "products:write"] });
-});
-
-test("401 without a valid token, 403 without the scope", async () => {
-  await problem(await service.request("GET", PATH), 401);
-  await problem(await service.request("GET", PATH, { token: "not-a-token" }), 401);
-  await problem(await service.request("POST", PATH, { token: read, body: BODY }), 403);
-```
-
-Write one like the last for each new route: a caller without a token, a caller without the scope, and nothing changed.
-
-## Run them
-
-```bash
-pso test --service catalog
-```
-
-```text evidence="verified"
-Project:  catalog
-Runtime:  NestJS (node:test)
-Category: Unit
-Runner:   node:test
-
-PASS  tests/products.test.ts    6/6
-PASS  tests/service.test.ts     2/2
-```
-
-The category comes from the file name: `*.integration.test.ts`, `*.contract.test.ts` and `*.e2e.test.ts` run with `--type integration`, `--type contract` and `--type e2e`; every other `*.test.ts` is a unit test. `npm test` in the service runs all of them without the PSO report. `--coverage` adds the lines and branches of `src/` the tests reached.
-
-## Integration tests
-
-They need a PostgreSQL database made for tests. Give its settings in the environment of the command:
-
-```bash
-PSO_DB_HOST=127.0.0.1 PSO_DB_NAME=catalog_test PSO_DB_USER=catalog PSO_DB_PASSWORD=change-me pso test --service catalog --type integration
-```
-
-```text evidence="verified"
-Category: Integration
-Runner:   node:test
-
-PASS  tests/products.integration.test.ts    3/3
-```
-
-The tests apply the service's own migrations and remove the rows they wrote. Without `PSO_DB_HOST` they are reported as skipped, not as passed.
-
-## Generate a test
-
-`pso make:test OrdersService --service catalog` writes a test with one case per public method. Each case starts **pending**: the report counts it as incomplete until you write it.
-
-## What goes wrong
-
-- **`this test service has no database: replace the repository`.** The test reached a repository it did not replace.
-- **`401` with a token of `TestIssuer`.** The service did not receive `...issuer.env()`, or `audience` differs from the one in the token.
-- **The integration tests are skipped.** `PSO_DB_HOST` is not set for the command.
-- **`3D000` or `does not exist` at the start of an integration test.** The database in `PSO_DB_NAME` must exist; the tests create tables, not databases.
-
-## Common mistakes
-
-- **Testing a controller by calling its method.** Nothing checks the token, the scope or the body then. Send a request.
-- **Pointing the integration tests at the development database.** They apply migrations and delete rows; use one of their own.
-- **Forgetting `service.close()`.** The next test file may wait for the port or the pool. On Windows, `close()` also waits a moment, because Node.js 24 can crash when a test process is ended right after it loaded a large application.
-
----
-
 # Authentication: JWT and JWKS
 
 > How the framework-owned jwt guard verifies bearer tokens and how its policy is declared in configuration.
@@ -29651,7 +28770,7 @@ Every run is recorded in `.infra/work/testing/runs/<run id>.json` (schema `pso.t
 
 ## Coverage
 
-`--coverage` asks each runner's own coverage tool: JaCoCo for Spring Boot (through Maven goals, no pom change), `Microsoft.Testing.Extensions.CodeCoverage` for .NET, pcov with PHPUnit's Clover report for Laravel, pytest-cov for FastAPI and Django, rustc's `-C instrument-coverage` with the toolchain's llvm-tools (LCOV) for Rust, and Node's built-in coverage (LCOV) for the orchestrator, the frontends and NestJS services. Totals are sums of covered and total lines across projects, never an average of percentages. `--threshold-lines` and `--threshold-branches` fail the run (exit code 1) when a project is below; a metric the tool does not measure is *unavailable* and is not compared.
+`--coverage` asks each runner's own coverage tool: JaCoCo for Spring Boot (through Maven goals, no pom change), `Microsoft.Testing.Extensions.CodeCoverage` for .NET, pcov with PHPUnit's Clover report for Laravel, pytest-cov for FastAPI and Django, rustc's `-C instrument-coverage` with the toolchain's llvm-tools (LCOV) for Rust, and Node's built-in coverage (LCOV) for the orchestrator and the frontends. Totals are sums of covered and total lines across projects, never an average of percentages. `--threshold-lines` and `--threshold-branches` fail the run (exit code 1) when a project is below; a metric the tool does not measure is *unavailable* and is not compared.
 
 ## Resource limits
 
@@ -33936,10 +33055,6 @@ The producer span travels in the envelope's `trace` member, so a consumer in **a
 
 A Rust service creates the same spans: the incoming request (SERVER, a child of the caller's `traceparent`, named `<method> <route template>`), each call of `pso::ServiceClient` (CLIENT, its span id sent in `traceparent`), and Dispatch's `<channel> publish` (PRODUCER) and `<channel> process` (CONSUMER, one per attempt, with `pso.dispatch.attempt` and `pso.dispatch.outcome`). It reads the same variables, `PSO_OTEL_LOGS` included, and accepts `http/protobuf` (default) and `http/json`. The exporter is PSO's own code (crate `pso-otel`), not an OpenTelemetry SDK: it encodes OTLP itself and sends it over the service client's HTTP/1.1 and TLS. Spans and log records wait in bounded queues (2048) and are sent every second; shutdown sends what is left within 5 seconds. Spans of a generated service, in both encodings, were read back from Jaeger, and log records from the OpenTelemetry Collector. Metrics stay on Prometheus `/metrics` and are not exported over OTLP. Details: [Rust configuration](backends/rust/configuration.md#traces-and-log-export).
 
-## NestJS services (experimental)
-
-A NestJS service continues the caller's `traceparent`, writes the trace id in its log lines and sends it to the services it calls. It serves `/metrics` with the names of the other runtimes. It exports nothing over OTLP: a collector's address gives one warning at start ([NestJS configuration](backends/nestjs/configuration.md#traces-and-logs)).
-
 ## Spring Boot services
 
 Add `com.pso:pso-observability-starter`. It brings Micrometer Tracing with the OpenTelemetry bridge and the official OTLP exporters, and maps the same variables (`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_SERVICE_NAME`, `PSO_OTEL_EXPORT_INTERVAL_MS`) onto Spring Boot's `management.otlp.*` properties at the lowest precedence. **Without an endpoint both exporters are switched off** (Boot would otherwise push to `localhost:4318`), while W3C `traceparent` propagation stays on. `PsoHttpClient` calls are observed (client span, `http.client.requests`, `traceparent` to the remote), inbound requests produce server spans and `http.server.requests`, and dispatch/operate/outbox counters (`pso.dispatch.*`, `pso.outbox.*`, `pso.dispatch.broker.up`, `pso.ratelimit.decisions`) are Micrometer meters exported with the rest. The resource carries `service.name` from `pso.service.name`.
@@ -34901,7 +34016,7 @@ Start with [the CLI workflow](cli/workflow.md) to see which commands write files
 | [`pso deploy:validate`](cli/deploy-validate.md) | Statically check the deployment descriptors (security posture, probes, limits, inline secrets, unfilled placeholders); no cloud is contacted |
 | [`pso dev`](cli/dev.md) | Validate, start, monitor and gracefully stop the workspace (Ctrl+C stops). Local processes by default; --docker runs the environment's containers instead. --service starts one service (and with --with-dependencies what it depends on: other services, its database and the identity provider), --fei also starts that frontend's development servers |
 | [`pso dev:env`](cli/dev-env.md) | Show where every variable of a service comes from when `pso dev` starts it (its files, the environment of pso dev, the workspace, the infrastructure environment) and which infrastructure settings are not applied and why. Names and sources only: no value is ever shown, secrets are only reported as resolved |
-| [`pso dev:token`](cli/dev-token.md) | Sign a development access token for the services `pso dev` starts in a workspace without pso.infra.json (level 0). Default: every scope the orchestrator's routes require, subject "dev", valid 1 hour. --service <name>: the scopes that service's own route tables use, to call it directly (Rust and NestJS services) |
+| [`pso dev:token`](cli/dev-token.md) | Sign a development access token for the services `pso dev` starts in a workspace without pso.infra.json (level 0). Default: every scope the orchestrator's routes require, subject "dev", valid 1 hour. --service <name>: the scopes that service's own route tables use, to call it directly (Rust services) |
 | [`pso dispatch:consumers`](cli/dispatch-consumers.md) | List every declared consumer (event, handler, service, group) |
 | [`pso dispatch:doctor`](cli/dispatch-doctor.md) | Validate and then really connect to each configured broker; reports up, down or not configured (never claims a connection from configuration alone) |
 | [`pso dispatch:events`](cli/dispatch-events.md) | List every declared event with its version, channel, owner service, publishers and consumers |
@@ -36237,7 +35352,7 @@ Create a workspace, an orchestrator, a backend service (Spring Boot by default; 
 ## Usage
 
 ```text
-pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--crud-service <service>] | service <name> [--runtime spring-boot|dotnet|laravel|fastapi|django|rust|nestjs] [--experimental] [--package com.example.name] [--db postgres|none] [--toolchain auto|native|docker] [--no-lock] | fei <name> [--orchestrator <name>] [--framework react|angular|vue] | mei <name> [--framework react|angular|vue] [--host <fei>] [--register [--public | --scopes a,b]] [--install] [--template crud|empty] [--structure legacy] [--port <1024-65535>] [--prefix /path] [--dry-run] [--force] [--json]
+pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--crud-service <service>] | service <name> [--runtime spring-boot|dotnet|laravel|fastapi|django|rust] [--experimental] [--package com.example.name] [--db postgres|none] [--toolchain auto|native|docker] [--no-lock] | fei <name> [--orchestrator <name>] [--framework react|angular|vue] | mei <name> [--framework react|angular|vue] [--host <fei>] [--register [--public | --scopes a,b]] [--install] [--template crud|empty] [--structure legacy] [--port <1024-65535>] [--prefix /path] [--dry-run] [--force] [--json]
 ```
 
 ## Flags
@@ -36830,9 +35945,9 @@ gateway   (infrastructure environment "local": .infra/env/local/gateway.env)
 
 # pso dev:token
 
-> Sign a development access token for the services `pso dev` starts in a workspace without pso.infra.json (level 0). Default: every scope the orchestrator's routes require, subject "dev", valid 1 hour. --service <name>: the scopes that service's own route tables use, to call it directly (Rust and NestJS services)
+> Sign a development access token for the services `pso dev` starts in a workspace without pso.infra.json (level 0). Default: every scope the orchestrator's routes require, subject "dev", valid 1 hour. --service <name>: the scopes that service's own route tables use, to call it directly (Rust services)
 
-Sign a development access token for the services `pso dev` starts in a workspace without pso.infra.json (level 0). Default: every scope the orchestrator's routes require, subject "dev", valid 1 hour. --service <name>: the scopes that service's own route tables use, to call it directly (Rust and NestJS services).
+Sign a development access token for the services `pso dev` starts in a workspace without pso.infra.json (level 0). Default: every scope the orchestrator's routes require, subject "dev", valid 1 hour. --service <name>: the scopes that service's own route tables use, to call it directly (Rust services).
 
 ## Usage
 
@@ -36864,7 +35979,7 @@ pso dev:token --json
 
 - Signs an ES256 access token with the workspace's development key (`.infra/identity/dev/`, created on first use, never committed): the key `pso dev` gives the services of a workspace without `pso.infra.json`.
 - By default the token carries every scope the orchestrator's routes require, for the subject `dev`, valid one hour; only the token is printed, so `TOKEN=$(pso dev:token)` captures it.
-- `--service <name>` gives the scopes that service's own route tables use instead, to call it directly on its port: the strings of `scopes = [...]` and `scopes(...)` in the `pso::routes!` tables of a Rust service (the macro keeps both equal at compile time), or of `@RequireScopes(...)` in the controllers of a NestJS service.
+- `--service <name>` gives the scopes that service's own route tables use instead, to call it directly on its port: the strings of `scopes = [...]` and `scopes(...)` in the `pso::routes!` tables of a Rust service (the macro keeps both equal at compile time).
 
 ## Verify the result
 
@@ -40668,7 +39783,7 @@ Generate a JPA entity in infrastructure/entity (layered Spring service); add its
 ## Usage
 
 ```text
-pso make:entity <name> [--service <name>] [--app <django-app>] [--dry-run] [--force] [--json] (NestJS: pso make:entity <module> <name>)
+pso make:entity <name> [--service <name>] [--app <django-app>] [--dry-run] [--force] [--json]
 ```
 
 ## Flags
@@ -41357,7 +40472,7 @@ Generate a Spring Data repository (layered: infrastructure/persistence, for an e
 ## Usage
 
 ```text
-pso make:repository <name> [--service <name>] [--dry-run] [--force] [--json] (NestJS: pso make:repository <module> <name>)
+pso make:repository <name> [--service <name>] [--dry-run] [--force] [--json]
 ```
 
 ## Flags
@@ -46450,11 +45565,6 @@ PSO_JWT_AUDIENCE
 publicKey.file
 
 
-### PSO_LAYER_DATABASE
-
-a … imports "…": the database is queried in repositories only
-
-
 ### PSO_MEI_DIRECT_URL
 
 …: … calls an absolute URL with fetch: backend calls go through usePsoContext().api (orchestrator only)
@@ -46513,11 +45623,6 @@ Circular provider dependency.
 ### PSO_MODULE_008
 
 Imported module not found.
-
-
-### PSO_MODULE_UNLISTED
-
-… is not in …: the service does not have it
 
 
 ### PSO_NO_SOURCE_ROOT

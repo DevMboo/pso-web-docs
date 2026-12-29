@@ -41,7 +41,6 @@ Diagnostic codes of this version:
 - `PSO_JWT_ALGORITHMS` — jwks.uri
 - `PSO_JWT_ISSUER` — PSO_JWT_AUDIENCE
 - `PSO_JWT_JWKS_URI` — publicKey.file
-- `PSO_LAYER_DATABASE` — a … imports "…": the database is queried in repositories only
 - `PSO_MEI_DIRECT_URL` — …: … calls an absolute URL with fetch: backend calls go through usePsoContext().api (orchestrator only)
 - `PSO_MEI_OWN_ROUTER` — …: … uses …: a microfrontend renders inside the router of its host and must not create its own history
 - `PSO_MISPLACED_RESOURCE` — … "…" must live in ${owners.map((o) => 
@@ -54,7 +53,6 @@ Diagnostic codes of this version:
 - `PSO_MODULE_006` — Dependency cannot be resolved.
 - `PSO_MODULE_007` — Circular provider dependency.
 - `PSO_MODULE_008` — Imported module not found.
-- `PSO_MODULE_UNLISTED` — … is not in …: the service does not have it
 - `PSO_NO_SOURCE_ROOT` — Source root "…" does not exist
 - `PSO_PLUGIN_COLLISION` — plugin "…": …
 - `PSO_PLUGIN_INTEGRITY` — the files changed since the plugin was registered (version … -> …, integrity …... -> …...); nothing it contributes is used

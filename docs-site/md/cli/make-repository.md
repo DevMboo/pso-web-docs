@@ -7,7 +7,7 @@ Generate a Spring Data repository (layered: infrastructure/persistence, for an e
 ## Usage
 
 ```text
-pso make:repository <name> [--service <name>] [--dry-run] [--force] [--json] (NestJS: pso make:repository <module> <name>)
+pso make:repository <name> [--service <name>] [--dry-run] [--force] [--json]
 ```
 
 ## Flags
