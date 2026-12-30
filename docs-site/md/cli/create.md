@@ -1,13 +1,13 @@
 # pso create
 
-> Create a workspace, an orchestrator (NestJS by default; the original PSO orchestrator with --runtime pso), a backend service (Spring Boot by default; ASP.NET Core, Laravel, FastAPI or Django with --runtime), or a frontend project (React by default; Angular or Vue with --framework): the application shell (fei) or a microfrontend (mei)
+> Create a workspace, an orchestrator (NestJS by default; Fastify or the original PSO orchestrator with --runtime), a backend service (Spring Boot by default; ASP.NET Core, Laravel, FastAPI or Django with --runtime), or a frontend project (React by default; Angular or Vue with --framework): the application shell (fei) or a microfrontend (mei)
 
-Create a workspace, an orchestrator (NestJS by default; the original PSO orchestrator with --runtime pso), a backend service (Spring Boot by default; ASP.NET Core, Laravel, FastAPI or Django with --runtime), or a frontend project (React by default; Angular or Vue with --framework): the application shell (fei) or a microfrontend (mei).
+Create a workspace, an orchestrator (NestJS by default; Fastify or the original PSO orchestrator with --runtime), a backend service (Spring Boot by default; ASP.NET Core, Laravel, FastAPI or Django with --runtime), or a frontend project (React by default; Angular or Vue with --framework): the application shell (fei) or a microfrontend (mei).
 
 ## Usage
 
 ```text
-pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--runtime nestjs|pso] [--crud-service <service>] | service <name> [--runtime spring-boot|dotnet|laravel|fastapi|django|rust] [--experimental] [--package com.example.name] [--db postgres|none] [--toolchain auto|native|docker] [--no-lock] | fei <name> [--orchestrator <name>] [--framework react|angular|vue] | mei <name> [--framework react|angular|vue] [--host <fei>] [--register [--public | --scopes a,b]] [--install] [--template crud|empty] [--structure legacy] [--port <1024-65535>] [--prefix /path] [--dry-run] [--force] [--json]
+pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--runtime nestjs|fastify|pso] [--crud-service <service>] | service <name> [--runtime spring-boot|dotnet|laravel|fastapi|django|rust] [--experimental] [--package com.example.name] [--db postgres|none] [--toolchain auto|native|docker] [--no-lock] | fei <name> [--orchestrator <name>] [--framework react|angular|vue] | mei <name> [--framework react|angular|vue] [--host <fei>] [--register [--public | --scopes a,b]] [--install] [--template crud|empty] [--structure legacy] [--port <1024-65535>] [--prefix /path] [--dry-run] [--force] [--json]
 ```
 
 ## Flags
@@ -52,7 +52,7 @@ pso create mei customers --register --install
 ## What it changes
 
 - `workspace` creates `shop/` with the standard layout: `.infra/` (only its ignore rule; nothing is provisioned), `orchestrators/`, `services/`, `frontends/`, `frontends/modules/`, `shared/`, `docs/`, `tests/`, `pso.workspace.json` and `README.md`; it does not start a process. `--layout flat` keeps the 0.1 layout.
-- `orchestrator` creates a NestJS orchestrator; `--runtime pso` creates the original PSO orchestrator, which also has Channels, Dispatch and file uploads. Both follow the same rules: `MODULE.pso.ts` and `ROUTES.pso.ts` decide what exists and who may call it.
+- `orchestrator` creates a NestJS orchestrator; `--runtime fastify` creates one on Fastify; `--runtime pso` creates the original PSO orchestrator, which also has Channels, Dispatch and file uploads. All follow the same rules: `MODULE.pso.ts` and `ROUTES.pso.ts` decide what exists and who may call it.
 - `orchestrator` goes to `orchestrators/<name>`, `service` to `services/<name>`, `fei` to `frontends/fei-<name>` and `mei` to `frontends/modules/mei-<name>`; each path is registered with the name, port and role in the workspace file. In a flat 0.1 workspace new projects follow the existing ones (root and `frontend/`).
 - `--db postgres` adds the Spring data dependency, datasource configuration and a Flyway migration template.
 

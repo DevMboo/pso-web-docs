@@ -124,6 +124,8 @@ Read `framework` of the orchestrator in `pso.workspace.json`. Absent: the PSO or
 - A body is `@Body() body: MyDto`, with a `@Dto` class of `@pso/http`. To pass a request on, use `relay(client, service, method, path, options)`; there is no `Upstream`.
 - Never add an `AppModule`, `nest-cli.json` or a database. Channels, Dispatch and file uploads are not available: use an orchestrator created with `--runtime pso`.
 
+`"fastify"` (`--runtime fastify`): controllers are written as in the PSO orchestrator, with these differences: `src/main.ts` calls `startOrchestrator({ appDir: __dirname, port, configure })` of `@pso/fastify`, and `configure: async (app) => ...` registers Fastify plugins; every body is `@Body(MyDto)`; `@Req()` and `@Res()` give `FastifyRequest` and `FastifyReply`; a request is passed on with `relay()` of `@pso/fastify`, never `Upstream`. Never register a route with `app.get()`. Channels, Dispatch and file uploads are not available either.
+
 ## API (from `@pso/http` and `@pso/core`)
 
 - `Controller` — Class decorator. Marks a class as a controller. It does NOT expose anything by itself.
@@ -192,7 +194,7 @@ rate limit (per address; then per principal and route policy after the guards), 
 ## Task: create an orchestrator
 
 1. Work in the workspace root (the folder with `pso.workspace.json`). If there is none: `pso create workspace <name>` then `cd <name>`.
-2. `pso create orchestrator <name>` (kebab-case) creates a NestJS orchestrator. Add `--runtime pso` for the original PSO orchestrator: needed when the application uses Channels, Dispatch or file uploads in the orchestrator. The steps and the generators are the same. A workspace may have several orchestrators; if one exists, create another only when the user asks for a separate public API (more capacity is replicas, a new resource is a module). With several, name the target: `--orchestrator <name>` (`make:crud`: `--orchestrator=<name>`). It creates the official modular structure with the reference `products` module, bound to the service that serves `/products` (`--crud-service <svc>` when several do; `--template empty` for no example; `--structure legacy`, PSO orchestrator only, if the user asks for the 0.1 layout).
+2. `pso create orchestrator <name>` (kebab-case) creates a NestJS orchestrator. Add `--runtime fastify` only when the user asks for Fastify. Add `--runtime pso` for the original PSO orchestrator: needed when the application uses Channels, Dispatch or file uploads in the orchestrator. The steps and the generators are the same. A workspace may have several orchestrators; if one exists, create another only when the user asks for a separate public API (more capacity is replicas, a new resource is a module). With several, name the target: `--orchestrator <name>` (`make:crud`: `--orchestrator=<name>`). It creates the official modular structure with the reference `products` module, bound to the service that serves `/products` (`--crud-service <svc>` when several do; `--template empty` for no example; `--structure legacy`, PSO orchestrator only, if the user asks for the 0.1 layout).
 3. In the new folder: `npm install`.
 4. `pso validate` must print `OK`.
 5. Guarded routes need no configuration for local development: `pso dev` gives the orchestrator a development identity in a workspace without `pso.infra.json`, and `pso dev:token` signs a test token. Do not create keys or a `.env` with `PSO_JWT_*` for that. For a real identity provider, follow the configure-jwt scope (ask the user for the issuer and audience; never invent values).

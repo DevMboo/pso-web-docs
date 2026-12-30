@@ -1873,7 +1873,7 @@ transfers over the network (nothing unless you ask for it).
   [Installation](getting-started/installation.md).
 - **Update an existing portable installation** that trusts the same key: `pso update install --package <extracted-zip>\.pso-install\packages\0.3.2.psopkg`,
   then `pso integrity check --full` and `pso java:install`. The previous version is kept side by side.
-- **You already have a 0.3.2:** its files were replaced on 2026-12-29, with the same number, to include the NestJS orchestrator, and three more times that day: to correct `pso release:logs`, to correct `pso deploy:init` and Kubernetes updates, and to publish HTTPS services through a Kubernetes connection. They were replaced four more times on 2026-12-30: to correct `pso release:logs` on Kubernetes, to show the last 200 lines of the pod in a failed rollout there, to publish services that require a client certificate, and to read certificates of cert-manager. You have the current files if the SHA-256 of your ZIP is the one in `SHA256SUMS`. `pso update install` refuses a version that is already installed (`INSTALL_EXISTS`): extract the new ZIP into a new folder and use that one. In the files of 2026-12-26, `pso create orchestrator` creates the PSO orchestrator and does not know `--runtime pso`.
+- **You already have a 0.3.2:** its files were replaced on 2026-12-29, with the same number, to include the NestJS orchestrator, and three more times that day: to correct `pso release:logs`, to correct `pso deploy:init` and Kubernetes updates, and to publish HTTPS services through a Kubernetes connection. They were replaced five more times on 2026-12-30: to correct `pso release:logs` on Kubernetes, to show the last 200 lines of the pod in a failed rollout there, to publish services that require a client certificate, to read certificates of cert-manager, and to include the [Fastify orchestrator](orchestrator/fastify/overview.md). You have the current files if the SHA-256 of your ZIP is the one in `SHA256SUMS`. `pso update install` refuses a version that is already installed (`INSTALL_EXISTS`): extract the new ZIP into a new folder and use that one. In the files of 2026-12-26, `pso create orchestrator` creates the PSO orchestrator and does not know `--runtime pso`.
 - **Roll back:** `pso update rollback` returns to the previous version; `pso update list` shows the installed versions and `pso update rollback --to <version>` selects one of them (checked against its recorded hashes first). Workspaces live outside the installation and are not touched
   by an update, a rollback or removal of the folder; migrate them separately ([migration](reference/migration.md)).
 
@@ -11898,7 +11898,7 @@ gateway/
 
 ## Which orchestrator
 
-There are two, and the reader's selector at the top of the page chooses which one the examples of this documentation show:
+There are three. The selector at the top of the page chooses which form the examples of this documentation show, NestJS or PSO; a Fastify orchestrator is written like the PSO one:
 
 ```bash tech="nestjs"
 pso create orchestrator gateway
@@ -11908,16 +11908,21 @@ pso create orchestrator gateway
 pso create orchestrator gateway --runtime pso
 ```
 
-| | [NestJS](orchestrator/nestjs/overview.md) (default) | [PSO](orchestrator/pso/overview.md) (`--runtime pso`) |
-|---|---|---|
-| controllers and injection | NestJS 12, `@nestjs/common` | `@pso/http` |
-| modules, routes, scopes, DTOs, problems, limits | the same: `MODULE.pso.ts`, `ROUTES.pso.ts`, `@pso/security`, `@pso/http` | the same |
-| generators, reference CRUD, frontend types | yes | yes |
-| `pso dev`, tests, container, mutual TLS | yes | yes |
-| [Channels](orchestrator/connections/channels.md), [file uploads](orchestrator/requests/file-uploads.md), [Dispatch](dispatch/overview.md) in the orchestrator | not yet | yes |
-| the 0.1 layout (`--structure legacy`) | no | yes |
+```bash
+pso create orchestrator gateway --runtime fastify
+```
 
-Choose NestJS when your team knows it or wants its controllers and injection. Choose PSO when the orchestrator itself needs real-time channels, file transfer or events. A workspace may have both kinds.
+| | [NestJS](orchestrator/nestjs/overview.md) (default) | [Fastify](orchestrator/fastify/overview.md) (`--runtime fastify`) | [PSO](orchestrator/pso/overview.md) (`--runtime pso`) |
+|---|---|---|---|
+| controllers and injection | NestJS 12, `@nestjs/common` | `@pso/http` | `@pso/http` |
+| plugins of the framework | no | Fastify 5 plugins and hooks | no |
+| modules, routes, scopes, DTOs, problems, limits | the same: `MODULE.pso.ts`, `ROUTES.pso.ts`, `@pso/security`, `@pso/http` | the same | the same |
+| generators, reference CRUD, frontend types | yes | yes | yes |
+| `pso dev`, tests, container, mutual TLS | yes | yes | yes |
+| [Channels](orchestrator/connections/channels.md), [file uploads](orchestrator/requests/file-uploads.md), [Dispatch](dispatch/overview.md) in the orchestrator | not yet | not yet | yes |
+| the 0.1 layout (`--structure legacy`) | no | no | yes |
+
+Choose NestJS when your team knows it or wants its controllers and injection. Choose Fastify when you want few dependencies or a Fastify plugin. Choose PSO when the orchestrator itself needs real-time channels, file transfer or events. A workspace may have more than one kind.
 
 ## What it is responsible for
 
@@ -11982,7 +11987,7 @@ A workspace may declare any number of orchestrators, for example a public API an
 
 ```bash
 pso create orchestrator gateway
-pso create orchestrator backoffice --runtime pso   # each one is NestJS or PSO, as you need
+pso create orchestrator backoffice --runtime pso   # each one is NestJS, Fastify or PSO, as you need
 pso create fei admin --orchestrator backoffice
 ```
 
@@ -13347,6 +13352,181 @@ With several replicas, the rate limit must be shared: `RATE_LIMIT_PROVIDER=redis
 
 - [Docker](operations/containers/docker.md)
 - [Rate limiting](security/protection/rate-limiting.md)
+
+---
+
+# Fastify orchestrator
+
+> What --runtime fastify writes, which part is Fastify and which part is PSO, how to create, run and test it, and when to choose it.
+
+> Status: PARTIALLY implemented — read the limitations.
+
+> [!STATUS]
+> **Implemented and verified.** A generated Fastify orchestrator ran in development with a Spring Boot service and PostgreSQL: the whole CRUD, and the `400`, `401`, `403`, `404` and `409` answers. Its container ran as user `1000`, with a read-only file system and no Linux capabilities, and stopped cleanly.
+>
+> **Not validated:** publication to a Linux server and to Kubernetes, and the complete container environment (`pso docker:up`, with the edge and an identity provider). They use the same artifacts as the NestJS orchestrator, which was tested there.
+>
+> **Not implemented:** PSO Channels, file uploads and downloads, and PSO Dispatch. The commands refuse, and an application that uses them does not start.
+
+This orchestrator runs on **Fastify**. Ask for it with `--runtime fastify`:
+
+```bash
+pso create workspace shop
+cd shop
+pso create orchestrator gateway --runtime fastify
+pso create service catalog
+pso dev --install
+```
+
+`pso.workspace.json` records it as `"runtime": "node"`, `"role": "orchestrator"`, `"framework": "fastify"`.
+
+## What Fastify does and what PSO decides
+
+| Subject | Who is responsible |
+|---|---|
+| receiving requests, plugins and hooks, sending answers | Fastify 5 |
+| controllers, parameters, bodies, Problem Details, rate limits, calls to services | `@pso/http` |
+| which controllers and providers exist | `MODULE.pso.ts` |
+| which endpoints exist, and who may call them | `ROUTES.pso.ts` |
+| token validation, scopes, deny by default | `@pso/security` |
+| start-up, TLS, health, logs, telemetry, clean stop | `@pso/fastify` |
+
+Fastify has no controllers of its own, so this orchestrator uses those of PSO. The folders, generators, checks and container are those of every PSO orchestrator ([architecture](orchestrator/architecture.md)), and a path that no `ROUTES.pso.ts` declares answers `404`.
+
+## When to choose it
+
+| You need | Use |
+|---|---|
+| few dependencies, or a plugin of Fastify such as compression | `--runtime fastify` |
+| NestJS controllers and injection | the default |
+| Channels, Dispatch or file transfer **in the orchestrator** | `--runtime pso` |
+
+## Test
+
+`npm test` compiles the project and runs `tests/`. `createTestOrchestrator()` starts the real application on a random local port, and only what you replace is false:
+
+```ts title="tests/health.test.ts"
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import { createTestOrchestrator, type TestOrchestrator } from "@pso/fastify/testing";
+import { TestIssuer } from "@pso/testing/security";
+
+const issuer = new TestIssuer();
+let app: TestOrchestrator | undefined;
+before(async () => { await issuer.serve(); app = await createTestOrchestrator({ env: { ...process.env, ...issuer.env() } }); });
+after(async () => { await app?.close(); await issuer.close(); });
+
+test("a caller without a token is refused", async () => {
+  assert.equal((await app!.request("GET", "/products")).status, 401);
+});
+```
+
+`replace: [[UpstreamClient, fakeUpstreams()]]` answers for the services; the generated `tests/products` shows it.
+
+## Run and publish
+
+`pso dev`, `pso build`, `pso docker:build`, `pso docker:up` and the deployment commands treat it like the others. The settings are the same too: [Test, run and containers](orchestrator/nestjs/test-and-run.md) describes them for the NestJS orchestrator, and only the name of the package changes.
+
+## Common mistakes
+
+- Registering a route with `app.get()`. It answers `404`: declare it in `ROUTES.pso.ts`.
+- Removing `.npmrc`. Without `install-links=true`, packages that come from a folder of your machine do not find the project's Fastify.
+- Installing a database driver here. The data belongs to a [service](backends/runtimes.md).
+
+## Next steps
+
+- [Controllers and plugins](orchestrator/fastify/controllers-and-plugins.md)
+- [Routing](orchestrator/routes.md)
+
+---
+
+# Fastify controllers and plugins
+
+> How to write a controller in the Fastify orchestrator, use the request and the reply of Fastify, call a service and register plugins without opening a route.
+
+A controller uses the decorators of `@pso/http`, as in the [PSO orchestrator](orchestrator/controllers.md). `@RestController()` carries the path of the module, and each method the rest of it.
+
+```ts title="src/modules/products/controllers/product.controller.ts"
+import { Body, Controller, created, Get, Param, Post, RestController } from "@pso/http";
+import { CreateProductDto } from "../dto/request/create-product.dto";
+import { ProductService } from "../services/product.service";
+
+@Controller()
+@RestController("/products")
+export class ProductController {
+  constructor(private readonly products: ProductService) {}
+
+  @Get("/:id")
+  find(@Param("id", { type: "string", maxLength: 36 }) id: string) {
+    return this.products.find(id);
+  }
+
+  @Post("/")
+  async create(@Body(CreateProductDto) body: CreateProductDto) {
+    const product = await this.products.create(body);
+    return created(product, `/products/${product.id}`);
+  }
+}
+```
+
+Each method also needs its entry in `ROUTES.pso.ts`, with a guard or `public: true` ([routing](orchestrator/routes.md)). Two things are stricter than in the PSO orchestrator: every body names its DTO, and a query value given twice is a `400`.
+
+## The request and the reply
+
+`@Req()` gives the request of Fastify and `@Res()` its reply. Most methods need neither: return a value, or `created()`, `noContent()` or `withStatus()`.
+
+```ts
+@Get("/export")
+export(@Req() req: FastifyRequest, @Res() reply: FastifyReply) {
+  return reply.header("x-source", req.url).send({ done: true });
+}
+```
+
+Guards, middleware, filters and interceptors in `src/.app` receive the request and response of Node.js, as in every PSO orchestrator.
+
+## Pass a request on
+
+`relay()` answers with the status and the JSON body of a service. `pso make:route --upstream` writes it:
+
+```ts
+return relay(this.services, "catalog", "GET", "/products/:id", { params: { id }, query: req.query as Record<string, unknown>, credentials: "caller" });
+```
+
+A `400`, `404` or `409` of the service keeps its status. Any other failure is a `502`, `503` or `504` problem without details of the service. The route must name the service in `metadata.service`.
+
+## Plugins and hooks
+
+`configure` runs once, before the routes are registered:
+
+```ts title="src/main.ts"
+import compress from "@fastify/compress";
+import { startOrchestrator } from "@pso/fastify";
+
+void startOrchestrator({
+  appDir: __dirname,
+  port: 3000,
+  configure: async (app) => { await app.register(compress); },
+});
+```
+
+- A plugin sees only requests that `ROUTES.pso.ts` declares. It cannot open a route, and the rate limit of the address was already applied.
+- `onSend` sees the answers of your methods. The problems of PSO (`401`, `403`, `400` and others) are written directly, and it does not see them.
+- The body is read only after the policy accepts the caller. In hooks before the method, `request.body` is empty.
+- An error of a plugin becomes a problem without its message; the log has the cause.
+
+## Common mistakes
+
+| What you see | Cause | Fix |
+|---|---|---|
+| `PSO_DTO_REQUIRED` at start-up | `@Body()` without a class | `@Body(CreateProductDto)` |
+| `PSO_FASTIFY_CREATE` at start-up | a plugin or a constructor failed | the message names the cause |
+| `404` on a route of a plugin | no `ROUTES.pso.ts` declares it | write a controller and declare the route |
+| `500` with `PSO_UPSTREAM_POLICY` | the route does not name the service it calls | add it to `metadata.services` |
+
+## Next steps
+
+- [Generators](orchestrator/nestjs/generators-and-crud.md): the same commands work here
+- [DTO validation](orchestrator/requests/dto-validation.md)
 
 ---
 
@@ -34969,7 +35149,7 @@ Start with [the CLI workflow](cli/workflow.md) to see which commands write files
 | [`pso connection:rotate`](cli/connection-rotate.md) | Rotate credentials: by default the Ed25519 client key used with the agent (enroll a new key, revoke the old); with --ssh-secret the stored SSH password or key passphrase (new value on stdin) |
 | [`pso connection:test`](cli/connection-test.md) | Check a connection layer by layer: SSH and host identity, the agent, the agent's pinned identity, your authenticated session |
 | [`pso connection:tunnel`](cli/connection-tunnel.md) | Open a private SSH tunnel from a loopback port here to a loopback port on the server (for example a service's actuator); never binds publicly, runs until Ctrl+C |
-| [`pso create`](cli/create.md) | Create a workspace, an orchestrator (NestJS by default; the original PSO orchestrator with --runtime pso), a backend service (Spring Boot by default; ASP.NET Core, Laravel, FastAPI or Django with --runtime), or a frontend project (React by default; Angular or Vue with --framework): the application shell (fei) or a microfrontend (mei) |
+| [`pso create`](cli/create.md) | Create a workspace, an orchestrator (NestJS by default; Fastify or the original PSO orchestrator with --runtime), a backend service (Spring Boot by default; ASP.NET Core, Laravel, FastAPI or Django with --runtime), or a frontend project (React by default; Angular or Vue with --framework): the application shell (fei) or a microfrontend (mei) |
 | [`pso crud:bind`](cli/crud-bind.md) | Bind a CRUD module of the orchestrator to the microservice that serves its resource (the <R>_SERVICE contract constant and the metadata.services of its routes, together) |
 | [`pso database:enable`](cli/database-enable.md) | Opt a Spring service into a database: adds the persistence starter and sets pso.database.provider (H2 only for the local profile) |
 | [`pso deploy`](cli/deploy.md) | Apply a deployment (requires --yes); verifies checksums and health, rolls back on failed verification. --env deploys an environment of pso.infra.json (Docker target: build, record, start, verify through the edge, automatic rollback; bundle target: a reviewable bundle for the operator); --dry-run only plans |
@@ -36310,14 +36490,14 @@ pso connection:tunnel prod --remote-port 20001 --local-port 9001
 
 # pso create
 
-> Create a workspace, an orchestrator (NestJS by default; the original PSO orchestrator with --runtime pso), a backend service (Spring Boot by default; ASP.NET Core, Laravel, FastAPI or Django with --runtime), or a frontend project (React by default; Angular or Vue with --framework): the application shell (fei) or a microfrontend (mei)
+> Create a workspace, an orchestrator (NestJS by default; Fastify or the original PSO orchestrator with --runtime), a backend service (Spring Boot by default; ASP.NET Core, Laravel, FastAPI or Django with --runtime), or a frontend project (React by default; Angular or Vue with --framework): the application shell (fei) or a microfrontend (mei)
 
-Create a workspace, an orchestrator (NestJS by default; the original PSO orchestrator with --runtime pso), a backend service (Spring Boot by default; ASP.NET Core, Laravel, FastAPI or Django with --runtime), or a frontend project (React by default; Angular or Vue with --framework): the application shell (fei) or a microfrontend (mei).
+Create a workspace, an orchestrator (NestJS by default; Fastify or the original PSO orchestrator with --runtime), a backend service (Spring Boot by default; ASP.NET Core, Laravel, FastAPI or Django with --runtime), or a frontend project (React by default; Angular or Vue with --framework): the application shell (fei) or a microfrontend (mei).
 
 ## Usage
 
 ```text
-pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--runtime nestjs|pso] [--crud-service <service>] | service <name> [--runtime spring-boot|dotnet|laravel|fastapi|django|rust] [--experimental] [--package com.example.name] [--db postgres|none] [--toolchain auto|native|docker] [--no-lock] | fei <name> [--orchestrator <name>] [--framework react|angular|vue] | mei <name> [--framework react|angular|vue] [--host <fei>] [--register [--public | --scopes a,b]] [--install] [--template crud|empty] [--structure legacy] [--port <1024-65535>] [--prefix /path] [--dry-run] [--force] [--json]
+pso create workspace <name> [--layout standard|flat] | orchestrator <name> [--runtime nestjs|fastify|pso] [--crud-service <service>] | service <name> [--runtime spring-boot|dotnet|laravel|fastapi|django|rust] [--experimental] [--package com.example.name] [--db postgres|none] [--toolchain auto|native|docker] [--no-lock] | fei <name> [--orchestrator <name>] [--framework react|angular|vue] | mei <name> [--framework react|angular|vue] [--host <fei>] [--register [--public | --scopes a,b]] [--install] [--template crud|empty] [--structure legacy] [--port <1024-65535>] [--prefix /path] [--dry-run] [--force] [--json]
 ```
 
 ## Flags
@@ -36362,7 +36542,7 @@ pso create mei customers --register --install
 ## What it changes
 
 - `workspace` creates `shop/` with the standard layout: `.infra/` (only its ignore rule; nothing is provisioned), `orchestrators/`, `services/`, `frontends/`, `frontends/modules/`, `shared/`, `docs/`, `tests/`, `pso.workspace.json` and `README.md`; it does not start a process. `--layout flat` keeps the 0.1 layout.
-- `orchestrator` creates a NestJS orchestrator; `--runtime pso` creates the original PSO orchestrator, which also has Channels, Dispatch and file uploads. Both follow the same rules: `MODULE.pso.ts` and `ROUTES.pso.ts` decide what exists and who may call it.
+- `orchestrator` creates a NestJS orchestrator; `--runtime fastify` creates one on Fastify; `--runtime pso` creates the original PSO orchestrator, which also has Channels, Dispatch and file uploads. All follow the same rules: `MODULE.pso.ts` and `ROUTES.pso.ts` decide what exists and who may call it.
 - `orchestrator` goes to `orchestrators/<name>`, `service` to `services/<name>`, `fei` to `frontends/fei-<name>` and `mei` to `frontends/modules/mei-<name>`; each path is registered with the name, port and role in the workspace file. In a flat 0.1 workspace new projects follow the existing ones (root and `frontend/`).
 - `--db postgres` adds the Spring data dependency, datasource configuration and a Flyway migration template.
 
@@ -47198,7 +47378,7 @@ Nothing below changes the behavior of existing code without you opting in, excep
 
 Existing workspaces and orchestrators do not change. The files of 0.3.2 were replaced on 2026-12-29, and last on 2026-12-30, with the same number ([how to get them](downloads/index.md#install-update-and-roll-back)). What to know:
 
-1. `pso create orchestrator <name>` now creates a [NestJS orchestrator](orchestrator/nestjs/overview.md). For the orchestrator of PSO, which has Channels, Dispatch and file uploads, add `--runtime pso`. Check scripts and CI jobs that create orchestrators. Both kinds may live in the same workspace.
+1. `pso create orchestrator <name>` now creates a [NestJS orchestrator](orchestrator/nestjs/overview.md). For the orchestrator of PSO, which has Channels, Dispatch and file uploads, add `--runtime pso`; `--runtime fastify` creates a [Fastify](orchestrator/fastify/overview.md) one. Check scripts and CI jobs that create orchestrators. The kinds may live in the same workspace.
 2. Nothing converts a PSO orchestrator into a NestJS one. It is not needed: both are supported.
 3. Spring services: change nothing. The Java libraries are the same and stay at `0.3.2`.
 4. A project with framework packages in `vendor/pso`: run `pso docker:init --vendor` once, or `pso docker:up --vendor`. It replaces the copy when its content changed.
