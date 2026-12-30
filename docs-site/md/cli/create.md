@@ -52,7 +52,7 @@ pso create mei customers --register --install
 ## What it changes
 
 - `workspace` creates `shop/` with the standard layout: `.infra/` (only its ignore rule; nothing is provisioned), `orchestrators/`, `services/`, `frontends/`, `frontends/modules/`, `shared/`, `docs/`, `tests/`, `pso.workspace.json` and `README.md`; it does not start a process. `--layout flat` keeps the 0.1 layout.
-- `orchestrator` creates a NestJS orchestrator; `--runtime fastify` creates one on Fastify; `--runtime pso` creates the original PSO orchestrator, which also has Channels, Dispatch and file uploads. All follow the same rules: `MODULE.pso.ts` and `ROUTES.pso.ts` decide what exists and who may call it.
+- `orchestrator` creates a NestJS orchestrator; `--runtime fastify` creates one on Fastify; `--runtime pso` creates the original PSO orchestrator. All have Channels, Dispatch and file uploads, and follow the same rules: `MODULE.pso.ts` and `ROUTES.pso.ts` decide what exists and who may call it.
 - `orchestrator` goes to `orchestrators/<name>`, `service` to `services/<name>`, `fei` to `frontends/fei-<name>` and `mei` to `frontends/modules/mei-<name>`; each path is registered with the name, port and role in the workspace file. In a flat 0.1 workspace new projects follow the existing ones (root and `frontend/`).
 - `--db postgres` adds the Spring data dependency, datasource configuration and a Flyway migration template.
 

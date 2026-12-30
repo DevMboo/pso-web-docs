@@ -2,14 +2,10 @@
 
 > What pso create orchestrator writes by default, which part is NestJS and which part is PSO, how to create and run it, and when to choose the original PSO orchestrator instead.
 
-> Status: PARTIALLY implemented — read the limitations.
-
 > [!STATUS]
-> **Implemented and verified.** A generated NestJS orchestrator ran in development and as its container with a Spring Boot service, PostgreSQL and Keycloak, behind the edge and with mutual TLS to the service, and a React shell with a microfrontend called it from a browser. It was also published over SSH to a disposable Linux server (systemd and nginx, a container and not an external cloud), updated and rolled back under traffic.
+> **Implemented and verified.** A generated NestJS orchestrator ran in development and as its container with a Spring Boot service, PostgreSQL and Keycloak, behind the edge and with mutual TLS to the service, and a React shell with a microfrontend called it from a browser. Channels, Dispatch and file transfer ran with a Spring Boot service that stores files, a Redis broker and the browser client. It was also published over SSH to a disposable Linux server (systemd and nginx, a container and not an external cloud), updated and rolled back under traffic.
 >
 > **Not validated:** a managed Kubernetes cluster (EKS, AKS, GKE and others). On a local one (kind, Kubernetes 1.36.4) it was published with a Spring service, PostgreSQL and a shared Redis: [what to know first](orchestrator/nestjs/test-and-run.md).
->
-> **Not implemented:** PSO Channels, file uploads and downloads, and PSO Dispatch. The commands refuse, and an application that uses them does not start.
 
 The orchestrator is the public entry point of a workspace. `pso create orchestrator` writes one that runs on **NestJS**:
 
@@ -62,12 +58,23 @@ gateway/
 
 An orchestrator owns no data: it has no database, entity, repository or migration. It calls the [microservices](backends/runtimes.md) that do.
 
+## Real time, events and files
+
+| You need | Command | Page |
+|---|---|---|
+| the server to tell the browser something happened | `pso make:channel`, `pso channels:enable` | [Channels](orchestrator/connections/channels.md) |
+| to publish or consume events through Redis, RabbitMQ or Kafka | `pso dispatch:install`, `pso make:dispatch-event`, `pso make:dispatch-handler` | [PSO Dispatch](dispatch/overview.md) |
+| to receive a file and return one | `pso make:route` with a DTO that has a file, or with `--download` | [File uploads and downloads](orchestrator/requests/file-uploads.md) |
+
+A controller or a provider receives `Dispatch` (from `@pso/dispatch`) and `ChannelPublisher` (from `@pso/channels`) in its constructor. A channel class may use the providers of its module.
+
 ## Which orchestrator to choose
 
 | You need | Use |
 |---|---|
 | NestJS controllers and injection | the default |
-| Channels, Dispatch or file transfer **in the orchestrator** | `--runtime pso` |
+| few dependencies, or a Fastify plugin | [`--runtime fastify`](orchestrator/fastify/overview.md) |
+| to pass a request or an answer on as a stream, without reading it | `--runtime pso` |
 | the 0.1 project layout | `--runtime pso --structure legacy` |
 
 A workspace may have both kinds ([several orchestrators](orchestrator/architecture.md#several-orchestrators-in-one-workspace)). The [comparison](orchestrator/architecture.md#which-orchestrator) lists every difference. The rest of this section, *Orchestrator*, shows both: choose NestJS or PSO in the selector at the top of the page. Modules, routes, DTOs, guards, middleware, interceptors and filters are the same in both; [controllers](orchestrator/nestjs/controllers.md) are written differently.

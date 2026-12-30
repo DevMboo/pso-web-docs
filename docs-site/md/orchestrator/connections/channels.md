@@ -2,9 +2,6 @@
 
 > Declare WebSocket channels with decorators, register them in MODULE.pso.ts, authorize every subscription against the resource, publish typed events from any backend service (Spring Boot, ASP.NET Core, Laravel, FastAPI, Django, Rust) through Dispatch, and connect browsers with the client SDK.
 
-> [!NOTE]
-> Channels runs in the [PSO orchestrator](orchestrator/pso/overview.md) (`pso create orchestrator <name> --runtime pso`). The NestJS orchestrator does not have it yet: its commands refuse.
-
 ## What it is
 
 PSO Channels delivers real-time events to browsers over WebSocket, on the **same HTTP server** as your routes. Three responsibilities stay separate:

@@ -2,14 +2,10 @@
 
 > What --runtime fastify writes, which part is Fastify and which part is PSO, how to create, run and test it, and when to choose it.
 
-> Status: PARTIALLY implemented — read the limitations.
-
 > [!STATUS]
-> **Implemented and verified.** A generated Fastify orchestrator ran in development with a Spring Boot service and PostgreSQL: the whole CRUD, and the `400`, `401`, `403`, `404` and `409` answers. Its container ran as user `1000`, with a read-only file system and no Linux capabilities, and stopped cleanly. It was also published over SSH to a disposable Linux server (systemd and nginx, a container and not an external cloud) with its Spring service, PostgreSQL and Redis, and updated and rolled back under traffic without a failed request. The same was done on a local Kubernetes cluster (kind, Kubernetes 1.36.4), with the generated manifests and with signed releases, and with mutual TLS to the service.
+> **Implemented and verified.** A generated Fastify orchestrator ran in development with a Spring Boot service and PostgreSQL: the whole CRUD, and the `400`, `401`, `403`, `404` and `409` answers. The complete container environment (`pso docker:up`) ran with two replicas behind the edge, Keycloak, one rate limit in Redis and mutual TLS to the service; each container ran as user `1000`, with a read-only file system and no Linux capabilities, and stopped cleanly. It was also published over SSH to a disposable Linux server (systemd and nginx, a container and not an external cloud) with its Spring service, PostgreSQL and Redis, and updated and rolled back under traffic without a failed request. The same was done on a local Kubernetes cluster (kind, Kubernetes 1.36.4), with the generated manifests and with signed releases, and with mutual TLS to the service. Channels, Dispatch and file transfer ran with a Spring Boot service that stores files, a Redis broker and the browser client.
 >
-> **Not validated:** a managed Kubernetes cluster (EKS, AKS, GKE and others), and the complete container environment (`pso docker:up`, with the edge and an identity provider). The NestJS orchestrator, which uses the same generated files, was tested in the second.
->
-> **Not implemented:** PSO Channels, file uploads and downloads, and PSO Dispatch. The commands refuse, and an application that uses them does not start.
+> **Not validated:** a managed Kubernetes cluster (EKS, AKS, GKE and others), and a frontend calling this orchestrator from a browser.
 
 This orchestrator runs on **Fastify**. Ask for it with `--runtime fastify`:
 
@@ -42,7 +38,9 @@ Fastify has no controllers of its own, so this orchestrator uses those of PSO. T
 |---|---|
 | few dependencies, or a plugin of Fastify such as compression | `--runtime fastify` |
 | NestJS controllers and injection | the default |
-| Channels, Dispatch or file transfer **in the orchestrator** | `--runtime pso` |
+| to pass a request or an answer on as a stream, without reading it | `--runtime pso` |
+
+All three have [Channels](orchestrator/connections/channels.md), [Dispatch](dispatch/overview.md) and [file transfer](orchestrator/requests/file-uploads.md), with the same commands.
 
 ## Test
 
@@ -65,6 +63,9 @@ test("a caller without a token is refused", async () => {
 ```
 
 `replace: [[UpstreamClient, fakeUpstreams()]]` answers for the services; the generated `tests/products` shows it.
+
+With [Dispatch](dispatch/overview.md) enabled, the application needs its broker in the tests too: without the address (`REDIS_URL`, for example) it does
+not start (`dispatch initialization failed`). Give the address of a test broker, or run the tests that do not use events with `PSO_DISPATCH_ENABLED=false`.
 
 ## Run and publish
 

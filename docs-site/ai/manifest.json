@@ -5,7 +5,7 @@
   "files": [
     {
       "file": "ai/complete.md",
-      "sha256": "0e91820c0f5dc97c32dcfee4f355f3580257fe6b77a9ba66a73c3b180c8b705e",
+      "sha256": "05d7cd6a7d60915a495c2866c6d579123ad8e84b88430195d107864fb7029184",
       "scopes": [
         "core",
         "architecture",
@@ -30,7 +30,7 @@
     },
     {
       "file": "ai/orchestrator.md",
-      "sha256": "f6051ef354cdd7c7ebc17a2753cc38db5557934123f8680009b5ec26e767125a",
+      "sha256": "a42adad7c1e40a370716c23d208a4c8e1d07689618a84dd918cf14c0a0cd0780",
       "scopes": [
         "core",
         "orchestrator"
@@ -94,7 +94,7 @@
     },
     {
       "file": "ai/add-dto.md",
-      "sha256": "1fc5de3b5f7ac7f6793a7599256382729b9d2b70a7a02a37e073d907fcbbe4c2",
+      "sha256": "87f29b3623ae7701918c1dccc9e3ae629c02b41d7276e8ad136f6ad2d068fad2",
       "scopes": [
         "core",
         "orchestrator",
@@ -139,7 +139,7 @@
     },
     {
       "file": "ai/connect-services.md",
-      "sha256": "89387d2cfe3b17653249d518d6c4fc7adbe17e6c9cf5abe2d3ec8e97c434b9f4",
+      "sha256": "0d083a7c5fd716c2d9c163e45c905bf560ae9ae4fb6e0844d6e2fb1c7ff86719",
       "scopes": [
         "core",
         "orchestrator",
@@ -159,7 +159,7 @@
     },
     {
       "file": "ai/create-orchestrator.md",
-      "sha256": "62749a695f228b34db43aed8ee629074882b542130b94fbfdbcd84947825f039",
+      "sha256": "1569756ffedd486fb1fd5aa48792ee782041e6d689c885ea41c22bfafb1a374a",
       "scopes": [
         "core",
         "orchestrator",
@@ -168,7 +168,7 @@
     },
     {
       "file": "ai/create-rest-module.md",
-      "sha256": "1b8c148d06b6e6598310f9a159b248d8c09e1cdb40b46a94dff67c36716c11dc",
+      "sha256": "e9d140d3b631426b06188e9f680587efabdd93afac7bad10d63ca3d0143fc600",
       "scopes": [
         "core",
         "orchestrator",
@@ -187,7 +187,7 @@
     },
     {
       "file": "ai/frontend.md",
-      "sha256": "60b28f342594f2a194ba14b7d962266cdb59cadbb4ebbef52be2ef4213f5eff7",
+      "sha256": "3b53ab77ebe68b1a496e1b43b2921130783b0ede63c1b0637ff6241d47db0c61",
       "scopes": [
         "core",
         "orchestrator",
@@ -196,7 +196,7 @@
     },
     {
       "file": "ai/frontend-frameworks.md",
-      "sha256": "33b7b52f7597bcd52ebdafcac2c368ea20af119a86ac48d8128dbac9e3cb17f2",
+      "sha256": "047cb4471882aad1145ed8a0eca56f5ea03df19f01dc4911a31be382f0d73e4a",
       "scopes": [
         "core",
         "orchestrator",
@@ -206,7 +206,7 @@
     },
     {
       "file": "ai/infrastructure.md",
-      "sha256": "b1a357fa9ca189ab7aa2b64604dd66c04dbba7b08686d7055942bc9dc2e93528",
+      "sha256": "ec4140d61d517bfd62728f72dfa378b8373ec0f9ddfd32abdac63e0893d2ddff",
       "scopes": [
         "core",
         "orchestrator",
@@ -253,21 +253,21 @@
     },
     {
       "file": "ai/AGENTS.md",
-      "sha256": "e72ff7b2bab3fbdd6bd3277511cc90e659935226fcf2cca85023232646ef4c8a",
+      "sha256": "84cc13ee8b7abc36fe72bd1b711adba428760f3da99e45b99fb908c9b592b131",
       "scopes": [
         "complete"
       ]
     },
     {
       "file": "ai/CLAUDE.md",
-      "sha256": "ccb2695baef5a99f33bae1b62f7174c8a983ef24498ff44e44df92afc4949a57",
+      "sha256": "c6d5a9b4fb19e7b0972c10643bb022cf1f0f03dbba6f9a99b79225ee7f1362cd",
       "scopes": [
         "complete"
       ]
     },
     {
       "file": "ai/copilot-instructions.md",
-      "sha256": "2d75e58f86ea6d6333545668f40bae6e728f3bfb748305f3cc7a8e5a53d06a4e",
+      "sha256": "20b12c7095f21bb286504f21d9fee833383481ca98675ea888d5c0cd2576ffb0",
       "scopes": [
         "complete"
       ]
