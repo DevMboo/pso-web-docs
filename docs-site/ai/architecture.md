@@ -232,6 +232,7 @@ Layers (low to high): defaults, workspace, service, environment-file, environmen
 - `dispatch.observability.backlogTimeout` (string)
 - `dispatch.idempotency.retention` (string, default "24h")
 - `dispatch.idempotency.lease` (string, default "30s")
+- `dispatch.publishTimeout` (string, default "5s")
 - `dispatch.idempotency.store` (string, default "auto")
 - `dispatch.idempotency.redisUrl` (string)
 - `dispatch.trust.mode` (string, default "off")

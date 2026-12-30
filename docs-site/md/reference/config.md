@@ -436,6 +436,10 @@ Type `string`, default `"24h"`.
 
 Type `string`, default `"30s"`.
 
+### dispatch.publishTimeout
+
+Type `string`, default `"5s"`.
+
 ### dispatch.idempotency.store
 
 Type `string`, default `"auto"`, one of auto, memory, redis.

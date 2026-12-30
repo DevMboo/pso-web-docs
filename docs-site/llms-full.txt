@@ -1873,7 +1873,7 @@ transfers over the network (nothing unless you ask for it).
   [Installation](getting-started/installation.md).
 - **Update an existing portable installation** that trusts the same key: `pso update install --package <extracted-zip>\.pso-install\packages\0.3.2.psopkg`,
   then `pso integrity check --full` and `pso java:install`. The previous version is kept side by side.
-- **You already have a 0.3.2:** its files were replaced on 2026-12-29, with the same number, to include the NestJS orchestrator, and three more times that day: to correct `pso release:logs`, to correct `pso deploy:init` and Kubernetes updates, and to publish HTTPS services through a Kubernetes connection. They were replaced six more times on 2026-12-30: to correct `pso release:logs` on Kubernetes, to show the last 200 lines of the pod in a failed rollout there, to publish services that require a client certificate, to read certificates of cert-manager, to include the [Fastify orchestrator](orchestrator/fastify/overview.md), and to give the NestJS and Fastify orchestrators [Channels](orchestrator/connections/channels.md), [Dispatch](dispatch/overview.md) and [files](orchestrator/requests/file-uploads.md). You have the current files if the SHA-256 of your ZIP is the one in `SHA256SUMS`. `pso update install` refuses a version that is already installed (`INSTALL_EXISTS`): extract the new ZIP into a new folder and use that one. In the files of 2026-12-26, `pso create orchestrator` creates the PSO orchestrator and does not know `--runtime pso`.
+- **You already have a 0.3.2:** its files were replaced on 2026-12-29, with the same number, to include the NestJS orchestrator, and three more times that day: to correct `pso release:logs`, to correct `pso deploy:init` and Kubernetes updates, and to publish HTTPS services through a Kubernetes connection. They were replaced seven more times on 2026-12-30: to correct `pso release:logs` on Kubernetes, to show the last 200 lines of the pod in a failed rollout there, to publish services that require a client certificate, to read certificates of cert-manager, to include the [Fastify orchestrator](orchestrator/fastify/overview.md), and to give the NestJS and Fastify orchestrators [Channels](orchestrator/connections/channels.md), [Dispatch](dispatch/overview.md) and [files](orchestrator/requests/file-uploads.md), and to limit how long an orchestrator [waits for the event broker](dispatch/operate/reliability.md#when-the-broker-does-not-answer). You have the current files if the SHA-256 of your ZIP is the one in `SHA256SUMS`. `pso update install` refuses a version that is already installed (`INSTALL_EXISTS`): extract the new ZIP into a new folder and use that one. In the files of 2026-12-26, `pso create orchestrator` creates the PSO orchestrator and does not know `--runtime pso`.
 - **Roll back:** `pso update rollback` returns to the previous version; `pso update list` shows the installed versions and `pso update rollback --to <version>` selects one of them (checked against its recorded hashes first). Workspaces live outside the installation and are not touched
   by an update, a rollback or removal of the folder; migrate them separately ([migration](reference/migration.md)).
 
@@ -12949,7 +12949,7 @@ Both in `providers` (or one exported by an imported module), `@Injectable()` on 
 > What pso create orchestrator writes by default, which part is NestJS and which part is PSO, how to create and run it, and when to choose the original PSO orchestrator instead.
 
 > [!STATUS]
-> **Implemented and verified.** A generated NestJS orchestrator ran in development and as its container with a Spring Boot service, PostgreSQL and Keycloak, behind the edge and with mutual TLS to the service, and a React shell with a microfrontend called it from a browser. Channels, Dispatch and file transfer ran with a Spring Boot service that stores files, the browser client and each broker (Redis, RabbitMQ and Kafka). It was also published over SSH to a disposable Linux server (systemd and nginx, a container and not an external cloud), updated and rolled back under traffic.
+> **Implemented and verified.** A generated NestJS orchestrator ran in development and as its container with a Spring Boot service, PostgreSQL and Keycloak, behind the edge and with mutual TLS to the service, and a React shell with a microfrontend called it from a browser. Channels, Dispatch and file transfer ran with a Spring Boot service that stores files, the browser client and each broker (Redis, RabbitMQ and Kafka), and in the complete container environment (`pso docker:up`) with two replicas, Keycloak, Redis and mutual TLS to the service. It was also published over SSH to a disposable Linux server (systemd and nginx, a container and not an external cloud), updated and rolled back under traffic.
 >
 > **Not validated:** a managed Kubernetes cluster (EKS, AKS, GKE and others). On a local one (kind, Kubernetes 1.36.4) it was published with a Spring service, PostgreSQL and a shared Redis: [what to know first](orchestrator/nestjs/test-and-run.md).
 
@@ -13373,7 +13373,7 @@ With several replicas, the rate limit must be shared: `RATE_LIMIT_PROVIDER=redis
 > What --runtime fastify writes, which part is Fastify and which part is PSO, how to create, run and test it, and when to choose it.
 
 > [!STATUS]
-> **Implemented and verified.** A generated Fastify orchestrator ran in development with a Spring Boot service and PostgreSQL: the whole CRUD, and the `400`, `401`, `403`, `404` and `409` answers. The complete container environment (`pso docker:up`) ran with two replicas behind the edge, Keycloak, one rate limit in Redis and mutual TLS to the service; each container ran as user `1000`, with a read-only file system and no Linux capabilities, and stopped cleanly. It was also published over SSH to a disposable Linux server (systemd and nginx, a container and not an external cloud) with its Spring service, PostgreSQL and Redis, and updated and rolled back under traffic without a failed request. The same was done on a local Kubernetes cluster (kind, Kubernetes 1.36.4), with the generated manifests and with signed releases, and with mutual TLS to the service. Channels, Dispatch and file transfer ran with a Spring Boot service that stores files, the browser client and each broker (Redis, RabbitMQ and Kafka).
+> **Implemented and verified.** A generated Fastify orchestrator ran in development with a Spring Boot service and PostgreSQL: the whole CRUD, and the `400`, `401`, `403`, `404` and `409` answers. The complete container environment (`pso docker:up`) ran with two replicas behind the edge, Keycloak, one rate limit in Redis and mutual TLS to the service; each container ran as user `1000`, with a read-only file system and no Linux capabilities, and stopped cleanly. It was also published over SSH to a disposable Linux server (systemd and nginx, a container and not an external cloud) with its Spring service, PostgreSQL and Redis, and updated and rolled back under traffic without a failed request. The same was done on a local Kubernetes cluster (kind, Kubernetes 1.36.4), with the generated manifests and with signed releases, and with mutual TLS to the service. Channels, Dispatch and file transfer ran with a Spring Boot service that stores files, the browser client and each broker (Redis, RabbitMQ and Kafka), and in the complete container environment (`pso docker:up`) with two replicas, Keycloak, Redis and mutual TLS to the service.
 >
 > **Not validated:** a managed Kubernetes cluster (EKS, AKS, GKE and others), and a frontend calling this orchestrator from a browser.
 
@@ -26884,6 +26884,8 @@ export class UsersService {
 
 `publish` resolves when the provider acknowledged the event; the result states what that acknowledgement means for the provider. It never means "consumed". With dispatch disabled, `Dispatch.publish` fails with `PSO_DISPATCH_DISABLED`.
 
+When the broker does not answer, `publish` fails after 5 seconds and the request is answered with `503`, unless your code handles the error. The error says whether the event can still arrive: see [When the broker does not answer](dispatch/operate/reliability.md#when-the-broker-does-not-answer).
+
 ## Java (Spring Boot)
 
 Declarations are JSON files: `src/main/resources/dispatch/*.events.json` (on the classpath) in Spring Boot, `dispatch/*.events.json` in Laravel, FastAPI and Django, `src/<Project>/dispatch/*.events.json` in ASP.NET Core:
@@ -27526,6 +27528,25 @@ Every SDK writes events to the `pso_outbox` table in the same transaction as the
 5. When attempts are exhausted: publish the original bytes to `<channel>.dlq` with headers `x-pso-reason`, `x-pso-attempts`, `x-pso-group`, `x-pso-original-channel`, `x-pso-dead-letter-id`, and only then acknowledge.
 6. If publishing to the dead-letter channel fails, the message is **not** acknowledged and the transport redelivers it. With `dead-letter.enabled=false` an exhausted message is dropped and counted.
 
+## When the broker does not answer
+
+In an orchestrator (NestJS, Fastify or PSO), `Dispatch.publish` waits at most `dispatch.publishTimeout`, `5s` by default. A shorter outage only makes the request slower. After the limit the call fails with one of two errors, and an action that does not catch it answers `503`:
+
+| Error of `publish` | Answer (`code`) | What happened to the event |
+|---|---|---|
+| `PSO_DISPATCH_UNAVAILABLE` | `503` `PSO_EVENT_NOT_SENT` | the broker was not reachable. The event was not sent and will not be delivered later: publishing it again is safe |
+| `PSO_DISPATCH_TIMEOUT` | `503` `PSO_EVENT_NOT_CONFIRMED` | the event was sent and the broker did not confirm it. It may still be delivered: publish it again with the same `id`, and the consumers drop the duplicate |
+
+```ts
+await this.dispatch.publish("orders.placed", payload, { id: orderId });            // the same id when it is repeated
+await this.dispatch.publish("orders.placed", payload, { timeoutMs: 2000 });        // another limit for one event
+```
+
+- Change the limit with `dispatch.publishTimeout` or `PSO_DISPATCH_PUBLISH_TIMEOUT`: `100ms` to `10m`, or `0s` for no limit.
+- RabbitMQ answers `PSO_EVENT_NOT_SENT` at once while the connection is lost. Kafka repeats a request by itself, so an outage is usually `PSO_EVENT_NOT_CONFIRMED`.
+- What the action did before publishing is not undone. When a saved record and its event must not be separated, use the [transactional outbox](dispatch/operate/outbox.md) of the service.
+- The limit belongs to the orchestrators. The services in Java and in the native runtimes keep the behaviour of their own client.
+
 ## Delayed redelivery
 
 Opt-in. The default, `inline`, is the behaviour every earlier version had. With `delayed`, a failing message waits in the broker instead of in the consumer: other messages keep flowing, and a scheduled retry survives a consumer restart.
@@ -27608,6 +27629,7 @@ A consumer whose handler always fails, with `max-attempts 3`: three `WARN consum
 
 | Symptom | Cause | Check | Fix |
 |---|---|---|---|
+| `503` with `PSO_EVENT_NOT_SENT` or `PSO_EVENT_NOT_CONFIRMED` | the broker did not answer within `dispatch.publishTimeout` | `pso dispatch:doctor` | start the broker or correct its address; see [When the broker does not answer](#when-the-broker-does-not-answer) |
 | duplicates | all providers are at-least-once | the handler | make it idempotent; deduplicate on the event `id` |
 | messages in `<channel>.dlq` (the `pso.dispatch.dead_letter_depth` gauge, Studio's Dispatch backlog panel) | the retry budget ended | the consumer logs under the message's correlation id | fix the cause, then replay deliberately |
 | events lost when a service crashes between saving and publishing | publishing after the database commit is not atomic | the code path | use the transactional outbox ([tutorial](tutorials/transactional-outbox.md)) |
@@ -31211,7 +31233,7 @@ This is the contract of the reference workspace (`support/fixtures/pso-reference
 | `services.<name>` | `mtls: true` (callers must present a client certificate), `calls` (the services this one calls directly, see below), `resources` (`memory`, `cpus`), `secrets` (declared secret names mounted as files) | - |
 | `services.<name>.environment` | the application's own variables for that service: a plain value, or `secret://<declared secret>` (mounted as a file in a container, resolved by `pso dev` for a process; never written in a generated file) | - |
 | `services.<name>.authentication` | `infrastructure` (the service validates tokens of the environment's identity provider, configured by PSO) or `application` (the application configures token validation itself; PSO gives this service no `PSO_JWT_*` setting) | `infrastructure` |
-| `services.<name>.volumes` | persistent named volumes: `{ "uploads": "/var/lib/app/uploads" }` becomes the volume `<service>-uploads`, kept by `pso docker:down` | - |
+| `services.<name>.volumes` | persistent named volumes: `{ "uploads": "/var/lib/app/uploads" }` becomes the volume `<service>-uploads`, kept by `pso docker:down`. A one-shot container (`<service>-volumes`) gives it to the user the service runs as | - |
 | `services.<name>.replicas` | containers of the service in the docker runtime; the edge balances the orchestrator's instances | `1` |
 | `services.<name>.healthcheck.startPeriod` | how long a slow start is tolerated before failed health checks count (`"90s"`) | `60s` Spring, `15s` Node |
 | `environments.<name>.services.<service>` | what one environment changes for one service: `authentication`, `environment` (merged over the workspace-wide variables), `replicas` | - |
@@ -45472,6 +45494,7 @@ startup order: catalog -> gateway
 | `PSO_DISPATCH_SIGNING_KEY` | this service's Dispatch signing key (at least 32 characters; environment only) |
 | `PSO_DISPATCH_TRUST_KEY_<SERVICE>` | the key of a publisher this service verifies (`users-service` is `PSO_DISPATCH_TRUST_KEY_USERS_SERVICE`; comma separated while rotating; environment only) |
 | `PSO_DISPATCH_IDEMPOTENCY_STORE`, `PSO_DISPATCH_IDEMPOTENCY_REDIS_URL` | `dispatch.idempotency.store` (`auto`, `memory`, `redis`) and `dispatch.idempotency.redisUrl` ([reliability](dispatch/operate/reliability.md)) |
+| `PSO_DISPATCH_PUBLISH_TIMEOUT` | `dispatch.publishTimeout` (default `5s`, `0s` = no limit): how long an orchestrator waits for the broker when it publishes an event ([reliability](dispatch/operate/reliability.md#when-the-broker-does-not-answer)) |
 | `PSO_DISPATCH_RETRY_MODE`, `PSO_DISPATCH_RETRY_DELAYS` | `dispatch.retry.mode` (`inline` or `delayed`) and `dispatch.retry.delays` (`5s,30s,5m`): broker-side delayed redelivery, the same variables in the native runtimes ([reliability](dispatch/operate/reliability.md)) |
 | `PSO_DIST_SIGNING_KEY_FILE` | path to the Ed25519 private key `pso dist pack` signs with (never the key itself) |
 | `PSO_DIST_TRUST` | comma separated public keys trusted by `pso dist verify` |
@@ -45971,6 +45994,7 @@ Every error the framework itself produces (not your application's domain errors)
 | `PSO_UPSTREAM_BAD_GATEWAY`, `PSO_UPSTREAM_RESPONSE_TOO_LARGE`, `PSO_UPSTREAM_UNKNOWN_SERVICE` | 502 | invalid upstream response / response over the limit / route names an unconfigured service |
 | `PSO_UPSTREAM_TLS` | 502 | the TLS connection to an upstream could not be verified (untrusted, expired or wrong-name certificate, or the upstream rejected the client certificate); see [Service identity](security/transport/service-identity.md) |
 | `PSO_UPSTREAM_UNAVAILABLE`, `PSO_SERVER_BUSY`, `PSO_RATE_LIMIT_UNAVAILABLE`, `PSO_STORAGE_UNAVAILABLE` | 503 | upstream unreachable / concurrency limit (also `MAX_CONCURRENT_UPLOADS`) / shared limiter down with a fail-closed policy / the file storage backend failed (provider detail stays in the server log) |
+| `PSO_EVENT_NOT_SENT`, `PSO_EVENT_NOT_CONFIRMED` | 503 | orchestrators: an action published an event and the broker did not take it in time; not sent / sent without confirmation, so it may still arrive ([Dispatch](dispatch/operate/reliability.md#when-the-broker-does-not-answer)) |
 | `PSO_UPSTREAM_TIMEOUT` | 504 | upstream did not answer in time |
 
 An error raised deliberately by application code with `HttpError(status, message)` keeps its status and its message as `detail`; its code is `PSO_HTTP_ERROR_<status>`. Custom guards and filters can still write their own responses.
@@ -46521,6 +46545,10 @@ Type `string`, default `"24h"`.
 ### dispatch.idempotency.lease
 
 Type `string`, default `"30s"`.
+
+### dispatch.publishTimeout
+
+Type `string`, default `"5s"`.
 
 ### dispatch.idempotency.store
 
