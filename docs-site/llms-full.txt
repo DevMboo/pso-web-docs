@@ -1873,7 +1873,7 @@ transfers over the network (nothing unless you ask for it).
   [Installation](getting-started/installation.md).
 - **Update an existing portable installation** that trusts the same key: `pso update install --package <extracted-zip>\.pso-install\packages\0.3.2.psopkg`,
   then `pso integrity check --full` and `pso java:install`. The previous version is kept side by side.
-- **You already have a 0.3.2:** its files were replaced on 2026-12-29, with the same number, to include the NestJS orchestrator, and three more times that day: to correct `pso release:logs`, to correct `pso deploy:init` and Kubernetes updates, and to publish HTTPS services through a Kubernetes connection. You have the current files if the SHA-256 of your ZIP is the one in `SHA256SUMS`. `pso update install` refuses a version that is already installed (`INSTALL_EXISTS`): extract the new ZIP into a new folder and use that one. In the files of 2026-12-26, `pso create orchestrator` creates the PSO orchestrator and does not know `--runtime pso`.
+- **You already have a 0.3.2:** its files were replaced on 2026-12-29, with the same number, to include the NestJS orchestrator, and three more times that day: to correct `pso release:logs`, to correct `pso deploy:init` and Kubernetes updates, and to publish HTTPS services through a Kubernetes connection. They were replaced once more on 2026-12-30, to correct `pso release:logs` on Kubernetes. You have the current files if the SHA-256 of your ZIP is the one in `SHA256SUMS`. `pso update install` refuses a version that is already installed (`INSTALL_EXISTS`): extract the new ZIP into a new folder and use that one. In the files of 2026-12-26, `pso create orchestrator` creates the PSO orchestrator and does not know `--runtime pso`.
 - **Roll back:** `pso update rollback` returns to the previous version; `pso update list` shows the installed versions and `pso update rollback --to <version>` selects one of them (checked against its recorded hashes first). Workspaces live outside the installation and are not touched
   by an update, a rollback or removal of the folder; migrate them separately ([migration](reference/migration.md)).
 
@@ -33244,7 +33244,7 @@ Those variables are the ones of Spring Boot. A .NET, Laravel, Python or Rust ser
 
 - **Mutual TLS.** A probe presents no certificate. A service that requires one from every client never becomes ready.
 - **Certificates from cert-manager.** `files` reads only secrets stored with `pso environment:secret`, not a Secret that another tool created.
-- **Logs.** `release:logs` reads one pod of each service, not every replica. A failed rollout shows the last three lines of the pod; for the rest, use `kubectl logs --previous`.
+- **Logs.** A failed rollout shows the last three lines of the pod; for the rest, use `kubectl logs --previous`.
 
 ## 4. Trust, sign, plan, deploy
 
@@ -33297,8 +33297,10 @@ pso release:status production                 # active and previous release, rea
 pso release:history production                # every kept ReplicaSet revision with its release, sequence and signer
 pso release:rollback production --yes         # to the previous known-good release (never a release that failed)
 pso release:rollback production --to s1-0c9a4b1e22f3 --yes
-pso release:logs production --service catalog
+pso release:logs production --service catalog   # the log of every pod of the service
 ```
+
+`release:logs` shows each pod under its own heading, with its state and release, the ready ones first. A pod that is being stopped is left out. PSO reads the last 500 lines of each pod and shows the newest ones, up to `--bytes` (16000) for each pod. When older lines are left out, the first line says so.
 
 A rollback needs the release to be kept (`revisionHistoryLimit`) and its signer to be **still trusted**: after `pso trust:revoke`, releases that key signed no longer qualify, not even for rollback. Application rollback does not undo database changes.
 
@@ -35016,7 +35018,7 @@ Start with [the CLI workflow](cli/workflow.md) to see which commands write files
 | [`pso release:deploy`](cli/release-deploy.md) | Deploy: with --plan, exactly that approved plan; without it, a fresh plan is made, shown and executed. The deployment runs on the server and continues if this command or your connection ends |
 | [`pso release:endpoints`](cli/release-endpoints.md) | The routes published WITH the active release (method, effective URL, controller, service, guard, required scopes), from release metadata; a release without metadata says so. Declared, deployed and verified are different states: nothing here is 'verified' until a request proves it |
 | [`pso release:history`](cli/release-history.md) | Deployment history from the server (newest first): who, what, strategy, outcome |
-| [`pso release:logs`](cli/release-logs.md) | Sanitized logs from the server: a deployment's log (default: the latest) or the active release's application log of a service. Secrets known to the server are masked |
+| [`pso release:logs`](cli/release-logs.md) | Sanitized logs from the server: a deployment's log (default: the latest) or the active release's application log of a service. Secrets known to the server are masked. On Kubernetes: the log of every pod of the service; --bytes is the limit for each pod |
 | [`pso release:nginx`](cli/release-nginx.md) | The real nginx configuration of the server: files, enabled links, effective includes, virtual hosts, upstreams, TLS paths and which files PSO manages. Edits are limited to PSO-managed files, are linted, checked against concurrent changes, validated by nginx -t and restored automatically on failure |
 | [`pso release:plan`](cli/release-plan.md) | Ask the server for a deployment plan: resolves the branch or tag to an immutable commit, checks resources, strategy, nginx, policy and pipeline. Changes nothing but the stored proposal |
 | [`pso release:recover`](cli/release-recover.md) | Reconcile an interrupted deployment: inspects what really exists on the server, then completes it, undoes it, or stops and asks for an operator when the state is ambiguous. Never replays steps blindly |
@@ -42246,9 +42248,9 @@ pso release:history production --limit 10
 
 # pso release:logs
 
-> Sanitized logs from the server: a deployment's log (default: the latest) or the active release's application log of a service. Secrets known to the server are masked
+> Sanitized logs from the server: a deployment's log (default: the latest) or the active release's application log of a service. Secrets known to the server are masked. On Kubernetes: the log of every pod of the service; --bytes is the limit for each pod
 
-Sanitized logs from the server: a deployment's log (default: the latest) or the active release's application log of a service. Secrets known to the server are masked.
+Sanitized logs from the server: a deployment's log (default: the latest) or the active release's application log of a service. Secrets known to the server are masked. On Kubernetes: the log of every pod of the service; --bytes is the limit for each pod.
 
 ## Usage
 
@@ -47108,7 +47110,7 @@ Nothing below changes the behavior of existing code without you opting in, excep
 
 ## The 0.3.2 files of 2026-12-29
 
-Existing workspaces and orchestrators do not change. The files of 0.3.2 were replaced on 2026-12-29 with the same number ([how to get them](downloads/index.md#install-update-and-roll-back)). What to know:
+Existing workspaces and orchestrators do not change. The files of 0.3.2 were replaced on 2026-12-29, and last on 2026-12-30, with the same number ([how to get them](downloads/index.md#install-update-and-roll-back)). What to know:
 
 1. `pso create orchestrator <name>` now creates a [NestJS orchestrator](orchestrator/nestjs/overview.md). For the orchestrator of PSO, which has Channels, Dispatch and file uploads, add `--runtime pso`. Check scripts and CI jobs that create orchestrators. Both kinds may live in the same workspace.
 2. Nothing converts a PSO orchestrator into a NestJS one. It is not needed: both are supported.

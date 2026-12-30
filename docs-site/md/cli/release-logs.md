@@ -1,8 +1,8 @@
 # pso release:logs
 
-> Sanitized logs from the server: a deployment's log (default: the latest) or the active release's application log of a service. Secrets known to the server are masked
+> Sanitized logs from the server: a deployment's log (default: the latest) or the active release's application log of a service. Secrets known to the server are masked. On Kubernetes: the log of every pod of the service; --bytes is the limit for each pod
 
-Sanitized logs from the server: a deployment's log (default: the latest) or the active release's application log of a service. Secrets known to the server are masked.
+Sanitized logs from the server: a deployment's log (default: the latest) or the active release's application log of a service. Secrets known to the server are masked. On Kubernetes: the log of every pod of the service; --bytes is the limit for each pod.
 
 ## Usage
 
